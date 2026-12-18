@@ -22,10 +22,18 @@ import {
   TextField,
   useFormEffects,
 } from "../../_components/form-bits";
+import { SuggestInput } from "@/app/(dashboard)/_components/suggest-input";
 
 const initial: ArlistaFormState = { success: false };
 
-export function TermekForm({ termek }: { termek?: TermekDetail }) {
+export function TermekForm({
+  termek,
+  kategoriak,
+}: {
+  termek?: TermekDetail;
+  /** Categories already in use — offered in the dropdown; a new one can still be typed. */
+  kategoriak: string[];
+}) {
   const szerkesztes = Boolean(termek);
   const [state, action, pending] = useActionState(
     termek ? updateTermekAction.bind(null, termek._id) : createTermekAction,
@@ -78,13 +86,15 @@ export function TermekForm({ termek }: { termek?: TermekDetail }) {
         defaultValue={termek?.leiras}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          label="Kategória"
-          name="kategoria"
-          state={state}
-          required
-          defaultValue={termek?.kategoria}
-        />
+        <Field label="Kategória" name="kategoria" state={state} required>
+          <SuggestInput
+            id="kategoria"
+            name="kategoria"
+            defaultValue={termek?.kategoria}
+            suggestions={kategoriak}
+            placeholder="Válassz vagy írj be újat"
+          />
+        </Field>
         <Field label="Egység" name="egyseg" state={state} required>
           <input
             id="egyseg"

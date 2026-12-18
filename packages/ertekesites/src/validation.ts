@@ -50,10 +50,23 @@ export const arSnapshotSchema = z.object({
   egyseg: z.string(),
   arazasiTipus: z.string(),
   belsoAlapar: z.number(),
-  szorzoKulcs: z.string().nullable(),
-  ugyfelSzorzo: z.number(),
-  kalkulaltAr: z.number(),
-  surgosseg: z.string().nullable(),
+  // Migrated (legacy) snapshots may lack the multiplier metadata; it never affects the price.
+  szorzoKulcs: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? null),
+  ugyfelSzorzo: z
+    .number()
+    .nullish()
+    .transform((v) => v ?? 1),
+  kalkulaltAr: z
+    .number()
+    .nullish()
+    .transform((v) => v ?? 0),
+  surgosseg: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? null),
   surgossegiSzorzo: z.number(),
   vegAr: z.number().min(0),
   egyedi: z.boolean(),
@@ -63,26 +76,25 @@ export const arSnapshotSchema = z.object({
   keszult: z.string(),
 });
 
-export const ajanlatSorSchema = z
-  .object({
-    forras: z.enum(SOR_FORRASOK),
-    sorTipus: z.enum(SOR_TIPUSOK).default("termek"),
-    leiras: z.string().trim().min(1, "A tétel megnevezése kötelező").max(500),
-    mennyiseg: z.coerce.number().positive("A mennyiség legyen pozitív"),
-    egyseg: z.string().trim().min(1, "Az egység kötelező").max(30),
-    nettoEgysegar: nonNeg,
-    afaKulcs: afa.default(27),
-    kedvezmenySzazalek: z.coerce.number().min(0).max(100).optional(),
-    csomagId: z.string().optional(),
-    csomagSzulo: z.boolean().optional(),
-    arSnapshot: arSnapshotSchema.optional(),
-    beszerzesiEgysegar: nonNeg.optional(),
-    belsoKoltseg: nonNeg.optional(),
-  })
-  .refine((s) => s.forras === "kezi" || s.arSnapshot !== undefined, {
-    message: "Árlistás tételhez az árlista-snapshot kötelező",
-    path: ["arSnapshot"],
-  });
+/**
+ * An árlista line normally carries its frozen `arSnapshot`, but lines migrated from the old CRM
+ * have none: their price is the stored `nettoEgysegar`, so the snapshot must stay optional.
+ */
+export const ajanlatSorSchema = z.object({
+  forras: z.enum(SOR_FORRASOK),
+  sorTipus: z.enum(SOR_TIPUSOK).default("termek"),
+  leiras: z.string().trim().min(1, "A tétel megnevezése kötelező").max(500),
+  mennyiseg: z.coerce.number().positive("A mennyiség legyen pozitív"),
+  egyseg: z.string().trim().min(1, "Az egység kötelező").max(30),
+  nettoEgysegar: nonNeg,
+  afaKulcs: afa.default(27),
+  kedvezmenySzazalek: z.coerce.number().min(0).max(100).optional(),
+  csomagId: z.string().optional(),
+  csomagSzulo: z.boolean().optional(),
+  arSnapshot: arSnapshotSchema.optional(),
+  beszerzesiEgysegar: nonNeg.optional(),
+  belsoKoltseg: nonNeg.optional(),
+});
 export type AjanlatSorInput = z.infer<typeof ajanlatSorSchema>;
 
 export const ajanlatSchema = z.object({

@@ -20,9 +20,10 @@ export default async function TermekAdatlapPage({
     id,
   );
   if (!termek) notFound();
-  const [canWrite, canWriteBeszerzes] = await Promise.all([
+  const [canWrite, canWriteBeszerzes, { kategoria }] = await Promise.all([
     hasPermission(P.termekWrite),
     hasPermission(P.beszerzesWrite),
+    arlistaApi.getTermekFilterOptions(),
   ]);
 
   return (
@@ -39,7 +40,7 @@ export default async function TermekAdatlapPage({
         )}
       </div>
 
-      {canWrite && !termek.archivalt && <TermekForm termek={termek} />}
+      {canWrite && !termek.archivalt && <TermekForm termek={termek} kategoriak={kategoria.map((k) => k.value)} />}
       {canWrite && <ArchivalasKezelo id={termek._id} archivalt={termek.archivalt} />}
 
       {termek.beszerzes && (

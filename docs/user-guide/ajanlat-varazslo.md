@@ -20,7 +20,7 @@ permissions:
      Minden sorhoz megadhatsz soronkénti kedvezményt (%). Ha az árlistás tételek után partnert váltasz, a rendszer újraszámolja az árakat az új partner profilja szerint.
 3. **Kedvezmény és végösszeg** — a globális kedvezmény az összes tételre vonatkozik. Az előnézet tájékoztató: mentéskor a szerver újraszámolja a nettó, ÁFA és bruttó összegeket.
 
-A mentés Piszkozat állapotú ajánlatot hoz létre.
+A mentés Piszkozat állapotú ajánlatot hoz létre. Ha a mentés nem sikerül, az űrlap tetején felsorolva látod a hibákat; a tételekre vonatkozóaknál a tétel sorszámát is.
 
 ## Kapcsolódó fejezetek
 
@@ -29,4 +29,4 @@ A mentés Piszkozat állapotú ajánlatot hoz létre.
 - [Szolgáltatás árlista](/help/arlista-szolgaltatasok)
 - [Partner adatlapja](/help/partner-adatlap)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

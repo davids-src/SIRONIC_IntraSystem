@@ -88,6 +88,14 @@ export default async function AjanlatPage({
         }
       />
 
+      {canWrite && a.allapot === "kesz" && !a.archivalt && (
+        <p className="text-muted-foreground text-sm">
+          A „{AJANLAT_ALLAPOT_LABELS.kesz}” ajánlat nem szerkeszthető. A módosításhoz az
+          „Állapot módosítása” résznél állítsd vissza „{AJANLAT_ALLAPOT_LABELS.piszkozat}”
+          állapotba.
+        </p>
+      )}
+
       <Section title="Adatok">
         <Facts
           items={[

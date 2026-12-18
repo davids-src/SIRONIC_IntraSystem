@@ -21,7 +21,7 @@ Ha van **Termék árlista kezelése** (`arlista:termek:write`) jogosultságod, a
 
 1. Válaszd ki a **típust**. A rendszer a kódot automatikusan adja, a típus előtagjával (például termék: `HW-0001`, munkadíj: `MD-0001`).
 2. Ha egyedi előtagot szeretnél, add meg a **Kódelőtag** mezőben (1–6 nagybetű vagy szám).
-3. Töltsd ki a nevet, kategóriát, egységet, nettó árat, pénznemet és ÁFA-kulcsot.
+3. Töltsd ki a nevet, kategóriát, egységet, nettó árat, pénznemet és ÁFA-kulcsot. A **Kategória** mezőre kattintva lenyílik a már használt kategóriák listája; új kategóriát egyszerűen beírhatsz.
 
 A kód a mentés után nem módosítható.
 
@@ -39,4 +39,4 @@ A beszerzési adatok (beszállító, beszerzési ár) csak **Beszerzési adatok 
 - [Árképzési beállítások](/help/arlista-beallitasok)
 - [Listák és táblázatok használata](/help/tablazatok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

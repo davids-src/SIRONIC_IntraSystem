@@ -96,6 +96,8 @@ export function AjanlatForm({
       toast.success(state.message);
       router.push(`/ertekesites/ajanlatok/${state.id}`);
     } else if (state.message) toast.error(state.message);
+    else if (state.fieldErrors)
+      toast.error("A mentés nem sikerült — a hibák az űrlap tetején láthatók.");
   }, [state, router]);
 
   const osszesites = useMemo(() => ajanlatOsszesites(sorok, globKedv), [sorok, globKedv]);
@@ -109,6 +111,15 @@ export function AjanlatForm({
 
   const err = (name: string) =>
     !state.success ? state.fieldErrors?.[name]?.[0] : undefined;
+
+  // Every validation error, including line fields that have no input of their own.
+  const hibaLista = Object.entries((!state.success && state.fieldErrors) || {}).map(
+    ([mezo, uzenetek]) => {
+      const sor = /^sorok\.(\d+)\./.exec(mezo);
+      const elotag = sor ? `${Number(sor[1]) + 1}. tétel: ` : "";
+      return `${elotag}${uzenetek.join(", ")}`;
+    },
+  );
 
   const frissit = (key: string, mezok: Partial<SorAllapot>) =>
     setSorok((l) => l.map((s) => (s.key === key ? { ...s, ...mezok } : s)));
@@ -184,6 +195,13 @@ export function AjanlatForm({
       <input type="hidden" name="sorok" value={JSON.stringify(kuldendoSorok)} />
       {state.success === false && state.message && (
         <p className="text-destructive text-sm">{state.message}</p>
+      )}
+      {hibaLista.length > 0 && (
+        <ul role="alert" className="text-destructive list-disc pl-5 text-sm">
+          {hibaLista.map((h, i) => (
+            <li key={i}>{h}</li>
+          ))}
+        </ul>
       )}
 
       <FormSection title="1. Fejléc és partner" columns={2}>

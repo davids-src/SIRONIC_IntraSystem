@@ -13,6 +13,12 @@ import {
   szerzodesSchema,
 } from "./validation";
 import type { ArSnapshotAdat, KeszletBevetelPort } from "./types";
+import { Ajanlat } from "./models/Ajanlat";
+import { ajanlatHtml } from "./szamitas";
+import {
+  mapAjanlat,
+  type LegacyPriceSnapshot,
+} from "../../../scripts/migrate/ertekesites";
 
 let mongo: MongoMemoryServer;
 const szereplo: Szereplo = {
@@ -115,6 +121,63 @@ describe("Ajánlat", () => {
     const d = await ertekesitesApi.getAjanlat(iro, id);
     expect(d?.sorok[0]?.arSnapshot?.vegAr).toBe(9000);
     expect(d?.sorok[0]?.arSnapshot?.keszult).toBe("2026-11-01T00:00:00.000Z");
+  });
+
+  it("a régi rendszerből átvett (snapshot nélküli) tételekkel is menthető és nyomtatható", async () => {
+    const id = await ujAjanlat();
+    const regi = { mennyiseg: 2, egyseg: "db", nettoEgysegar: 100, afaKulcs: 27 };
+    const { sorok } = mapAjanlat(
+      {
+        _id: "o1",
+        offer_number: "AJ-000001",
+        title: "Régi",
+        contact_id: "c1",
+        lines: [
+          {
+            price_list_item_id: "t1",
+            description: "Régi termék",
+            quantity: 2,
+            unit: "db",
+            net_unit_price: 100,
+            tax_rate: 27,
+          },
+          {
+            service_price_list_item_id: "s1",
+            description: "Régi szolgáltatás",
+            quantity: 2,
+            unit: "db",
+            net_unit_price: 100,
+            tax_rate: 27,
+            // A régi adatból hiányozhatnak a szorzó mezők.
+            price_snapshot: { internal_base_price: 50 } as LegacyPriceSnapshot,
+          },
+        ],
+      },
+      {
+        partnerek: { c1: "p1" },
+        felhasznalok: {},
+        arlistaTetelek: { t1: "n1", s1: "n2" },
+      },
+    ).ajanlat;
+    await Ajanlat.updateOne({ _id: id }, { $set: { sorok } });
+
+    const d = await ertekesitesApi.getAjanlat(iro, id);
+    // Ugyanaz az út, mint az űrlapon: a betöltött sorok JSON-ként mennek vissza.
+    const bemenet = ajanlatSchema.parse({
+      cim: "Módosítva",
+      partnerId: "p1",
+      sorok: JSON.parse(JSON.stringify(d?.sorok)),
+    });
+    expect((await ertekesitesApi.updateAjanlat(id, bemenet, partner)).ok).toBe(true);
+
+    const uj = await ertekesitesApi.getAjanlat(iro, id);
+    expect(uj?.sorok.map((s) => [s.forras, s.nettoEgysegar])).toEqual([
+      ["termek", 100],
+      ["szolgaltatas", 100],
+    ]);
+    expect(uj?.sorok[0]).toMatchObject(regi);
+    expect(uj?.osszegek.nettoOsszeg).toBe(400);
+    expect(ajanlatHtml(uj!, { nev: "SIRONIC" })).toContain("Régi termék");
   });
 
   it("a belső költség csak írási joggal látszik", async () => {

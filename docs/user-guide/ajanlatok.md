@@ -35,6 +35,10 @@ Az állapotváltások az adatlap **Állapot-előzmények** részében visszakere
 
 Az ajánlat tartalma (cím, partner, tételek, kedvezmény) **csak Piszkozat állapotban** szerkeszthető. Kiküldés után a tartalom zárolt — ha módosítani kell, utasítsd el, majd állítsd vissza Piszkozatba, vagy készíts új ajánlatot.
 
+**Kész** ajánlat módosításához az adatlap **Állapot módosítása** részénél állítsd vissza **Piszkozat** állapotba, utána megjelenik a **Szerkesztés** gomb.
+
+A régi rendszerből átvett ajánlatok árlistás tételeinek nincs befagyasztott árlista-adata: a tárolt egységár marad érvényben, és szerkesztéskor átírható.
+
 ## Árak és összegek
 
 Az árlistából felvett tételek ára a felvétel pillanatában **befagyasztott** (az árlista későbbi változása nem érinti). A nettó, ÁFA és bruttó összegeket mindig a szerver számolja újra mentéskor. A **Fedezet** (belső költség és árrés) csak az **Ajánlatok kezelése** jogosultsággal látszik.
@@ -54,4 +58,4 @@ Az ajánlat nem törölhető, csak **archiválható**, az **ok megadásával**. 
 - [Termék árlista](/help/arlista-termekek)
 - [Listák és táblázatok használata](/help/tablazatok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_
