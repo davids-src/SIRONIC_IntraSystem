@@ -27,6 +27,7 @@ import {
   FazisokPanel,
   StagingPanel,
 } from "../_components/projekt-panelek";
+import { AnyagSzekcio } from "../_components/anyag-szekcio";
 import {
   archiveProjektAction,
   deleteProjektAction,
@@ -139,6 +140,12 @@ export default async function ProjektAdatlapPage({
               szerkeszthet={szerkeszthet}
             />
           </Section>
+          <AnyagSzekcio
+            projektId={projekt.id}
+            user={user}
+            szerkeszthet={szerkeszthet}
+            archivalt={projekt.archivalt}
+          />
           <Section title="Ellenőrzőlista" mode={szerkeszthet ? "editable" : "readonly"}>
             <ChecklistPanel
               id={projekt.id}

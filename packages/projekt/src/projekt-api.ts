@@ -508,6 +508,9 @@ export const projektFacade = {
     if ((await ProjektKoltseg.exists({ projektId: id }).exec()) !== null) {
       return hiba("A projekthez költség tartozik, ezért nem törölhető — archiváld.");
     }
+    if (await Projekt.exists({ _id: id, "szuksegesAnyagok.foglalt": { $gt: 0 } })) {
+      return hiba("A projekthez lefoglalt készlet tartozik — előbb oldd fel a foglalást.");
+    }
     const res = await Projekt.deleteOne({ _id: id }).exec();
     if (!res.deletedCount) return hiba(NEM_TALALHATO);
     await Alaprajz.deleteMany({ projektId: id }).exec();

@@ -44,7 +44,7 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 | Exportálás és nyomtatás | Bármelyik lista vagy adatlap Excelbe, illetve PDF-be.                                                                                                                                                    |
 | Készlet                 | Raktárkészlet, bevételezés, foglalás, leltár, RMA ügyek, raktárhelyek; készletérték csak külön jogosultsággal.                                                                                           |
 | Eszközök                | Szerszámok nyilvántartása: kiadás kollégának, visszavétel, szerviz, elveszett, kivonás, mozgásnapló.                                                                                                     |
-| Projektek               | Projektek fázisokkal, ellenőrzőlistával és költségekkel; heti terv Kanban tábla; ellenőrzőlista-sablonok; archiválás okkal.                                                                              |
+| Projektek               | Projektek fázisokkal, ellenőrzőlistával és költségekkel; anyagigény foglalással és megrendeléssel; heti terv Kanban tábla; ellenőrzőlista-sablonok; archiválás okkal.                                    |
 | Adminisztráció          | Felhasználók, szerepkörök, e-mail sablonok, médiatár; arculat és az alkalmazás színei szerepenként (a rendszer ellenőrzi, hogy a szín illik a szerephez); a feladatoknál választható kategóriák listája. |
 | Bizonylatok             | Szállítólevél (kiadás készletből), teljesítésigazolás (online aláírás), számlák állapota (Billingo), jótállási jegyek.                                                                                   |
 
@@ -72,6 +72,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Munkalapok](/help/szerviz-munkalapok)
 - [Karbantartási tervek](/help/szerviz-karbantartas)
 - [Projekt adatlapja](/help/projekt-adatlap)
+- [Projekt anyagigénye — foglalás és megrendelés](/help/projekt-anyaglista)
 - [Projektköltségek](/help/projekt-koltsegek)
 - [Heti terv](/help/projekt-heti-terv)
 - [Ellenőrzőlista-sablonok](/help/projekt-sablonok)

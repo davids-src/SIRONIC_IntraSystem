@@ -82,6 +82,7 @@ export const REFERENCE_TIPUSOK = [
   "beszerzesi_rendeles",
   "leltar",
   "rma",
+  "projekt",
 ] as const;
 export type ReferenceTipus = (typeof REFERENCE_TIPUSOK)[number];
 export const REFERENCE_TIPUS_LABELS: Record<ReferenceTipus, string> = {
@@ -93,6 +94,7 @@ export const REFERENCE_TIPUS_LABELS: Record<ReferenceTipus, string> = {
   beszerzesi_rendeles: "Beszerzési rendelés",
   leltar: "Leltár",
   rma: "RMA",
+  projekt: "Projekt",
 };
 
 /** Idempotency scope of a batch: the same ref retried never applies twice. */

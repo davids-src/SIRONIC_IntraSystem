@@ -319,6 +319,41 @@ export const keszletApi = {
     return muvelet(await foglalFeloldasMuvelet(sorok, ref, actorId, opts));
   },
 
+  /** Quantities of the given products per location — no values or prices. */
+  async termekSorok(arlistaTermekIdk: string[]) {
+    await connectDB();
+    const sorok = await KeszletTetel.find({
+      arlistaTermekId: { $in: arlistaTermekIdk },
+    })
+      .select("arlistaTermekId raktarhelyKod keszlet foglalt")
+      .lean<IKeszletTetel[]>()
+      .exec();
+    return sorok.map((t) => ({
+      arlistaTermekId: t.arlistaTermekId,
+      raktarhelyKod: t.raktarhelyKod,
+      keszlet: t.keszlet,
+      foglalt: t.foglalt,
+    }));
+  },
+
+  /** Still open reservations of a product made under one reference type, per reference and location. */
+  async foglalasok(arlistaTermekId: string, referenceType: ReferenceTipus) {
+    await connectDB();
+    const sorok = await KeszletMozgas.aggregate<{
+      _id: { referenceId: string; raktarhelyKod: string };
+      mennyiseg: number;
+    }>([
+      { $match: { arlistaTermekId, referenceType } },
+      {
+        $group: {
+          _id: { referenceId: "$referenceId", raktarhelyKod: "$raktarhelyKod" },
+          mennyiseg: { $sum: "$foglaltValtozas" },
+        },
+      },
+    ]).exec();
+    return sorok.map((s) => ({ ...s._id, mennyiseg: s.mennyiseg }));
+  },
+
   /** Recomputes keszlet/foglalt of every row from the movement log; returns the mismatches. */
   async ellenorzes(): Promise<
     Array<{

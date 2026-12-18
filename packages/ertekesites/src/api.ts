@@ -850,6 +850,19 @@ export const ertekesitesApi = {
     );
   },
 
+  /** The live (not deleted, not archived) purchase orders raised for a project. */
+  async listProjektMegrendelok(projektId: string): Promise<MegrendeloDetail[]> {
+    await connectDB();
+    const sorok = await Megrendelolap.find({
+      projektId,
+      archivalt: { $ne: true },
+      "status.key": { $ne: "torolt" },
+    })
+      .sort({ createdAt: -1 })
+      .exec();
+    return sorok.map(toMegrendeloDetail);
+  },
+
   async getMegrendelo(id: string): Promise<MegrendeloDetail | null> {
     if (!validId(id)) return null;
     await connectDB();

@@ -52,6 +52,8 @@ export interface ISzuksegesAnyag {
   egyseg: string;
   szukseges: number;
   foglalt: number;
+  /** Idempotency keys of the reserve / release operations already counted in `foglalt`. */
+  muveletKulcsok?: string[];
 }
 
 /**
@@ -131,6 +133,7 @@ const SzuksegesAnyagSchema = new Schema<ISzuksegesAnyag>({
   egyseg: { type: String, required: true },
   szukseges: { type: Number, required: true },
   foglalt: { type: Number, required: true, default: 0 },
+  muveletKulcsok: { type: [String], default: undefined },
 });
 
 const ProjektSchema = withStatusTracking(

@@ -1,5 +1,6 @@
 export {
   projektApi,
+  type AnyagSor,
   type ProjektDetail,
   type ProjektPortalNezet,
   type ProjektOsszegzes,

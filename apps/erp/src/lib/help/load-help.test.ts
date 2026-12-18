@@ -56,6 +56,8 @@ describe("load-help integration", () => {
     expect(slugs(["projekt:projekt:read"])).toEqual(
       expect.arrayContaining(["projekt-lista", "projekt-adatlap"]),
     );
+    expect(slugs(["projekt:projekt:read"])).toContain("projekt-anyaglista");
+    expect(slugs(["projekt:koltseg:read"])).not.toContain("projekt-anyaglista");
     expect(slugs(["projekt:projekt:read"])).not.toContain("projekt-koltsegek");
     expect(slugs(["projekt:koltseg:read"])).toContain("projekt-koltsegek");
     expect(slugs(["projekt:hetiterv:read"])).toContain("projekt-heti-terv");

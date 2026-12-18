@@ -17,6 +17,10 @@ A fejlécben látod az állapotot (**nyitott**, **felfüggesztett**, **lezárt**
 
 A **Látható a partnernek** kapcsolóval állítod, hogy a projekt megjelenjen-e a partnernek. A partner kizárólag a saját, látható, nem archivált projektjeit látja: a fázisokat és a staging linkeket, de soha a belső jegyzetet, az ellenőrzőlistát és a költségeket.
 
+## Anyagigény
+
+A projekthez szükséges anyagok listája, a készletfoglalás és a megrendelés külön fejezetben: [Projekt anyagigénye](/help/projekt-anyaglista).
+
 ## Fázisok
 
 A fázisok három oszlopban jelennek meg: **Függőben**, **Folyamatban**, **Kész**. Minden fázisnak lehet határideje és százalékos készültsége. A kész fázis automatikusan 100%-os, a 100%-os fázis automatikusan kész. A projekt összkészültsége a fázisok átlaga.
@@ -40,7 +44,8 @@ A projekt nem törölhető, hanem archiválható — az **ok megadása kötelez�
 ## Kapcsolódó fejezetek
 
 - [Projektek — lista és összesítő](/help/projekt-lista)
+- [Projekt anyagigénye](/help/projekt-anyaglista)
 - [Projektköltségek](/help/projekt-koltsegek)
 - [Ellenőrzőlista-sablonok](/help/projekt-sablonok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

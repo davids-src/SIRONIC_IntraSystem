@@ -6,6 +6,7 @@ import type { DataTableQuery } from "@erp/ui";
 import { projektFacade } from "./projekt-api";
 import { hetiFacade } from "./heti-api";
 import { egyebFacade } from "./egyeb-api";
+import { anyagFacade } from "./anyag-api";
 import {
   SEARCH_PER_TYPE,
   type SearchHit,
@@ -17,6 +18,7 @@ export const projektApi = {
   ...projektFacade,
   ...hetiFacade,
   ...egyebFacade,
+  ...anyagFacade,
 
   /**
    * Global search: a few hits per entity type, gated on the viewer's read permissions (checked
@@ -68,5 +70,6 @@ export type {
   ChecklistSor,
 } from "./projekt-api";
 export type { HetiTervSor, HetiSzuro } from "./heti-api";
+export type { AnyagSor } from "./anyag-api";
 export type { KoltsegOsszesito, SablonDetail, AlaprajzSor } from "./egyeb-api";
 export type { ProjektResult, Szereplo, HetiSzereplo } from "./shared";
