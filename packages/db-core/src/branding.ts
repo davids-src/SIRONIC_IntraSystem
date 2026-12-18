@@ -4,7 +4,11 @@ import { Branding } from "./models/Branding";
 export type BrandingSettings = {
   appName: string;
   companyName: string;
-  /** Company data printed on documents. */
+  /** Company data printed on documents. `cegNev` is the legal name. */
+  cegNev?: string;
+  cegCegjegyzekszam?: string;
+  cegWeboldal?: string;
+  cegIban?: string;
   cegCim?: string;
   cegAdoszam?: string;
   cegTelefon?: string;
@@ -35,6 +39,10 @@ export const DEFAULT_BRANDING: BrandingSettings = {
 function toBrandingSettings(doc: {
   appName: string;
   companyName: string;
+  cegNev?: string;
+  cegCegjegyzekszam?: string;
+  cegWeboldal?: string;
+  cegIban?: string;
   cegCim?: string;
   cegAdoszam?: string;
   cegTelefon?: string;
@@ -52,6 +60,10 @@ function toBrandingSettings(doc: {
   return {
     appName: doc.appName,
     companyName: doc.companyName,
+    cegNev: doc.cegNev ?? undefined,
+    cegCegjegyzekszam: doc.cegCegjegyzekszam ?? undefined,
+    cegWeboldal: doc.cegWeboldal ?? undefined,
+    cegIban: doc.cegIban ?? undefined,
     cegCim: doc.cegCim,
     cegAdoszam: doc.cegAdoszam,
     cegTelefon: doc.cegTelefon,
@@ -82,7 +94,10 @@ export async function getBranding(): Promise<BrandingSettings> {
 }
 
 export type UpdateBrandingInput = Partial<
-  Omit<BrandingSettings, "faviconId" | "pwaIconId" | "logoId" | "loginBackgroundId" | "theme"> & {
+  Omit<
+    BrandingSettings,
+    "faviconId" | "pwaIconId" | "logoId" | "loginBackgroundId" | "theme"
+  > & {
     faviconId?: string | null;
     pwaIconId?: string | null;
     logoId?: string | null;
@@ -100,6 +115,11 @@ export async function updateBranding(
   const update: Record<string, unknown> = {};
   if (data.appName !== undefined) update.appName = data.appName;
   if (data.companyName !== undefined) update.companyName = data.companyName;
+  if (data.cegNev !== undefined) update.cegNev = data.cegNev;
+  if (data.cegCegjegyzekszam !== undefined)
+    update.cegCegjegyzekszam = data.cegCegjegyzekszam;
+  if (data.cegWeboldal !== undefined) update.cegWeboldal = data.cegWeboldal;
+  if (data.cegIban !== undefined) update.cegIban = data.cegIban;
   if (data.cegCim !== undefined) update.cegCim = data.cegCim;
   if (data.cegAdoszam !== undefined) update.cegAdoszam = data.cegAdoszam;
   if (data.cegTelefon !== undefined) update.cegTelefon = data.cegTelefon;

@@ -32,6 +32,7 @@ export function translateSegment(segment: string): string {
     create: "Létrehozás",
     edit: "Szerkesztés",
     new: "Új",
+    torzsadatok: "Törzslisták",
     branding: "Arculat",
     help: "Súgó",
     "my-tasks": "Feladatok",

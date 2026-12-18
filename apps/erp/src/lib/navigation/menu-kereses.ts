@@ -80,6 +80,7 @@ export function alapMenu(hasPermission: (key: string) => boolean): Csoport[] {
       admin.push({ href: "/admin/permissions", label: "Szerepkörök" });
     if (hasPermission("mail:manage"))
       admin.push({ href: "/admin/mail-templates", label: "E-mail sablonok" });
+    admin.push({ href: "/admin/torzsadatok", label: "Törzslisták" });
     admin.push({ href: "/admin/branding", label: "Arculat" });
   }
   return [

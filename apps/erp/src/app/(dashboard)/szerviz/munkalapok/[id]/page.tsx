@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PencilIcon } from "lucide-react";
 import { hasPermission, requirePermission } from "@erp/auth";
-import { getBranding } from "@erp/db-core";
+import { dokumentumCegnev, getCegesBranding } from "@erp/db-core";
 import { Badge, Button, Container } from "@erp/ui";
 import { szervizApi } from "@erp/szerviz";
 import {
@@ -43,10 +43,10 @@ export default async function MunkalapPage({
     hasPermission(P.munkalapWrite),
     hasPermission(P.munkalapLezar),
     hasPermission(P.munkalapDelete),
-    getBranding(),
+    getCegesBranding(),
   ]);
   const piszkozat = m.allapot === "piszkozat" && !m.archivalt;
-  const html = munkalapHtml(m, { nev: branding.companyName });
+  const html = munkalapHtml(m, { nev: dokumentumCegnev(branding) });
   const keszletHiba =
     m.allapot === "lezart" && !m.keszletKiadva && m.sorok.some((s) => s.keszletbolKiad);
 

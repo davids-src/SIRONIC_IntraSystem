@@ -1,3 +1,4 @@
+import { dokumentumCegnev, getCegesBranding } from "@erp/db-core";
 import { notFound } from "next/navigation";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { Badge, Container } from "@erp/ui";
@@ -39,7 +40,9 @@ export default async function JotallasPage({
     hasPermission(P.jotallasDelete),
   ]);
   const atmenetek = d.archivalt ? [] : JOTALLAS_ATMENETEK[d.tarolt];
-  const html = jotallasiJegyHtml(d, { nev: "SIRONIC" });
+  const html = jotallasiJegyHtml(d, {
+    nev: dokumentumCegnev(await getCegesBranding()),
+  });
   return (
     <Container className="flex max-w-4xl flex-col gap-4 md:gap-5">
       <PageHeader

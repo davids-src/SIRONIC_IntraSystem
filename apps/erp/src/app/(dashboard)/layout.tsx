@@ -2,6 +2,8 @@ import { SidebarInset, SidebarProvider, Toaster } from "@erp/ui";
 import { AppSidebar } from "@/components/app-sidebar";
 import AppHeader from "@/components/app-header";
 import { requireAuth } from "@erp/auth";
+import { getTorzslistak } from "@erp/db-core";
+import { TorzslistaProvider } from "@/components/torzslista";
 import { ensureRbacBootstrapped } from "@/lib/rbac-bootstrap";
 import { ensureCoreBootstrapped } from "@/lib/core-bootstrap";
 import { jelzesApi } from "@erp/jelzes";
@@ -18,9 +20,10 @@ export default async function DashboardLayout({
   await ensureRbacBootstrapped();
   ensureCoreBootstrapped();
   const sessionUser = await requireAuth();
-  const [feladatJelzes, jelzesOlvasatlan] = await Promise.all([
+  const [feladatJelzes, jelzesOlvasatlan, torzslistak] = await Promise.all([
     getFeladatJelzes(sessionUser.id),
     jelzesApi.olvasatlanDb(sessionUser.id).catch(() => 0),
+    getTorzslistak(),
   ]);
 
   const has = (key: string) => sessionUser.permissions.includes(key);
@@ -41,7 +44,9 @@ export default async function DashboardLayout({
       />
       <SidebarInset className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <AppHeader jelzesOlvasatlan={jelzesOlvasatlan} menu={menu} />
-        <main className="min-h-0 flex-1 overflow-y-auto pb-4">{children}</main>
+        <main className="min-h-0 flex-1 overflow-y-auto pb-4">
+          <TorzslistaProvider listak={torzslistak}>{children}</TorzslistaProvider>
+        </main>
       </SidebarInset>
       <Toaster position="bottom-right" />
       <PushSzinkron />

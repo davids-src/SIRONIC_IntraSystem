@@ -9,6 +9,7 @@ import {
   UsersIcon,
   ShieldIcon,
   ImagesIcon,
+  ListIcon,
   PaletteIcon,
   TagsIcon,
   MailIcon,
@@ -160,6 +161,11 @@ export function AppSidebar({
       href: "/admin/feladat-kategoriak",
       icon: <TagsIcon className="h-4 w-4" />,
       label: "Feladat kategóriák",
+    });
+    items.push({
+      href: "/admin/torzsadatok",
+      icon: <ListIcon className="h-4 w-4" />,
+      label: "Törzslisták",
     });
     items.push({
       href: "/admin/branding",

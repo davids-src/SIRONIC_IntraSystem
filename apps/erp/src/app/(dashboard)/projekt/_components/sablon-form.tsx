@@ -8,6 +8,7 @@ import { Button, Input, Textarea } from "@erp/ui";
 import type { SablonDetail } from "@erp/projekt";
 import { createSablonAction, updateSablonAction, type FormState } from "../actions";
 import { Field, FormActions, FormSection } from "./layout";
+import { TorzsSelect } from "@/components/torzslista";
 
 type Tetel = { szoveg: string; kotelezo: boolean; mellekletKotelezo: boolean };
 
@@ -55,7 +56,12 @@ export function SablonForm({ sablon }: { sablon?: SablonDetail }) {
           htmlFor="kategoria"
           hint="pl. Kamera telepítés, IT audit"
         >
-          <Input id="kategoria" name="kategoria" defaultValue={sablon?.kategoria} />
+          <TorzsSelect
+            lista="projektKategoriak"
+            id="kategoria"
+            name="kategoria"
+            defaultValue={sablon?.kategoria}
+          />
         </Field>
         <Field label="Leírás" htmlFor="leiras" className="sm:col-span-2">
           <Textarea id="leiras" name="leiras" rows={2} defaultValue={sablon?.leiras} />

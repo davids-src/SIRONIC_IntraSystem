@@ -9,6 +9,7 @@ import { createProjektAction, updateProjektAction, type FormState } from "../act
 import { Field, FormActions, FormSection, SELECT_CLASS } from "./layout";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TorzsSelect } from "@/components/torzslista";
 
 export function ProjektForm({
   projekt,
@@ -73,7 +74,12 @@ export function ProjektForm({
           </SearchSelect>
         </Field>
         <Field label="Kategória" htmlFor="kategoria">
-          <Input id="kategoria" name="kategoria" defaultValue={projekt?.kategoria} />
+          <TorzsSelect
+            lista="projektKategoriak"
+            id="kategoria"
+            name="kategoria"
+            defaultValue={projekt?.kategoria}
+          />
         </Field>
         <Field
           label="Tervezett órák"

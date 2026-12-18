@@ -26,6 +26,7 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TorzsSelect } from "@/components/torzslista";
 
 const day = (iso?: string) => (iso ? iso.slice(0, 10) : "");
 
@@ -116,11 +117,13 @@ export function SzerzodesForm({
           <Input id="nev" name="nev" defaultValue={szerzodes?.nev} />
         </Field>
         <Field label="Kategória" htmlFor="kategoria" required error={err("kategoria")}>
-          <Input
+          <TorzsSelect
+            lista="szerzodesKategoriak"
             id="kategoria"
             name="kategoria"
             defaultValue={szerzodes?.kategoria ?? sablon?.kategoria}
             key={sablon?.id ?? "nincs"}
+            required
           />
         </Field>
         <Field label="Aláírás módja" htmlFor="alairasTipus">

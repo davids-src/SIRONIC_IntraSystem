@@ -8,6 +8,7 @@ import { kitoltendoValtozok, type SzerzodesSablonDto } from "@erp/ertekesites/cl
 import { saveSablonAction, type ErtekesitesFormState } from "../actions";
 import { Field, FormSection } from "@/app/(dashboard)/partner/_components/form-ui";
 import { useState } from "react";
+import { TorzsSelect } from "@/components/torzslista";
 
 export function SablonForm({ sablon }: { sablon?: SzerzodesSablonDto }) {
   const router = useRouter();
@@ -32,7 +33,13 @@ export function SablonForm({ sablon }: { sablon?: SzerzodesSablonDto }) {
           <Input id="nev" name="nev" defaultValue={sablon?.nev} />
         </Field>
         <Field label="Kategória" htmlFor="kategoria" required error={err("kategoria")}>
-          <Input id="kategoria" name="kategoria" defaultValue={sablon?.kategoria} />
+          <TorzsSelect
+            lista="szerzodesKategoriak"
+            id="kategoria"
+            name="kategoria"
+            defaultValue={sablon?.kategoria}
+            required
+          />
         </Field>
         <Field label="Leírás" htmlFor="leiras" className="sm:col-span-2">
           <Input id="leiras" name="leiras" defaultValue={sablon?.leiras} />

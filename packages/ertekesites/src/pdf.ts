@@ -4,7 +4,13 @@
 import { Types } from "mongoose";
 import pdfmake from "pdfmake";
 import roboto from "pdfmake/fonts/Roboto";
-import { connectDB, getBranding, getUploadsBucket, Media } from "@erp/db-core";
+import {
+  connectDB,
+  dokumentumCegnev,
+  getCegesBranding,
+  getUploadsBucket,
+  Media,
+} from "@erp/db-core";
 import { ajanlatPdfDefinicio, type AjanlatPdfAdat, type CegAdatok } from "./ajanlat-pdf";
 
 async function logo(mediaId?: string): Promise<CegAdatok["logo"]> {
@@ -30,16 +36,26 @@ async function logo(mediaId?: string): Promise<CegAdatok["logo"]> {
   }
 }
 
+/** The logo carried over from the legacy CRM, used while Arculat has none. */
+function regiLogo(adatUrl?: string): CegAdatok["logo"] {
+  return adatUrl && /^data:image\/(png|jpe?g);base64,/.test(adatUrl)
+    ? { image: adatUrl }
+    : undefined;
+}
+
 export async function ajanlatPdf(ajanlat: AjanlatPdfAdat): Promise<Buffer> {
-  const b = await getBranding();
+  const b = await getCegesBranding();
   const ceg: CegAdatok = {
-    nev: b.companyName,
+    nev: dokumentumCegnev(b),
+    cegjegyzekszam: b.cegCegjegyzekszam,
+    weboldal: b.cegWeboldal,
+    iban: b.cegIban,
     cim: b.cegCim,
     adoszam: b.cegAdoszam,
     telefon: b.cegTelefon,
     email: b.cegEmail,
     bankszamla: b.cegBankszamla,
-    logo: await logo(b.logoId),
+    logo: (await logo(b.logoId)) ?? regiLogo(b.regiLogoAdatUrl),
   };
   pdfmake.setFonts(roboto);
   // Nothing is fetched from the network, and only the bundled fonts are read from disk.

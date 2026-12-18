@@ -71,6 +71,10 @@ const optionalObjectId = z
 export const brandingUpdateSchema = z.object({
   appName: z.string().min(1, "App name is required").max(80),
   companyName: z.string().min(1, "Company name is required").max(120),
+  cegNev: z.string().trim().max(200).optional(),
+  cegCegjegyzekszam: z.string().trim().max(200).optional(),
+  cegWeboldal: z.string().trim().max(200).optional(),
+  cegIban: z.string().trim().max(200).optional(),
   cegCim: z.string().trim().max(200).optional(),
   cegAdoszam: z.string().trim().max(200).optional(),
   cegTelefon: z.string().trim().max(200).optional(),
@@ -101,3 +105,40 @@ export type InviteAcceptInput = z.infer<typeof inviteAcceptSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type BrandingUpdateInput = z.infer<typeof brandingUpdateSchema>;
 export type MailTemplateUpdateInput = z.infer<typeof mailTemplateUpdateSchema>;
+
+const egyedi = (nevek: string[]) =>
+  new Set(nevek.map((n) => n.toLocaleLowerCase("hu"))).size === nevek.length;
+const listaElem = z
+  .string()
+  .trim()
+  .min(1, "Üres elem nem vehető fel")
+  .max(80, "Legfeljebb 80 karakter");
+
+export const torzslistaSchema = z
+  .array(listaElem)
+  .max(200, "Legfeljebb 200 elem")
+  .refine(egyedi, "Ez az elem már szerepel a listában");
+
+/** A comma separates partner tags in the partner form, so a tag cannot contain one. */
+export const partnerCimkeListaSchema = torzslistaSchema.refine(
+  (l) => l.every((c) => !c.includes(",") && c.length <= 40),
+  "A címke legfeljebb 40 karakter, vessző nélkül",
+);
+
+export const termekKategoriaListaSchema = z
+  .array(
+    z.object({
+      nev: listaElem,
+      /** Same shape as a product code prefix; empty = the product type's default. */
+      elotag: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(
+          /^([A-Z][A-Z0-9]{0,5})?$/,
+          "Az előtag 1–6 nagybetű/szám, betűvel kezdődik",
+        ),
+    }),
+  )
+  .max(200, "Legfeljebb 200 elem")
+  .refine((l) => egyedi(l.map((k) => k.nev)), "Ez a kategória már szerepel a listában");

@@ -21,6 +21,7 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TorzsSelect } from "@/components/torzslista";
 
 export function KarbantartasForm({
   terv,
@@ -122,10 +123,12 @@ export function KarbantartasForm({
 
       <FormSection title="Generált hibajegy sablonja" columns={2}>
         <Field label="Kategória" htmlFor="kategoria">
-          <Input
+          <TorzsSelect
+            lista="hibajegyKategoriak"
             id="kategoria"
             name="kategoria"
             defaultValue={terv?.kategoria ?? "Preventív karbantartás"}
+            required
           />
         </Field>
         <Field label="Prioritás" htmlFor="prioritas">

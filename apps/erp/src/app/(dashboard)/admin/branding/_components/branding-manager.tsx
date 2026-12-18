@@ -23,11 +23,15 @@ function mediaFromId(id: string | undefined, label: string): SelectedMedia[] {
 }
 
 const CEG_MEZOK = [
-  ["cegCim", "Cím"],
+  ["cegNev", "Jogi név"],
+  ["cegCim", "Székhely / cím"],
   ["cegAdoszam", "Adószám"],
+  ["cegCegjegyzekszam", "Cégjegyzékszám"],
   ["cegTelefon", "Telefon"],
   ["cegEmail", "E-mail"],
+  ["cegWeboldal", "Weboldal"],
   ["cegBankszamla", "Bankszámlaszám"],
+  ["cegIban", "IBAN"],
 ] as const;
 
 export function BrandingManager({ initial }: { initial: BrandingSettings }) {
@@ -96,20 +100,16 @@ export function BrandingManager({ initial }: { initial: BrandingSettings }) {
         <div>
           <h2 className="text-base font-semibold">Cégadatok a dokumentumokon</h2>
           <p className="text-muted-foreground text-sm">
-            Az árajánlat PDF fejlécében jelennek meg a fenti cégnévvel és a logóval. Az
-            üresen hagyott mező kimarad.
+            Az árajánlat PDF fejlécében jelennek meg a logóval; a jogi név kerül a
+            munkalapra és a jótállási jegyre is. Az üresen hagyott mező kimarad, üres jogi
+            név helyett a „Cég / alcím” szövege jelenik meg.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {CEG_MEZOK.map(([mezo, cimke]) => (
             <div key={mezo} className="flex flex-col gap-2">
               <Label htmlFor={mezo}>{cimke}</Label>
-              <Input
-                id={mezo}
-                name={mezo}
-                defaultValue={initial[mezo]}
-                maxLength={200}
-              />
+              <Input id={mezo} name={mezo} defaultValue={initial[mezo]} maxLength={200} />
             </div>
           ))}
         </div>

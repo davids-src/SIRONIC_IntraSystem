@@ -22,6 +22,7 @@ import {
   TextField,
   useFormEffects,
 } from "../../_components/form-bits";
+import { TorzsSelect, useTorzslistak } from "@/components/torzslista";
 import { SuggestInput } from "@/app/(dashboard)/_components/suggest-input";
 
 const initial: ArlistaFormState = { success: false };
@@ -35,6 +36,7 @@ export function TermekForm({
   kategoriak: string[];
 }) {
   const szerkesztes = Boolean(termek);
+  const { termekKategoriak } = useTorzslistak();
   const [state, action, pending] = useActionState(
     termek ? updateTermekAction.bind(null, termek._id) : createTermekAction,
     initial,
@@ -63,7 +65,7 @@ export function TermekForm({
             label="Kódelőtag"
             name="kodElotag"
             state={state}
-            hint="Üresen hagyva a típus alapértelmezett előtagja (pl. HW). A kód: ELŐTAG-0001."
+            hint="Üresen hagyva a kategória előtagja, ennek híján a típusé (pl. HW). A kód: ELŐTAG-0001."
           />
         </div>
       )}
@@ -87,13 +89,23 @@ export function TermekForm({
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Kategória" name="kategoria" state={state} required>
-          <SuggestInput
-            id="kategoria"
-            name="kategoria"
-            defaultValue={termek?.kategoria}
-            suggestions={kategoriak}
-            placeholder="Válassz vagy írj be újat"
-          />
+          {termekKategoriak.length > 0 ? (
+            <TorzsSelect
+              id="kategoria"
+              name="kategoria"
+              required
+              elemek={termekKategoriak.map((k) => k.nev)}
+              defaultValue={termek?.kategoria}
+            />
+          ) : (
+            <SuggestInput
+              id="kategoria"
+              name="kategoria"
+              defaultValue={termek?.kategoria}
+              suggestions={kategoriak}
+              placeholder="Válassz vagy írj be újat"
+            />
+          )}
         </Field>
         <Field label="Egység" name="egyseg" state={state} required>
           <input

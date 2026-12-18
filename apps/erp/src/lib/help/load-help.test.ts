@@ -226,4 +226,10 @@ describe("load-help integration", () => {
     expect(slugs(["bizonylat:bejovo:beallitas"])).toContain("bejovo-szamlak");
     expect(slugs(["bizonylat:szamla:read"])).not.toContain("bejovo-szamlak");
   });
+
+  it("gates the törzslisták article on admin:access", () => {
+    const slugs = (keys: string[]) => getHelpArticlesForUser(keys).map((a) => a.slug);
+    expect(slugs(["admin:access"])).toContain("admin-torzslistak");
+    expect(slugs([])).not.toContain("admin-torzslistak");
+  });
 });

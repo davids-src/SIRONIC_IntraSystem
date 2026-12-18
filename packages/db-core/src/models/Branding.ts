@@ -5,6 +5,10 @@ export interface IBranding extends Document {
   appName: string;
   companyName: string;
   /** Company data printed on documents (offer PDF). */
+  cegNev?: string;
+  cegCegjegyzekszam?: string;
+  cegWeboldal?: string;
+  cegIban?: string;
   cegCim?: string;
   cegAdoszam?: string;
   cegTelefon?: string;
@@ -30,6 +34,10 @@ const BrandingSchema = new Schema<IBranding>(
   {
     appName: { type: String, required: true, default: "SIRONIC" },
     companyName: { type: String, required: true, default: "SIRONIC ERP" },
+    cegNev: String,
+    cegCegjegyzekszam: String,
+    cegWeboldal: String,
+    cegIban: String,
     cegCim: String,
     cegAdoszam: String,
     cegTelefon: String,

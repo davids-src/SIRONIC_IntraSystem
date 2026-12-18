@@ -23,6 +23,7 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TorzsSelect } from "@/components/torzslista";
 
 export function HibajegyForm({
   hibajegy,
@@ -79,10 +80,12 @@ export function HibajegyForm({
           <Textarea id="leiras" name="leiras" rows={5} defaultValue={hibajegy?.leiras} />
         </Field>
         <Field label="Kategória" htmlFor="kategoria" error={err("kategoria")}>
-          <Input
+          <TorzsSelect
+            lista="hibajegyKategoriak"
             id="kategoria"
             name="kategoria"
             defaultValue={hibajegy?.kategoria ?? "Általános"}
+            required
           />
         </Field>
         <Field label="Prioritás" htmlFor="prioritas">

@@ -15,6 +15,9 @@ export type CegAdatok = {
   telefon?: string;
   email?: string;
   bankszamla?: string;
+  cegjegyzekszam?: string;
+  weboldal?: string;
+  iban?: string;
   /** PNG/JPEG as a data URL, or SVG markup. */
   logo?: { image: string } | { svg: string };
 };
@@ -140,9 +143,12 @@ export function ajanlatPdfDefinicio(ajanlat: AjanlatPdfAdat, ceg: CegAdatok) {
   const cegSorok = [
     ceg.cim,
     ceg.adoszam && `Adószám: ${ceg.adoszam}`,
+    ceg.cegjegyzekszam && `Cégjegyzékszám: ${ceg.cegjegyzekszam}`,
     ceg.bankszamla && `Bankszámla: ${ceg.bankszamla}`,
+    ceg.iban && `IBAN: ${ceg.iban}`,
     ceg.telefon,
     ceg.email,
+    ceg.weboldal,
   ].filter((s): s is string => Boolean(s));
   const vevoSorok = [
     ajanlat.partnerCim,

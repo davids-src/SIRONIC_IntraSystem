@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@erp/auth";
-import { getBranding, updateBranding } from "@erp/db-core";
+import { getCegesBranding, updateBranding } from "@erp/db-core";
 import { brandingUpdateSchema } from "@erp/admin/validation";
 import { THEME_ROLES, validateTheme, type ThemeColors } from "@erp/core/theme";
 
@@ -12,7 +12,7 @@ export type BrandingFormState =
 
 export async function getBrandingForAdmin() {
   await requirePermission("admin:access");
-  return getBranding();
+  return getCegesBranding();
 }
 
 export async function updateBrandingAction(
@@ -24,6 +24,10 @@ export async function updateBrandingAction(
   const parsed = brandingUpdateSchema.safeParse({
     appName: formData.get("appName"),
     companyName: formData.get("companyName"),
+    cegNev: formData.get("cegNev") ?? undefined,
+    cegCegjegyzekszam: formData.get("cegCegjegyzekszam") ?? undefined,
+    cegWeboldal: formData.get("cegWeboldal") ?? undefined,
+    cegIban: formData.get("cegIban") ?? undefined,
     cegCim: formData.get("cegCim") ?? undefined,
     cegAdoszam: formData.get("cegAdoszam") ?? undefined,
     cegTelefon: formData.get("cegTelefon") ?? undefined,
@@ -77,6 +81,10 @@ export async function updateBrandingAction(
     ...(theme !== undefined && { theme }),
     appName: data.appName,
     companyName: data.companyName,
+    cegNev: data.cegNev,
+    cegCegjegyzekszam: data.cegCegjegyzekszam,
+    cegWeboldal: data.cegWeboldal,
+    cegIban: data.cegIban,
     cegCim: data.cegCim,
     cegAdoszam: data.cegAdoszam,
     cegTelefon: data.cegTelefon,

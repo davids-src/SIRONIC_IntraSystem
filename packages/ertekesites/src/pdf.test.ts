@@ -5,7 +5,8 @@ import { ajanlatOsszesites, osszegAdat } from "./szamitas";
 import type { AjanlatSor } from "./types";
 
 vi.mock("@erp/db-core", () => ({
-  getBranding: async () => ({
+  dokumentumCegnev: (b: { companyName: string }) => b.companyName,
+  getCegesBranding: async () => ({
     companyName: "SIRONIC Kft.",
     cegCim: "1111 Budapest, Fő utca 1.",
     cegAdoszam: "12345678-2-42",

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@erp/auth";
+import { getTorzslistak } from "@erp/db-core";
 import { arlistaApi, ARLISTA_PERMISSIONS as P } from "@erp/arlista";
 import {
   ORADIJ_KATEGORIAK,
@@ -62,10 +63,17 @@ export async function createTermekAction(
   fd: FormData,
 ): Promise<ArlistaFormState> {
   await requirePermission(P.termekWrite);
+  const mezok = termekMezok(fd);
+  // No prefix typed: the category's own prefix, if it has one.
+  let kodElotag = text(fd, "kodElotag")?.trim() ?? "";
+  if (!kodElotag) {
+    const { termekKategoriak } = await getTorzslistak();
+    kodElotag = termekKategoriak.find((k) => k.nev === mezok.kategoria)?.elotag ?? "";
+  }
   const parsed = createTermekSchema.safeParse({
-    ...termekMezok(fd),
+    ...mezok,
     tipus: text(fd, "tipus") || undefined,
-    kodElotag: text(fd, "kodElotag") ?? "",
+    kodElotag,
   });
   if (!parsed.success)
     return { success: false, fieldErrors: zodToFieldErrors(parsed.error.issues) };

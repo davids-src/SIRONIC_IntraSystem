@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./torzslista-kulcsok": "./src/torzslista-kulcsok.ts",
     "./models": "./src/models/index.ts",
     "./repositories": "./src/repositories/index.ts"
   },

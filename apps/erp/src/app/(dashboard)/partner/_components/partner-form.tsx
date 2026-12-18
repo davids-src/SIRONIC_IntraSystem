@@ -27,6 +27,7 @@ import {
   type PartnerFormState,
 } from "../actions";
 import { Field, FormSection, NativeSelect } from "./form-ui";
+import { CimkeMezo } from "@/components/torzslista";
 
 const opts = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -120,7 +121,6 @@ export function PartnerForm({
     }
   }, [state, router]);
 
-  const fe = !state.success ? state.fieldErrors : undefined;
   // Stored services outside the offered list stay listed, so saving does not drop them.
   const szolgaltatasok = [
     ...new Set<string>([
@@ -128,6 +128,7 @@ export function PartnerForm({
       ...(partner?.aktivSzolgaltatasok ?? []),
     ]),
   ];
+  const fe = !state.success ? state.fieldErrors : undefined;
   const err = (key: string) => fe?.[key]?.[0];
   const patch = (key: string, p: Partial<Sor>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
@@ -408,7 +409,6 @@ export function PartnerForm({
         </Field>
       </FormSection>
 
-      <FormSection title="Egyéb" columns={2}>
       <FormSection title="Szolgáltatások és szerződés" columns={2}>
         <div className="flex flex-col gap-2 sm:col-span-2">
           <span className="text-sm font-medium">Aktív szolgáltatások</span>
@@ -469,13 +469,9 @@ export function PartnerForm({
         </div>
       </FormSection>
 
+      <FormSection title="Egyéb" columns={2}>
         <Field label="Címkék" htmlFor="cimkek" className="sm:col-span-2">
-          <Input
-            id="cimkek"
-            name="cimkek"
-            placeholder="vesszővel elválasztva"
-            defaultValue={partner?.cimkek.join(", ")}
-          />
+          <CimkeMezo defaultValue={partner?.cimkek} />
         </Field>
         <Field
           label="Megjegyzés"

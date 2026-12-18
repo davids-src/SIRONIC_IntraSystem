@@ -26,6 +26,7 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TorzsSelect, useTorzslistak } from "@/components/torzslista";
 
 type ArlistaElem = {
   id: string;
@@ -60,6 +61,7 @@ export function MunkalapForm({
   szereloNev: string;
 }) {
   const router = useRouter();
+  const { munkalapEgysegek } = useTorzslistak();
   const action = munkalap
     ? updateMunkalapAction.bind(null, munkalap.id)
     : createMunkalapAction;
@@ -238,10 +240,12 @@ export function MunkalapForm({
           />
         </Field>
         <Field label="Kategória" htmlFor="kategoria">
-          <Input
+          <TorzsSelect
+            lista="munkalapKategoriak"
             id="kategoria"
             name="kategoria"
             defaultValue={munkalap?.kategoria ?? "Általános munka"}
+            required
           />
         </Field>
         <Field
@@ -269,6 +273,11 @@ export function MunkalapForm({
       </FormSection>
 
       <FormSection title="Tételek">
+        <datalist id="munkalap-egysegek">
+          {munkalapEgysegek.map((e) => (
+            <option key={e} value={e} />
+          ))}
+        </datalist>
         <div className="flex flex-col gap-2">
           <Label htmlFor="arlista-kereses">Tétel keresése az árlistában</Label>
           <Input
@@ -376,6 +385,7 @@ export function MunkalapForm({
                       <td className="w-20 p-1">
                         <Input
                           aria-label="Egység"
+                          list="munkalap-egysegek"
                           value={s.egyseg}
                           onChange={(e) => frissit(s.key, { egyseg: e.target.value })}
                         />

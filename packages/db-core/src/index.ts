@@ -28,6 +28,15 @@ export {
   userHasAdminRole,
   isLastActiveAdmin,
 } from "./users";
+export { CegAdat, type ICegAdat } from "./models/CegAdat";
+export {
+  getTorzslistak,
+  mentTorzslista,
+  mentTermekKategoriak,
+  getCegesBranding,
+  dokumentumCegnev,
+} from "./torzsadatok";
+export * from "./torzslista-kulcsok";
 export {
   getBranding,
   updateBranding,
