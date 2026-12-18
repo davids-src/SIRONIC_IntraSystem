@@ -1,6 +1,7 @@
 /** The offer ↔ project link (`Projekt.ajanlatId`, an opaque id). */
 import { connectDB } from "@erp/db-core";
 import { Projekt } from "./models/Projekt";
+import { ProjektKoltseg } from "./models/ProjektKoltseg";
 
 export type ProjektKapcsolat = {
   id: string;
@@ -9,13 +10,31 @@ export type ProjektKapcsolat = {
   partnerId?: string;
   partnerNev?: string;
   ajanlatId?: string;
+  /** `YYYY-MM-DD`: deadline, or the day it was closed. */
+  hatarido?: string;
+  lezarva?: string;
+  fazisok?: Array<{ id: string; nev: string; hatarido?: string; befejezve?: string }>;
 };
+
+/** A recorded project expense (net amount). */
+export type ProjektKoltsegSor = {
+  id: string;
+  projektId: string;
+  leiras: string;
+  osszeg: number;
+  penznem: string;
+  nap: string;
+};
+
+const nap = (d?: Date) => d?.toISOString().slice(0, 10);
 
 export const projektKapcsolatApi = {
   async list(): Promise<ProjektKapcsolat[]> {
     await connectDB();
     const rows = await Projekt.find({ archivalt: { $ne: true } })
-      .select("azonosito nev partnerId partnerNev ajanlatId")
+      .select(
+        "azonosito nev partnerId partnerNev ajanlatId hatarido lezarasIdopont fazisok",
+      )
       .sort({ createdAt: -1 })
       .lean()
       .exec();
@@ -26,6 +45,30 @@ export const projektKapcsolatApi = {
       partnerId: r.partnerId,
       partnerNev: r.partnerNev,
       ajanlatId: r.ajanlatId || undefined,
+      hatarido: nap(r.hatarido),
+      lezarva: nap(r.lezarasIdopont),
+      fazisok: (r.fazisok ?? []).map((f) => ({
+        id: String(f._id),
+        nev: f.nev,
+        hatarido: nap(f.hatarido),
+        befejezve: nap(f.befejezve),
+      })),
+    }));
+  },
+
+  async listKoltsegek(): Promise<ProjektKoltsegSor[]> {
+    await connectDB();
+    const rows = await ProjektKoltseg.find({ archivalt: { $ne: true } })
+      .sort({ datum: -1 })
+      .lean()
+      .exec();
+    return rows.map((r) => ({
+      id: String(r._id),
+      projektId: r.projektId,
+      leiras: r.leiras || r.tipus,
+      osszeg: r.osszeg,
+      penznem: r.penznem,
+      nap: r.datum.toISOString().slice(0, 10),
     }));
   },
 

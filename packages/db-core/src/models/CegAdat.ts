@@ -23,6 +23,7 @@ export interface ICegAdat {
   szerzodesKategoriak?: string[];
   munkalapEgysegek?: string[];
   partnerCimkek?: string[];
+  erdeklodoForrasok?: string[];
   termekKategoriak?: Array<{ nev: string; elotag?: string }>;
 }
 
@@ -48,6 +49,7 @@ const CegAdatSchema = new Schema<ICegAdat>(
     szerzodesKategoriak: lista,
     munkalapEgysegek: lista,
     partnerCimkek: lista,
+    erdeklodoForrasok: lista,
     termekKategoriak: {
       type: [new Schema({ nev: String, elotag: String }, { _id: false })],
       default: undefined,

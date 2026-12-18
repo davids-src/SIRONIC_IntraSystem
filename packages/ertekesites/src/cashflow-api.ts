@@ -19,6 +19,8 @@ export type CashflowAjanlat = {
   letrehozva: string;
   elkuldve?: string;
   elfogadva?: string;
+  /** Planned follow-up day of an unanswered offer. */
+  utankovetes?: string;
   /** Net after the global discount; optional lines are left out. */
   netto: number;
   brutto: number;
@@ -38,7 +40,10 @@ const toUtemezes = (
   forras: d.forras,
   forrasId: d.forrasId,
   tetelek: d.tetelek.map((t) => ({
-    esedekes: t.esedekes.toISOString().slice(0, 10),
+    tipus: t.tipus ?? "datum",
+    esedekes: t.esedekes?.toISOString().slice(0, 10),
+    napok: t.napok ?? undefined,
+    fazisId: t.fazisId ?? undefined,
     osszeg: t.osszeg,
     megjegyzes: t.megjegyzes,
   })),
@@ -68,6 +73,7 @@ export const ertekesitesCashflowApi = {
         elkuldve: d.kuldveAt?.toISOString(),
         elfogadva:
           d.status.key === "elfogadva" ? d.status.changedAt?.toISOString() : undefined,
+        utankovetes: d.utankovetes?.toISOString(),
         netto: o.kedvezmenyesNetto,
         brutto: o.bruttoOsszeg,
         fedezet: o.vanKoltsegAdat && d.sorok.length > 0 ? o.fedezet : null,
@@ -104,14 +110,18 @@ export const ertekesitesCashflowApi = {
       await FizetesiUtemezes.deleteOne({ forras, forrasId }).exec();
       return { ok: true };
     }
+    // Fixed days first in date order; event-based instalments keep the order given.
     const rendezett = [...parsed.data].sort((a, b) =>
-      a.esedekes.localeCompare(b.esedekes),
+      (a.esedekes ?? "9").localeCompare(b.esedekes ?? "9"),
     );
     await FizetesiUtemezes.updateOne(
       { forras, forrasId },
       {
         $set: {
-          tetelek: rendezett.map((t) => ({ ...t, esedekes: new Date(t.esedekes) })),
+          tetelek: rendezett.map((t) => ({
+            ...t,
+            esedekes: t.tipus === "datum" ? new Date(t.esedekes!) : undefined,
+          })),
           modositotta: userId,
         },
       },

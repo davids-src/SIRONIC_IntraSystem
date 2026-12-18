@@ -83,6 +83,10 @@ export type BejovoSzamlaDetail = {
   modositok: Array<{ id: string; szamlaszam: string; muvelet: string }>;
   kiallitas: string;
   teljesites?: string;
+  brutto?: number;
+  fizetesiHatarido?: string;
+  /** Day it was paid. */
+  fizetve?: string;
   penznem: string;
   netto?: number;
   nettoHuf?: number;

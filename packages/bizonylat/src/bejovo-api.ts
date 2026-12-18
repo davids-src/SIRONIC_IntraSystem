@@ -31,6 +31,7 @@ import {
 } from "./bejovo-validation";
 import { BejovoSzabaly, NavKapcsolat } from "./models/BejovoBeallitas";
 import { BejovoSzamla, type BejovoSor, type IBejovoSzamla } from "./models/BejovoSzamla";
+import type { NavSzamlaAdat } from "./nav/adat";
 import { NavClient, NavHiba, type NavKivonat, type NavPort } from "./nav/client";
 
 export type BejovoResult = { ok: true } | { ok: false; message: string };
@@ -201,6 +202,18 @@ async function vegrehajt(
   return { ok: true };
 }
 
+/** The money side of a downloaded invoice. */
+function penzAdat(adat: NavSzamlaAdat, kiallitas: string) {
+  const azonnali = adat.fizetesiMod === "CASH" || adat.fizetesiMod === "CARD";
+  return {
+    brutto: adat.brutto,
+    afa: adat.afa,
+    fizetesiHatarido: adat.fizetesiHatarido,
+    fizetesiMod: adat.fizetesiMod,
+    ...(azonnali ? { fizetve: kiallitas } : {}),
+  };
+}
+
 /** Books the lines that have a confirmed automatic rule, on invoices not yet processed. */
 async function automatikusKonyveles(
   actorId: string,
@@ -369,6 +382,7 @@ export const bejovoApi = {
                 ...k,
                 kulcs,
                 penznem: adat.penznem,
+                ...penzAdat(adat, k.kiallitas),
                 teljesites: adat.teljesites,
                 eredetiSzamlaszam: adat.eredetiSzamlaszam,
                 sorok: adat.sorok.map(({ sorszam: _s, ...s }, index) => ({
@@ -402,6 +416,97 @@ export const bejovoApi = {
       { $set: { utolsoLetoltes: new Date() } },
     );
     return { ok: true, ...eredmeny };
+  },
+
+  /** Stores the totals of invoices downloaded before they were kept (the sync skips them). */
+  async kiegeszit(
+    nav?: NavPort,
+  ): Promise<
+    | { ok: true; kesz: number; hibas: number; maradt: number }
+    | { ok: false; message: string }
+  > {
+    await connectDB();
+    const hianyos = { brutto: null };
+    let kesz = 0;
+    let hibas = 0;
+    try {
+      const kliens = nav ?? (await navKliens());
+      if (!kliens) return hiba("Előbb add meg a NAV technikai felhasználó adatait.");
+      const sorok = await BejovoSzamla.find(hianyos)
+        .sort({ kiallitas: -1 })
+        .limit(FUTAS_MAX)
+        .lean<IBejovoSzamla[]>();
+      for (const sz of sorok) {
+        try {
+          const adat = await kliens.adat({
+            szamlaszam: sz.szamlaszam,
+            batchIndex: sz.batchIndex,
+            szallitoAdoszam: sz.szallitoAdoszam,
+            szallitoNev: sz.szallitoNev,
+            muvelet: sz.muvelet,
+            kiallitas: sz.kiallitas,
+            penznem: sz.penznem,
+            nettoHuf: sz.nettoHuf,
+            netto: sz.netto,
+          });
+          if (adat.brutto === undefined) {
+            hibas++;
+            continue;
+          }
+          await BejovoSzamla.updateOne(
+            { _id: sz._id },
+            { $set: penzAdat(adat, sz.kiallitas) },
+          );
+          kesz++;
+        } catch (e) {
+          console.error("[bejovo] összegek pótlása", sz.szamlaszam, e);
+          hibas++;
+        }
+      }
+    } catch (e) {
+      console.error("[bejovo] összegek pótlása", e);
+      return hiba(e instanceof NavHiba ? e.safeMessage : "A pótlás nem sikerült.");
+    }
+    return {
+      ok: true,
+      kesz,
+      hibas,
+      maradt: await BejovoSzamla.countDocuments(hianyos),
+    };
+  },
+
+  /** Marks a supplier invoice paid on a day; `null` takes it back. */
+  async fizetve(id: string, nap: string | null): Promise<BejovoResult> {
+    if (!Types.ObjectId.isValid(id) || (nap && !/^\d{4}-\d{2}-\d{2}$/.test(nap)))
+      return hiba("A számla nem található.");
+    await connectDB();
+    const r = await BejovoSzamla.updateOne(
+      { _id: id },
+      nap ? { $set: { fizetve: nap } } : { $unset: { fizetve: 1 } },
+    );
+    return r.matchedCount ? { ok: true } : hiba("A számla nem található.");
+  },
+
+  /**
+   * Marks every unpaid invoice due before the day as paid on its due date — for the history
+   * that was settled before payments were tracked here.
+   */
+  async fizetveElotte(
+    nap: string,
+  ): Promise<{ ok: true; db: number } | { ok: false; message: string }> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nap)) return hiba("Add meg a dátumot.");
+    await connectDB();
+    const sorok = await BejovoSzamla.find({ fizetve: null, brutto: { $ne: null } })
+      .select("kiallitas fizetesiHatarido")
+      .lean<IBejovoSzamla[]>();
+    let db = 0;
+    for (const s of sorok) {
+      const esedekes = s.fizetesiHatarido ?? s.kiallitas;
+      if (esedekes >= nap) continue;
+      await BejovoSzamla.updateOne({ _id: s._id }, { $set: { fizetve: esedekes } });
+      db++;
+    }
+    return { ok: true, db };
   },
 
   async listSzamlak(
@@ -511,6 +616,9 @@ export const bejovoApi = {
       })),
       kiallitas: d.kiallitas,
       teljesites: d.teljesites,
+      brutto: d.brutto ?? undefined,
+      fizetesiHatarido: d.fizetesiHatarido ?? undefined,
+      fizetve: d.fizetve ?? undefined,
       penznem: d.penznem,
       netto: d.netto,
       nettoHuf: d.nettoHuf,

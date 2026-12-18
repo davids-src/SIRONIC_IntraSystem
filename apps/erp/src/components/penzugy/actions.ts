@@ -14,7 +14,7 @@ import { PROJEKT_PERMISSIONS as P } from "@erp/projekt/client";
 export type PenzugyEredmeny = { success: boolean; message: string };
 
 function frissit(ajanlatId?: string, projektId?: string) {
-  revalidatePath("/penzugy/cashflow");
+  revalidatePath("/penzugy", "layout");
   if (ajanlatId) revalidatePath(`/ertekesites/ajanlatok/${ajanlatId}`);
   if (projektId) revalidatePath(`/projekt/${projektId}`);
 }

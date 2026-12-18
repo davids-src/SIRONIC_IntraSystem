@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
     "@erp/mail",
     "@erp/media",
     "@erp/partner",
+    "@erp/penzugy",
     "@erp/portal-auth",
     "@erp/projekt",
     "@erp/rbac",

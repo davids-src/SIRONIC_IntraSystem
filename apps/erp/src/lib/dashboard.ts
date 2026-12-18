@@ -9,6 +9,8 @@ import { bizonylatApi } from "@erp/bizonylat";
 import { projektApi } from "@erp/projekt";
 import { eszkozApi } from "@erp/eszkoz";
 import { infraApi } from "@erp/infra";
+import { betoltCashflow } from "./penzugy/betolt";
+import { penz } from "./penzugy/figyelmeztetesek";
 
 /**
  * Dashboard contributions of the domain modules (docs/02 §5). The app asks every provider the
@@ -263,6 +265,41 @@ export const DASHBOARD_PROVIDERS: DashboardProvider[] = [
         quickActions: jog(v, "eszkoz:eszkoz:write")
           ? [{ label: "Új eszköz", href: "/eszkoz/new" }]
           : [],
+      };
+    },
+  },
+  {
+    permission: "penzugy:cashflow:read",
+    async load() {
+      const c = await betoltCashflow();
+      const huf = c.penznemek.find((p) => p.penznem === "HUF");
+      const surgos = c.figyelmeztetesek.filter((f) => f.tone === "danger").length;
+      return {
+        tiles: [
+          ...(huf
+            ? [
+                {
+                  label: "Legalacsonyabb várható egyenleg",
+                  value: penz(huf.legalacsonyabb.egyenleg),
+                  hint: huf.legalacsonyabb.nap,
+                  href: "/penzugy",
+                  tone: tone(
+                    huf.legalacsonyabb.egyenleg < c.biztonsagiMinimum ? 1 : 0,
+                    "danger",
+                  ),
+                  icon: "receipt" as const,
+                },
+              ]
+            : []),
+          {
+            label: "Pénzügyi figyelmeztetések",
+            value: c.figyelmeztetesek.length,
+            hint: surgos > 0 ? `${surgos} sürgős` : undefined,
+            href: "/penzugy",
+            tone: tone(surgos, "danger") ?? tone(c.figyelmeztetesek.length, "warning"),
+            icon: "alert" as const,
+          },
+        ],
       };
     },
   },

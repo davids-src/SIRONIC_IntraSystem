@@ -18,6 +18,11 @@ export const TORZSLISTAK = [
   },
   { kulcs: "munkalapEgysegek", cim: "Mértékegységek", hol: "munkalap tételei" },
   { kulcs: "partnerCimkek", cim: "Partner címkék", hol: "partner adatlap" },
+  {
+    kulcs: "erdeklodoForrasok",
+    cim: "Érdeklődő források",
+    hol: "érdeklődő (honnan jött)",
+  },
 ] as const;
 
 export type TorzslistaKulcs = (typeof TORZSLISTAK)[number]["kulcs"];
@@ -35,5 +40,6 @@ export const URES_TORZSLISTAK: Torzslistak = {
   szerzodesKategoriak: [],
   munkalapEgysegek: [],
   partnerCimkek: [],
+  erdeklodoForrasok: [],
   termekKategoriak: [],
 };

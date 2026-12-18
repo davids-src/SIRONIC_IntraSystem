@@ -1,55 +1,58 @@
 ---
-title: Cash flow — 13 hét
-description: Mikor mennyi pénz várható, mennyi belőle a fedezet, és melyik ajánlatból mi lett.
+title: Cash flow táblázat
+description: Heti és havi pénzmozgás nyitó és záró egyenleggel.
 order: 90
 section: Gazdaság
 permissions:
-  - ertekesites:cashflow:read
+  - penzugy:cashflow:read
 ---
 
 ## Hol találod
 
-- **Oldalsáv → Értékesítés → Cash flow (13 hét)** (`/penzugy/cashflow`)
+- **Oldalsáv → Pénzügy → Cash flow táblázat** (`/penzugy/cashflow`)
 
 ## Mit látsz
 
-- **Heti összesítő**: 13 hét az aktuális hét hétfőjétől. Hetenként a várható bruttó bevétel, ebből a fedezet (nettó nyereség), az ismeretlen fedezetű és a lejárt rész. A pénznemek külön táblában vannak, nem adódnak össze.
-- **Függő ajánlatok**: az elküldött, még meg nem válaszolt ajánlatok külön soron látszanak, a várható bevételben nincsenek benne.
-- **Tételek**: a hét dátumára kattintva csak az adott hét tételei látszanak, hivatkozással az ajánlatra vagy számlára.
-- **Ütemezendő összegek**: ami nem tehető hétre (nincs ütemterv és a becsült nap már elmúlt, vagy az ütemterv nem fedi le a teljes összeget). Ezek nincsenek benne a heti összegekben.
-- **Kiadott ajánlatok**: mikor adtuk ki, mekkora fedezettel, elfogadták vagy elutasították, lett-e belőle projekt, mennyit számláztunk ki és mennyi folyt be.
-- **Excel**: a heti összesítő, a tételek és az ajánlatok letöltése.
-
-Az oldal a mindenkori állapotot mutatja; korábbi hetek pillanatképét nem őrzi meg. Ha heti állapotot akarsz eltenni, töltsd le az Excelt.
+- **Összesítő**: nyitó egyenleg, bevételek és kiadások kategóriánként, nettó pénzmozgás, záró egyenleg. A záró egyenleg a következő időszak nyitója.
+- **Heti nézet** (13 hét) vagy **Havi nézet** (12 hónap). A pénznemek külön táblában vannak, átváltás nincs.
+- **Tételek**: egy oszlopfejre kattintva csak annak az időszaknak a tételei látszanak, hivatkozással a forrásra.
+- **Ütemezendő összegek**: ami nem tehető napra. Ezek nincsenek benne az egyenlegben.
+- **Kiadott ajánlatok**: fedezet, projekt, számlázott és befolyt összeg.
+- **Excel**: heti és havi összesítő, tételek, ajánlatok.
 
 ## Honnan jönnek az összegek
 
-1. **Számla**: a kifizetetlen számla a fizetési határidejének hetébe kerül, a lejárt az első hétbe. A számlapiszkozat is látszik; határidő nélkül a mai nap + 8 nappal. A sztornó és az archivált számla nem számít. A kifizetett számla a fizetés hetében „Beérkezett”, ha az a 13 héten belül van.
-2. **Fizetési ütemterv**: ami még nincs kiszámlázva, az az ütemterv szerint érkezik. A kiszámlázott összeg a legkorábbi részletekből levonódik, így nem számoljuk kétszer.
-3. **Becslés**: ütemterv nélkül a teljes hátralék az elfogadás (függőnél a kiküldés) után 30 nappal.
+1. **Kimenő számla**: a fizetési határidő napján; a kifizetett a fizetés napján. A piszkozat is látszik.
+2. **Fizetési ütemterv**: ami még nincs kiszámlázva. A kiszámlázott összeg a legkorábbi részletekből levonódik.
+3. **Becslés**: ütemterv nélkül a hátralék az elfogadás után 30 nappal.
+4. **Szállítói (NAV) számla**: a fizetési határidő napján (határidő nélkül kiállítás + 8 nap).
+5. **Projektköltség**: a költség napján (nettó összeg).
+6. **Egyedi és ismétlődő tételek**: lásd [Kiadások és tételek](/help/penzugy-tetelek).
+7. **ÁFA becslés**: a kimenő és bejövő számlák ÁFA-különbsége, a beállított napon. Ha az adott hónapra kézzel is felviszel „ÁFA” kategóriájú tételt, az váltja ki a becslést.
 
-A **fedezet** az ajánlat tételeinek költségadataiból számolt fedezet, a beérkező összeggel arányosan. Költségadat nélküli ajánlatnál, illetve ajánlathoz nem köthető számlánál a fedezet ismeretlen.
+Ami le van járva és nincs fizetettnek jelölve, az az első hétben marad, „Lejárt” jelzéssel.
+
+A **függő** (elküldött, meg nem válaszolt) ajánlatok pénze soha nincs benne az egyenlegben, külön soron látszik.
 
 ## Fizetési ütemterv megadása
 
-Az ajánlat adatlapján, a **Fizetési ütemterv** résznél (ajánlatkezelési jog kell): add meg a várható napot és a **bruttó** összeget, vagy válassz felosztást (100, 50–50, 30–70, 30–40–30%), töltsd ki a dátumokat, majd **Ütemterv mentése**. Az ütemterv az ajánlat elfogadása után is módosítható.
+Az ajánlat adatlapján (ajánlat nélküli projektnél a projekt adatlapján), a **Fizetési ütemterv** résznél. A részlet összege **bruttó**, az időpontja lehet:
 
-Ajánlat nélküli projektnél ugyanez a projekt adatlapján van; ott a fedezet ismeretlen.
+- **Fix napon**;
+- **Előleg (elfogadás után)**: elfogadás + megadott napok (alapból 8);
+- **Projekt fázis után**: a fázis határideje (vagy befejezése) + napok (alapból 8);
+- **Teljesítés után**: a projekt határideje (vagy lezárása) + napok (alapból 30).
 
-## Ajánlatból projekt
+Az eseményhez kötött részlet együtt mozog a projekttel. Ha a határidő elmúlt, de a fázis vagy a projekt nincs kész, az összeg az **Ütemezendő** listába kerül: nem számítunk rá, amíg a határidőt nem pontosítod.
 
-Az ajánlat adatlapján a **Projekt** résznél kapcsolhatod a partner meglévő projektjét, vagy elfogadott ajánlatnál létrehozhatsz belőle újat (projektkezelési jog kell).
-
-A számla akkor kötődik az ajánlathoz, ha a teljesítésigazolásán szerepel az ajánlat vagy az ajánlathoz kapcsolt projekt. A kapcsolat nélküli számla is benne van a heti bevételben, de az ajánlat ütemtervéből nem vonódik le.
-
-## Ami még nincs benne
-
-A kiadások (bejövő számlák, projektköltségek) még nem szerepelnek: ez bevételi oldali cash flow.
+A felosztás gombok (100, 50–50, 30–70, 30–40–30%) kitöltik az összegeket.
 
 ## Kapcsolódó fejezetek
 
+- [Pénzügyi áttekintés](/help/penzugy-attekintes)
+- [Kiadások és tételek](/help/penzugy-tetelek)
 - [Ajánlatok](/help/ajanlatok)
 - [Számlák](/help/szamlak)
 - [Projekt adatlapja](/help/projekt-adatlap)
 
-*Utolsó frissítés: 2026-12*
+_Utolsó frissítés: 2026-12_

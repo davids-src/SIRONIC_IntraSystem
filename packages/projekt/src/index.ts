@@ -16,7 +16,11 @@ export {
   type Szereplo,
   type HetiSzereplo,
 } from "./api";
-export { projektKapcsolatApi, type ProjektKapcsolat } from "./kapcsolat-api";
+export {
+  projektKapcsolatApi,
+  type ProjektKapcsolat,
+  type ProjektKoltsegSor,
+} from "./kapcsolat-api";
 export { projektPermissions } from "./permissions";
 export { projektNezoSzuro, isPortal, PORTAL_PROJEKT_MEZOK } from "./nezo";
 export * from "./szabalyok";

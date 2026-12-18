@@ -32,6 +32,7 @@
     "@erp/lib": "workspace:*",
     "@erp/media": "workspace:*",
     "@erp/partner": "workspace:*",
+    "@erp/penzugy": "workspace:*",
     "@erp/projekt": "workspace:*",
     "@erp/rbac": "workspace:*",
     "@erp/secrets": "workspace:*",

@@ -1,5 +1,6 @@
 /** Invoices as cash flow input, with the offer / project of their completion certificate. */
 import { connectDB } from "@erp/db-core";
+import { BejovoSzamla } from "./models/BejovoSzamla";
 import { Szamla } from "./models/Szamla";
 import { Teljesitesigazolas } from "./models/Teljesitesigazolas";
 
@@ -10,6 +11,9 @@ export type CashflowSzamla = {
   penznem: string;
   /** Gross. */
   osszeg: number;
+  /** Net total and issue day, for the VAT estimate. */
+  netto?: number;
+  kiallitva?: string;
   piszkozat: boolean;
   esedekes?: string;
   kifizetve?: string;
@@ -17,7 +21,66 @@ export type CashflowSzamla = {
   projektId?: string;
 };
 
+/** A supplier invoice as money going out. */
+export type CashflowBejovo = {
+  id: string;
+  szamlaszam: string;
+  szallitoNev: string;
+  penznem: string;
+  /** Gross; negative for a crediting modification. */
+  brutto: number;
+  afa: number;
+  kiallitas: string;
+  hatarido?: string;
+  fizetve?: string;
+  /** At least one line went to stock. */
+  keszlet: boolean;
+};
+
 export const bizonylatCashflowApi = {
+  /**
+   * Supplier invoices with a known total. A cancellation and the invoice it cancels both drop
+   * out; invoices downloaded before totals were stored are only counted.
+   */
+  async listBejovo(): Promise<{ szamlak: CashflowBejovo[]; hianyos: number }> {
+    await connectDB();
+    const rows = await BejovoSzamla.find().lean().exec();
+    const sztornozott = new Set(
+      rows.flatMap((r) =>
+        r.muvelet === "STORNO" && r.eredetiSzamlaszam
+          ? [`${r.szallitoAdoszam}|${r.eredetiSzamlaszam}`]
+          : [],
+      ),
+    );
+    const elok = rows.filter(
+      (r) =>
+        r.muvelet !== "STORNO" &&
+        !sztornozott.has(`${r.szallitoAdoszam}|${r.szamlaszam}`) &&
+        !sztornozott.has(`${r.szallitoAdoszam}|${r.eredetiSzamlaszam}`),
+    );
+    return {
+      hianyos: elok.filter((r) => r.brutto === undefined || r.brutto === null).length,
+      szamlak: elok.flatMap((r) =>
+        r.brutto === undefined || r.brutto === null
+          ? []
+          : [
+              {
+                id: String(r._id),
+                szamlaszam: r.szamlaszam,
+                szallitoNev: r.szallitoNev,
+                penznem: r.penznem,
+                brutto: r.brutto,
+                afa: r.afa ?? 0,
+                kiallitas: r.kiallitas,
+                hatarido: r.fizetesiHatarido ?? undefined,
+                fizetve: r.fizetve ?? undefined,
+                keszlet: r.sorok.some((s) => s.allapot === "keszlet"),
+              },
+            ],
+      ),
+    };
+  },
+
   /** Every live invoice; cancelled and archived ones never bring money. */
   async listSzamlak(): Promise<CashflowSzamla[]> {
     await connectDB();
@@ -44,6 +107,10 @@ export const bizonylatCashflowApi = {
         partnerNev: r.partnerNev,
         penznem: r.penznem,
         osszeg: r.osszeg,
+        netto: r.sorok?.length
+          ? Math.round(r.sorok.reduce((o, s) => o + s.mennyiseg * s.nettoEgysegar, 0))
+          : undefined,
+        kiallitva: r.kiallitva?.toISOString(),
         piszkozat: r.status.key === "piszkozat",
         esedekes: r.esedekes?.toISOString(),
         // A paid invoice without a payment date (imported data) falls back to its due date.

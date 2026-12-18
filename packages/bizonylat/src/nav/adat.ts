@@ -19,6 +19,11 @@ export type NavSzamlaAdat = {
   penznem: string;
   teljesites?: string;
   eredetiSzamlaszam?: string;
+  brutto?: number;
+  afa?: number;
+  fizetesiHatarido?: string;
+  /** NAV codes: TRANSFER, CASH, CARD, VOUCHER, OTHER. */
+  fizetesiMod?: string;
   sorok: NavSor[];
 };
 
@@ -92,7 +97,33 @@ export function olvasSzamlaAdat(xml: string, batchIndex?: number): NavSzamlaAdat
     : elso(gyoker, "invoiceMain", "invoice");
   if (!invoice) throw new Error("A számla nem található az adatcsomagban");
   const reszlet = elso(invoice, "invoiceHead", "invoiceDetail");
+  const osszegek = elso(invoice, "invoiceSummary");
+  const normal = elso(osszegek, "summaryNormal");
+  const netto = szam(normal, "invoiceNetAmount");
+  let afa = szam(normal, "invoiceVatAmount");
+  let brutto = szam(osszegek, "summaryGrossData", "invoiceGrossAmount");
+  // Simplified invoices only give gross amounts per VAT content.
+  const egyszeru = mind(osszegek, "summarySimplified");
+  if (brutto === undefined && egyszeru.length) {
+    brutto = kerekit(
+      egyszeru.reduce((o, s) => o + (szam(s, "vatContentGrossAmount") ?? 0), 0),
+    );
+    afa = kerekit(
+      egyszeru.reduce(
+        (o, s) =>
+          o +
+          (szam(s, "vatContentGrossAmount") ?? 0) *
+            (szam(s, "vatRate", "vatContent") ?? 0),
+        0,
+      ),
+    );
+  }
+  if (brutto === undefined && netto !== undefined) brutto = kerekit(netto + (afa ?? 0));
   return {
+    brutto,
+    afa,
+    fizetesiHatarido: ertek(reszlet, "paymentDate"),
+    fizetesiMod: ertek(reszlet, "paymentMethod"),
     penznem: ertek(reszlet, "currencyCode") ?? "HUF",
     teljesites: ertek(reszlet, "invoiceDeliveryDate"),
     eredetiSzamlaszam: ertek(invoice, "invoiceReference", "originalInvoiceNumber"),

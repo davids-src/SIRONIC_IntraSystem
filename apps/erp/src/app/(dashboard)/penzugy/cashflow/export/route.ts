@@ -1,7 +1,5 @@
-import {
-  ERTEKESITES_PERMISSIONS as P,
-  AJANLAT_ALLAPOT_LABELS,
-} from "@erp/ertekesites/client";
+import { AJANLAT_ALLAPOT_LABELS } from "@erp/ertekesites/client";
+import { KATEGORIA_LABELS, PENZUGY_PERMISSIONS as P } from "@erp/penzugy/client";
 import { betoltCashflow } from "@/lib/penzugy/betolt";
 import {
   TETEL_FAJTA_LABELS,
@@ -12,43 +10,57 @@ import {
 import { exportJogosultsag, xlsxFajl, xlsxValasz } from "@/lib/xlsx-export";
 
 export async function GET() {
-  const jog = await exportJogosultsag(P.cashflowRead);
+  const jog = await exportJogosultsag(P.read);
   if ("valasz" in jog) return jog.valasz;
   const c = await betoltCashflow();
-  const hetek = c.penznemek.flatMap((p) =>
-    p.hetek.map((h, i) => ({ ...h, penznem: p.penznem, ...c.hetek[i]! })),
-  );
-  type Het = HetOsszeg & { penznem: string; kezdet: string; vege: string };
-  const szam = (fejlec: string, k: keyof HetOsszeg) => ({
+  type Sor = HetOsszeg & { penznem: string; kezdet: string; vege: string };
+  const sorok = (mit: "hetek" | "honapok"): Sor[] =>
+    c.penznemek.flatMap((p) =>
+      p[mit].map((h, i) => ({ ...h, penznem: p.penznem, ...c[mit][i]! })),
+    );
+  const szam = (fejlec: string, ertek: (s: Sor) => number) => ({
     fejlec,
-    ertek: (s: Het) => s[k],
+    ertek,
     formatum: "#,##0",
   });
+  const oszlopok = [
+    { fejlec: "Kezdete", ertek: (s: Sor) => s.kezdet },
+    { fejlec: "Vége", ertek: (s: Sor) => s.vege },
+    { fejlec: "Pénznem", ertek: (s: Sor) => s.penznem },
+    szam("Nyitó egyenleg", (s) => s.nyito),
+    szam("Bevétel", (s) => s.varhato),
+    szam("Kiadás", (s) => s.kiadas),
+    szam("Záró egyenleg", (s) => s.zaro),
+    ...Object.entries(KATEGORIA_LABELS).map(([k, cimke]) =>
+      szam(cimke, (s) => s.kategoriak[k as keyof typeof KATEGORIA_LABELS] ?? 0),
+    ),
+    szam("Fedezet", (s) => s.varhatoFedezet),
+    szam("Lejárt bevétel", (s) => s.lejart),
+    szam("Lejárt kiadás", (s) => s.lejartKiadas),
+    szam("Függő (br.)", (s) => s.fuggo),
+    szam("Záró a függőkkel", (s) => s.zaroFuggovel),
+  ];
   const fajl = await xlsxFajl([
-    {
-      nev: "Heti összesítő",
-      oszlopok: [
-        { fejlec: "Hét kezdete", ertek: (s: Het) => s.kezdet },
-        { fejlec: "Hét vége", ertek: (s: Het) => s.vege },
-        { fejlec: "Pénznem", ertek: (s: Het) => s.penznem },
-        szam("Várható bevétel (br.)", "varhato"),
-        szam("Fedezet", "varhatoFedezet"),
-        szam("Ismeretlen fedezetű", "fedezetNelkul"),
-        szam("Lejárt", "lejart"),
-        szam("Függő (br.)", "fuggo"),
-        szam("Függő fedezet", "fuggoFedezet"),
-      ],
-      sorok: hetek,
-    },
+    { nev: "Heti összesítő", oszlopok, sorok: sorok("hetek") },
+    { nev: "Havi összesítő", oszlopok, sorok: sorok("honapok") },
     {
       nev: "Tételek",
       oszlopok: [
-        { fejlec: "Várható nap", ertek: (t: CashflowTetel) => t.nap },
+        { fejlec: "Nap", ertek: (t: CashflowTetel) => t.nap },
         { fejlec: "Tétel", ertek: (t: CashflowTetel) => t.megnevezes, szelesseg: 40 },
         { fejlec: "Partner", ertek: (t: CashflowTetel) => t.partnerNev, szelesseg: 30 },
         { fejlec: "Forrás", ertek: (t: CashflowTetel) => TETEL_FAJTA_LABELS[t.fajta] },
         { fejlec: "Pénznem", ertek: (t: CashflowTetel) => t.penznem },
-        { fejlec: "Bruttó", ertek: (t: CashflowTetel) => t.osszeg, formatum: "#,##0" },
+        {
+          fejlec: "Kategória",
+          ertek: (t: CashflowTetel) => KATEGORIA_LABELS[t.kategoria],
+        },
+        {
+          fejlec: "Összeg (kiadás: mínusz)",
+          ertek: (t: CashflowTetel) => (t.irany === "kiadas" ? -t.osszeg : t.osszeg),
+          formatum: "#,##0",
+        },
+        { fejlec: "Fizetve", ertek: (t: CashflowTetel) => (t.fizetve ? "igen" : "") },
         { fejlec: "Fedezet", ertek: (t: CashflowTetel) => t.fedezet, formatum: "#,##0" },
         { fejlec: "Lejárt", ertek: (t: CashflowTetel) => (t.lejart ? "igen" : "") },
         { fejlec: "Függő", ertek: (t: CashflowTetel) => (t.fuggoben ? "igen" : "") },

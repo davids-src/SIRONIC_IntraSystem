@@ -1,0 +1,46 @@
+---
+title: Kiadások és tételek
+description: Ismétlődő és egyszeri kiadások, bevételek, szállítói számlák fizetettsége.
+order: 91
+section: Gazdaság
+permissions:
+  - penzugy:cashflow:read
+---
+
+## Hol találod
+
+- **Oldalsáv → Pénzügy → Kiadások és tételek** (`/penzugy/tetelek`)
+
+A rögzítéshez „Pénzügyi tételek kezelése” jog kell.
+
+## Ismétlődő tételek
+
+Bér, adók és járulékok, bérleti díj, előfizetés, törlesztés. Add meg a megnevezést, a kategóriát (ez dönti el, hogy bevétel vagy kiadás), **bruttó** összeget, a kezdetet, igény szerint a véget, és a gyakoriságot: minden N-edik héten vagy hónapban, a hónap adott napján. A hónap végén túli nap a hónap utolsó napja lesz; a hétvégére eső nap hétfőre csúszik (az ünnepnapokat a rendszer nem veszi figyelembe).
+
+A tételt lenyitva egy-egy alkalom **kihagyható**, más összegre **átírható**, **áttehető** vagy **fizetettnek** jelölhető.
+
+Az utolsó egyenleg napjáig esedékes alkalmakat a rendszer rendezettnek tekinti (benne vannak az egyenlegben).
+
+## Egyedi tételek
+
+Egyszeri kiadás vagy bevétel: anyagelőleg, eszközvásárlás, hitel, tagi kölcsön. Projekthez köthető, így látszik a [Projektek pénzügyében](/help/penzugy-projektek). A „Ma fizetve” gombbal jelöld, ha megtörtént. Ha a tételhez megérkezik a NAV-számla, válaszd ki: onnantól a számla számít helyette.
+
+## Fizetetlen szállítói számlák
+
+A NAV-ból letöltött számlák közül, amelyek még nincsenek fizetve. A készpénzes és kártyás számla magától fizetett. Induláskor a „régebbi határidejűek fizetettek” gombbal egyszerre lezárhatod a korábbiakat. Ha régebbi számláknak nincs összege, az **Összegek pótlása a NAV-ból** gomb tölti le (egyszerre legfeljebb 50).
+
+## Projektköltség és bejövő számla
+
+Ha ugyanaz a pénz projektköltségként és NAV-számlaként is szerepel, kapcsold össze, hogy egyszer számítson.
+
+Törlés helyett **Archiválás** van.
+
+## Kapcsolódó fejezetek
+
+- [Pénzügyi áttekintés](/help/penzugy-attekintes)
+- [Cash flow táblázat](/help/cash-flow)
+- [Bankegyenleg](/help/penzugy-egyenleg)
+- [Bejövő számlák (NAV)](/help/bejovo-szamlak)
+- [Projektköltségek](/help/projekt-koltsegek)
+
+_Utolsó frissítés: 2026-12_

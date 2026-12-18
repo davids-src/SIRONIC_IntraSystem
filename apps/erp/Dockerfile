@@ -28,6 +28,7 @@ COPY packages/lib/package.json ./packages/lib/
 COPY packages/mail/package.json ./packages/mail/
 COPY packages/media/package.json ./packages/media/
 COPY packages/partner/package.json ./packages/partner/
+COPY packages/penzugy/package.json ./packages/penzugy/
 COPY packages/portal-auth/package.json ./packages/portal-auth/
 COPY packages/rbac/package.json ./packages/rbac/
 COPY packages/test-utils/package.json ./packages/test-utils/

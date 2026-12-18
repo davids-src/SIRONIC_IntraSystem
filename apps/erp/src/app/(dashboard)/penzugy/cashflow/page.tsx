@@ -1,125 +1,168 @@
 import Link from "next/link";
 import { DownloadIcon } from "lucide-react";
-import { requirePermission } from "@erp/auth";
 import { Badge, Button, Container } from "@erp/ui";
+import { AJANLAT_ALLAPOT_LABELS, AJANLAT_ALLAPOT_TONES } from "@erp/ertekesites/client";
 import {
-  AJANLAT_ALLAPOT_LABELS,
-  AJANLAT_ALLAPOT_TONES,
-  ERTEKESITES_PERMISSIONS as P,
-} from "@erp/ertekesites/client";
+  BEVETEL_KATEGORIAK,
+  KIADAS_KATEGORIAK,
+  type Kategoria,
+} from "@erp/penzugy/client";
 import { PageHeader, Section } from "@/app/(dashboard)/partner/_components/form-ui";
 import { betoltCashflow } from "@/lib/penzugy/betolt";
-import {
-  TETEL_FAJTA_LABELS,
-  type CashflowTetel,
-  type HetOsszeg,
-} from "@/lib/penzugy/cashflow";
+import type { HetOsszeg } from "@/lib/penzugy/cashflow";
+import { Tetelek, rovidNap } from "../_components/reszek";
 
 const FT = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 0 });
-const nap = (n: string) => n.slice(5).replace("-", ".") + ".";
 const datum = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest" }) : "";
 
-const SOROK: Array<{ kulcs: keyof HetOsszeg; cimke: string; erosen?: boolean }> = [
-  { kulcs: "varhato", cimke: "Várható bevétel (bruttó)", erosen: true },
-  { kulcs: "varhatoFedezet", cimke: "ebből fedezet (nettó)" },
-  { kulcs: "fedezetNelkul", cimke: "ebből ismeretlen fedezetű" },
-  { kulcs: "lejart", cimke: "ebből lejárt" },
-  { kulcs: "fuggo", cimke: "Függő ajánlatok (nincs benne fent)" },
-  { kulcs: "fuggoFedezet", cimke: "függő fedezet" },
+type Sor = {
+  cimke: string;
+  ertek: (h: HetOsszeg) => number;
+  erosen?: boolean;
+  /** Balances are not summed over the columns. */
+  egyenleg?: boolean;
+  /** Left out when empty in every column. */
+  rejtheto?: boolean;
+};
+
+const kategoriaSor = ([k, cimke]: [string, string]): Sor => ({
+  cimke,
+  ertek: (h) => h.kategoriak[k as Kategoria] ?? 0,
+  rejtheto: true,
+});
+
+const SOROK: Sor[] = [
+  { cimke: "Nyitó egyenleg", ertek: (h) => h.nyito, erosen: true, egyenleg: true },
+  { cimke: "Bevételek", ertek: (h) => h.varhato, erosen: true },
+  ...Object.entries(BEVETEL_KATEGORIAK).map(kategoriaSor),
+  { cimke: "Kiadások", ertek: (h) => h.kiadas, erosen: true },
+  ...Object.entries(KIADAS_KATEGORIAK).map(kategoriaSor),
+  { cimke: "Nettó pénzmozgás", ertek: (h) => h.netto, erosen: true },
+  { cimke: "Záró egyenleg", ertek: (h) => h.zaro, erosen: true, egyenleg: true },
+  { cimke: "Bevétel fedezete (nettó)", ertek: (h) => h.varhatoFedezet },
+  { cimke: "Ismeretlen fedezetű bevétel", ertek: (h) => h.fedezetNelkul, rejtheto: true },
+  { cimke: "Lejárt bevétel", ertek: (h) => h.lejart, rejtheto: true },
+  { cimke: "Lejárt kiadás", ertek: (h) => h.lejartKiadas, rejtheto: true },
+  { cimke: "Függő ajánlatok (nincs benne fent)", ertek: (h) => h.fuggo, rejtheto: true },
+  { cimke: "Záró egyenleg a függőkkel", ertek: (h) => h.zaroFuggovel, egyenleg: true },
 ];
 
 export default async function CashflowPage({
   searchParams,
 }: {
-  searchParams: Promise<{ het?: string }>;
+  searchParams: Promise<{ nezet?: string; i?: string }>;
 }) {
-  await requirePermission(P.cashflowRead);
-  const { het } = await searchParams;
+  const { nezet, i } = await searchParams;
+  const havi = nezet === "havi";
   const c = await betoltCashflow();
-  const valasztott = het !== undefined && c.hetek[Number(het)] ? Number(het) : undefined;
-  const tetelek =
-    valasztott === undefined ? c.tetelek : c.tetelek.filter((t) => t.het === valasztott);
+  const oszlopok = havi ? c.honapok : c.hetek;
+  const valasztott = i !== undefined && oszlopok[Number(i)] ? Number(i) : undefined;
+  const oszlopNev = (kezdet: string) => (havi ? kezdet.slice(0, 7) : rovidNap(kezdet));
+  const utolso = oszlopok[oszlopok.length - 1]!.vege;
+  const tetelek = c.tetelek.filter((t) => {
+    if (valasztott === undefined) return t.hatas <= utolso;
+    const o = oszlopok[valasztott]!;
+    return t.hatas <= o.vege && (valasztott === 0 || t.hatas >= o.kezdet);
+  });
+  const alapUrl = havi ? "?nezet=havi" : "?";
 
   return (
     <Container className="flex flex-col gap-4 md:gap-5">
       <PageHeader
-        title="Cash flow — 13 hét"
-        subtitle={`${c.hetek[0]!.kezdet} – ${c.hetek[c.hetek.length - 1]!.vege} · várható bevételek és fedezet`}
+        title={havi ? "Cash flow — 12 hónap" : "Cash flow — 13 hét"}
+        subtitle={`${oszlopok[0]!.kezdet} – ${utolso}`}
         actions={
-          <Button asChild variant="outline" size="sm">
-            <a href="/penzugy/cashflow/export">
-              <DownloadIcon className="mr-1 size-4" />
-              Excel
-            </a>
-          </Button>
+          <>
+            <Button asChild size="sm" variant="outline">
+              <Link href={havi ? "/penzugy/cashflow" : "?nezet=havi"}>
+                {havi ? "Heti nézet" : "Havi nézet"}
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a href="/penzugy/cashflow/export">
+                <DownloadIcon className="mr-1 size-4" />
+                Excel
+              </a>
+            </Button>
+          </>
         }
       />
 
       {c.penznemek.length === 0 && (
-        <p className="text-muted-foreground text-sm">
-          A következő 13 hétre nincs ütemezett bevétel.
-        </p>
+        <p className="text-muted-foreground text-sm">Még nincs ütemezett pénzmozgás.</p>
       )}
 
-      {c.penznemek.map((p) => (
-        <Section
-          key={p.penznem}
-          title={`Heti összesítő (${p.penznem})`}
-          description="Egy hétre kattintva lent csak az adott hét tételei látszanak. Az első hét a lejárt tételeket is tartalmazza."
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-muted-foreground text-xs">
-                <tr>
-                  <th className="bg-card sticky left-0 p-1 text-left">Hét</th>
-                  {c.hetek.map((h, i) => (
-                    <th key={h.kezdet} className="p-1 text-right whitespace-nowrap">
-                      <Link className="underline" href={`?het=${i}`}>
-                        {nap(h.kezdet)}
-                      </Link>
+      {c.penznemek.map((p) => {
+        const ertekek = havi ? p.honapok : p.hetek;
+        return (
+          <Section
+            key={p.penznem}
+            title={`Összesítő (${p.penznem})`}
+            description="Egy oszlopfejre kattintva lent csak annak a tételei látszanak. Az első oszlop a lejárt tételeket is tartalmazza."
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-muted-foreground text-xs">
+                  <tr>
+                    <th className="bg-card sticky left-0 p-1 text-left">
+                      {havi ? "Hónap" : "Hét"}
                     </th>
-                  ))}
-                  <th className="p-1 text-right">Összesen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SOROK.map((s) => (
-                  <tr key={s.kulcs} className="border-t">
-                    <th
-                      className={`bg-card sticky left-0 p-1 text-left whitespace-nowrap ${s.erosen ? "font-semibold" : "text-muted-foreground font-normal"}`}
-                    >
-                      {s.cimke}
-                    </th>
-                    {p.hetek.map((h, i) => (
-                      <td
-                        key={i}
-                        className={`p-1 text-right whitespace-nowrap ${s.erosen ? "font-semibold" : ""} ${s.kulcs === "lejart" && h.lejart ? "text-destructive" : ""}`}
-                      >
-                        {h[s.kulcs] ? FT.format(h[s.kulcs]) : "–"}
-                      </td>
+                    {oszlopok.map((o, n) => (
+                      <th key={o.kezdet} className="p-1 text-right whitespace-nowrap">
+                        <Link
+                          className="underline"
+                          href={`${alapUrl}${havi ? "&" : ""}i=${n}`}
+                        >
+                          {oszlopNev(o.kezdet)}
+                        </Link>
+                      </th>
                     ))}
-                    <td className="p-1 text-right font-semibold whitespace-nowrap">
-                      {FT.format(p.hetek.reduce((o, h) => o + h[s.kulcs], 0))}
-                    </td>
+                    <th className="p-1 text-right">Összesen</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Section>
-      ))}
+                </thead>
+                <tbody>
+                  {SOROK.filter(
+                    (s) => !s.rejtheto || ertekek.some((h) => s.ertek(h) !== 0),
+                  ).map((s) => (
+                    <tr key={s.cimke} className="border-t">
+                      <th
+                        className={`bg-card sticky left-0 p-1 text-left whitespace-nowrap ${s.erosen ? "font-semibold" : "text-muted-foreground pl-4 font-normal"}`}
+                      >
+                        {s.cimke}
+                      </th>
+                      {ertekek.map((h, n) => (
+                        <td
+                          key={n}
+                          className={`p-1 text-right whitespace-nowrap ${s.erosen ? "font-semibold" : ""} ${s.egyenleg && s.ertek(h) < 0 ? "text-destructive" : ""}`}
+                        >
+                          {s.ertek(h) || s.egyenleg ? FT.format(s.ertek(h)) : "–"}
+                        </td>
+                      ))}
+                      <td className="p-1 text-right font-semibold whitespace-nowrap">
+                        {s.egyenleg
+                          ? ""
+                          : FT.format(ertekek.reduce((o, h) => o + s.ertek(h), 0))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+        );
+      })}
 
       <Section
         title={
           valasztott === undefined
             ? "Tételek"
-            : `Tételek — ${c.hetek[valasztott]!.kezdet} hete`
+            : `Tételek — ${oszlopNev(oszlopok[valasztott]!.kezdet)}`
         }
       >
         {valasztott !== undefined && (
-          <Link className="text-sm underline" href="/penzugy/cashflow">
-            Mind a 13 hét
+          <Link className="text-sm underline" href={alapUrl}>
+            Mind
           </Link>
         )}
         <Tetelek tetelek={tetelek} />
@@ -128,11 +171,11 @@ export default async function CashflowPage({
       {c.utemezetlen.length > 0 && (
         <Section
           title="Ütemezendő összegek"
-          description="Nincs a heti összegekben: hiányzik vagy nem fedi le az ütemterv. Nyisd meg az ajánlatot, és add meg a várható fizetést."
+          description="Nincs benne az összegekben: hiányzik vagy nem fedi le az ütemterv, vagy a fázis / határidő elcsúszott. Nyisd meg, és pontosítsd."
         >
           <ul className="flex flex-col gap-1 text-sm">
-            {c.utemezetlen.map((u, i) => (
-              <li key={i} className="flex flex-wrap justify-between gap-2 border-t pt-1">
+            {c.utemezetlen.map((u, n) => (
+              <li key={n} className="flex flex-wrap justify-between gap-2 border-t pt-1">
                 <Link className="underline" href={u.href}>
                   {u.megnevezes} — {u.partnerNev}
                 </Link>
@@ -205,53 +248,5 @@ export default async function CashflowPage({
         </div>
       </Section>
     </Container>
-  );
-}
-
-function Tetelek({ tetelek }: { tetelek: CashflowTetel[] }) {
-  if (tetelek.length === 0)
-    return <p className="text-muted-foreground text-sm">Nincs tétel.</p>;
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[48rem] text-sm">
-        <thead className="text-muted-foreground text-left text-xs">
-          <tr>
-            <th className="p-1">Várható nap</th>
-            <th className="p-1">Tétel</th>
-            <th className="p-1">Forrás</th>
-            <th className="p-1 text-right">Bruttó</th>
-            <th className="p-1 text-right">Fedezet</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tetelek.map((t, i) => (
-            <tr key={i} className="border-t">
-              <td className="p-1 whitespace-nowrap">{t.nap}</td>
-              <td className="p-1">
-                <Link className="underline" href={t.href}>
-                  {t.megnevezes}
-                </Link>
-                <span className="text-muted-foreground ml-2 text-xs">{t.partnerNev}</span>
-              </td>
-              <td className="p-1">
-                <span className="flex flex-wrap gap-1">
-                  <Badge variant={t.fajta === "beerkezett" ? "success" : "info"}>
-                    {TETEL_FAJTA_LABELS[t.fajta]}
-                  </Badge>
-                  {t.lejart && <Badge variant="danger">Lejárt</Badge>}
-                  {t.fuggoben && <Badge variant="warning">Függő</Badge>}
-                </span>
-              </td>
-              <td className="p-1 text-right whitespace-nowrap">
-                {FT.format(t.osszeg)} {t.penznem}
-              </td>
-              <td className="p-1 text-right whitespace-nowrap">
-                {t.fedezet === null ? "–" : FT.format(t.fedezet)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }

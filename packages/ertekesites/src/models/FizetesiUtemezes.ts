@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document } from "mongoose";
+import { UTEMEZES_TIPUSOK, type UtemezesTipus } from "../utemezes";
 
 /**
  * Planned instalments of an offer (or of a project that has no offer). Own collection, keyed by
@@ -8,7 +9,14 @@ export interface IFizetesiUtemezes extends Document {
   forras: "ajanlat" | "projekt";
   forrasId: string;
   /** `osszeg` is gross, in the currency of the source. */
-  tetelek: Array<{ esedekes: Date; osszeg: number; megjegyzes?: string }>;
+  tetelek: Array<{
+    tipus?: UtemezesTipus;
+    esedekes?: Date;
+    napok?: number;
+    fazisId?: string;
+    osszeg: number;
+    megjegyzes?: string;
+  }>;
   modositotta: string;
 }
 
@@ -19,7 +27,10 @@ const FizetesiUtemezesSchema = new Schema<IFizetesiUtemezes>(
     tetelek: [
       {
         _id: false,
-        esedekes: { type: Date, required: true },
+        tipus: { type: String, enum: UTEMEZES_TIPUSOK },
+        esedekes: Date,
+        napok: Number,
+        fazisId: String,
         osszeg: { type: Number, required: true },
         megjegyzes: String,
       },

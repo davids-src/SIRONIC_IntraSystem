@@ -15,6 +15,7 @@ import { ertekesitesNav } from "./ertekesites-nav";
 import { szervizNav } from "./szerviz-nav";
 import { bizonylatNav } from "./bizonylat-nav";
 import { infraNav } from "./infra-nav";
+import { penzugyNav } from "./penzugy-nav";
 
 /**
  * Sidebar menu groups of the domain modules — the one place a new module adds its navigation
@@ -33,6 +34,7 @@ export const MODULE_NAV: ModuleNavGroup[] = [
   projektNav,
   keszletNav,
   ertekesitesNav,
+  penzugyNav,
   szervizNav,
   bizonylatNav,
   infraNav,

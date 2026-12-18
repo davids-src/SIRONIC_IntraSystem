@@ -34,11 +34,11 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 | Feladatok               | Minden rád váró tétel egy listában, a legsürgősebb elöl; saját feladat felvétele, kiadás kollégának vagy csoportnak, feladat-folyamat, csevegés.                                                                                                     |
 | Árlista                 | Termék- és szolgáltatás-árlista, ügyfélkategóriánkénti ármátrix, árbontás, árképzési beállítások.                                                                                                                                                    |
 | Értékesítés             | Árajánlatok (varázsló, befagyasztott árak, kiküldés, utánkövetés, PDF, régi publikus linkek), szerződések és sablonok, beszállítói megrendelőlapok.                                                                                                  |
-| Cash flow               | 13 hetes várható bevétel és fedezet ajánlatonként, fizetési ütemtervek, ajánlat–projekt kapcsolat, Excel export.                                                                                                                                     |
+| Pénzügy és cash flow    | Bankegyenleg, heti és havi cash flow, ismétlődő kiadások, előrejelzés, figyelmeztetések, projektek pénzügye, érdeklődő források.                                                                                                                     |
 | Szerviz                 | Hibajegyek (belső megjegyzésekkel), munkalapok aláírással és készletkiadással, karbantartási tervek lusta esedékességgel.                                                                                                                            |
 | Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok; korábbi telepítések előzményei.                                       |
 | Értesítési központ      | A fejléc csengője: feladat- és rendszerjelzések, asztali értesítés, e-mail értesítés (saját döntés).                                                                                                                                                 |
-| Partnerek, Érdeklődők   | Ügyfelek, alvállalkozók, beszállítók és értékesítési, köztük a weboldalakról érkező érdeklődők nyilvántartása; árazási profil; archiválás; portál felhasználók.                                                                                                                     |
+| Partnerek, Érdeklődők   | Ügyfelek, alvállalkozók, beszállítók és értékesítési, köztük a weboldalakról érkező érdeklődők nyilvántartása; árazási profil; archiválás; portál felhasználók.                                                                                      |
 | Titoktár                | Jelszavak és hozzáférések titkosítva; érték csak kérésre jelenik meg (10 mp), naplózva; megosztás felhasználóval vagy szerepkörrel.                                                                                                                  |
 | Listák és táblázatok    | Keresés, szűrés, rendezés, oszlopok és oldalméret minden lista-nézetben.                                                                                                                                                                             |
 | Exportálás és nyomtatás | Bármelyik lista vagy adatlap Excelbe, illetve PDF-be.                                                                                                                                                                                                |
@@ -55,7 +55,14 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Vezérlőpult (kezdőoldal)](/help/vezerlopult)
 - [Keresés az egész rendszerben](/help/kereses)
 - [Listák és táblázatok használata](/help/tablazatok)
-- [Cash flow — 13 hét](/help/cash-flow)
+- [Pénzügyi áttekintés](/help/penzugy-attekintes)
+- [Bankegyenleg](/help/penzugy-egyenleg)
+- [Cash flow táblázat](/help/cash-flow)
+- [Kiadások és tételek](/help/penzugy-tetelek)
+- [Projektek pénzügye](/help/penzugy-projektek)
+- [Terv és tény](/help/penzugy-terv-teny)
+- [Pénzügyi beállítások](/help/penzugy-beallitasok)
+- [Érdeklődő források (KPI)](/help/erdeklodo-forrasok)
 - [Exportálás és nyomtatás](/help/exportalas-nyomtatas)
 - [Feladatok — teendőim, saját és csoportos feladatok](/help/feladatok)
 - [Feladat adatlapja](/help/feladatok-adatlap)

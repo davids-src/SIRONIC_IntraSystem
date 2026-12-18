@@ -3,7 +3,9 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input, Textarea } from "@erp/ui";
+import { Button, Input, SearchSelect, Textarea } from "@erp/ui";
+import { useTorzslistak } from "@/components/torzslista";
+import { ALAP_FORRASOK } from "./forrasok";
 import type { ErdeklodoDetail } from "@erp/partner/client";
 import { Field, FormSection } from "../../_components/form-ui";
 import {
@@ -14,6 +16,8 @@ import {
 
 export function ErdeklodoForm({ erdeklodo }: { erdeklodo?: ErdeklodoDetail }) {
   const router = useRouter();
+  const { erdeklodoForrasok } = useTorzslistak();
+  const forrasok = erdeklodoForrasok.length ? erdeklodoForrasok : ALAP_FORRASOK;
   const action = erdeklodo
     ? updateErdeklodoAction.bind(null, erdeklodo.id)
     : createErdeklodoAction;
@@ -69,8 +73,17 @@ export function ErdeklodoForm({ erdeklodo }: { erdeklodo?: ErdeklodoDetail }) {
       </FormSection>
 
       <FormSection title="Értékesítési adatok" columns={2}>
-        <Field label="Forrás" htmlFor="forras" error={err("forras")}>
-          <Input id="forras" name="forras" defaultValue={e?.forras} />
+        <Field label="Honnan jött?" htmlFor="forras" required={!e} error={err("forras")}>
+          <SearchSelect
+            id="forras"
+            name="forras"
+            defaultValue={e?.forras ?? ""}
+            placeholder="Válassz forrást"
+            options={[
+              // A stored value that is not on the list stays selectable.
+              ...new Set([...forrasok, ...(e?.forras ? [e.forras] : [])]),
+            ].map((f) => ({ value: f, label: f }))}
+          />
         </Field>
         <Field label="Kategória" htmlFor="kategoria" error={err("kategoria")}>
           <Input id="kategoria" name="kategoria" defaultValue={e?.kategoria} />

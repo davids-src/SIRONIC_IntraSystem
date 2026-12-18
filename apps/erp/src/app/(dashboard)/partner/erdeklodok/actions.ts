@@ -52,6 +52,11 @@ export async function createErdeklodoAction(
   const parsed = parseForm(formData);
   if (!parsed.success)
     return { success: false, fieldErrors: zodToFieldErrors(parsed.error.issues) };
+  if (!parsed.data.forras)
+    return {
+      success: false,
+      fieldErrors: { forras: ["Add meg, honnan jött az érdeklődő."] },
+    };
   const result = await partnerApi.createErdeklodo(parsed.data, {
     id: user.id,
     nev: user.name,

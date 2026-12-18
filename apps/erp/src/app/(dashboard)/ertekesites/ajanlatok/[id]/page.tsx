@@ -237,7 +237,7 @@ export default async function AjanlatPage({
       {canWrite && !a.archivalt && a.allapot !== "elutasitva" && (
         <Section
           title="Fizetési ütemterv"
-          description="Mikor mennyi pénz érkezik — ebből épül a 13 hetes cash flow. A már kiszámlázott összeg a legkorábbi részletekből levonódik."
+          description="Mikor mennyi pénz érkezik — ebből épül a cash flow. A már kiszámlázott összeg a legkorábbi részletekből levonódik."
         >
           <UtemezesForm
             forras="ajanlat"
@@ -245,6 +245,14 @@ export default async function AjanlatPage({
             tetelek={utemterv}
             teljes={a.osszegek.bruttoOsszeg}
             penznem={a.penznem}
+            fazisok={projektek
+              .filter((p) => p.ajanlatId === a.id)
+              .flatMap((p) =>
+                (p.fazisok ?? []).map((f) => ({
+                  value: f.id,
+                  label: `${p.azonosito} · ${f.nev}`,
+                })),
+              )}
           />
         </Section>
       )}

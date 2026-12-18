@@ -38,6 +38,13 @@ export interface IBejovoSzamla extends Document {
   penznem: string;
   netto?: number;
   nettoHuf?: number;
+  /** Invoice totals in the invoice currency; missing on early downloads. */
+  brutto?: number;
+  afa?: number;
+  fizetesiHatarido?: string;
+  fizetesiMod?: string;
+  /** Day it was paid; cash and card invoices are paid when issued. */
+  fizetve?: string;
   sorok: BejovoSor[];
   /** Number of lines still to be booked. */
   nyitott: number;
@@ -78,6 +85,11 @@ const BejovoSzamlaSchema = new Schema<IBejovoSzamla>(
     penznem: { type: String, default: "HUF" },
     netto: Number,
     nettoHuf: Number,
+    brutto: Number,
+    afa: Number,
+    fizetesiHatarido: String,
+    fizetesiMod: String,
+    fizetve: String,
     sorok: { type: [SorSchema], default: [] },
     nyitott: { type: Number, default: 0 },
     autoFeldolgozva: { type: Boolean, default: false },

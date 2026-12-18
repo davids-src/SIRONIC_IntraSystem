@@ -36,6 +36,9 @@ export default async function ErdeklodokPage({
                 {archivaltakkal ? "Archiváltak elrejtése" : "Archiváltak mutatása"}
               </Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href="/partner/erdeklodok/forrasok">Források (KPI)</Link>
+            </Button>
             {canWrite && (
               <Button asChild>
                 <Link href="/partner/erdeklodok/new">Új érdeklődő</Link>

@@ -3,11 +3,33 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input } from "@erp/ui";
-import type { UtemezesForras, UtemezesTetel } from "@erp/ertekesites/client";
+import { Button, Input, SearchSelect } from "@erp/ui";
+import {
+  UTEMEZES_TIPUSOK,
+  UTEMEZES_TIPUS_LABELS,
+  type UtemezesForras,
+  type UtemezesTetel,
+  type UtemezesTipus,
+} from "@erp/ertekesites/client";
 import { utemezesMentesAction } from "./actions";
 
-type Sor = { esedekes: string; osszeg: string; megjegyzes: string };
+type Sor = {
+  tipus: UtemezesTipus;
+  esedekes: string;
+  napok: string;
+  fazisId: string;
+  osszeg: string;
+  megjegyzes: string;
+};
+
+const URES: Sor = {
+  tipus: "datum",
+  esedekes: "",
+  napok: "",
+  fazisId: "",
+  osszeg: "",
+  megjegyzes: "",
+};
 
 const FELOSZTASOK = [[100], [50, 50], [30, 70], [30, 40, 30]];
 
@@ -17,6 +39,7 @@ export function UtemezesForm({
   tetelek,
   teljes,
   penznem,
+  fazisok = [],
 }: {
   forras: UtemezesForras;
   forrasId: string;
@@ -24,12 +47,17 @@ export function UtemezesForm({
   /** Gross total of the offer; without it there are no percentage presets. */
   teljes?: number;
   penznem: string;
+  /** Phases of the linked project(s), for instalments tied to one. */
+  fazisok?: Array<{ value: string; label: string }>;
 }) {
   const router = useRouter();
   const [pending, indit] = useTransition();
   const [sorok, setSorok] = useState<Sor[]>(
     tetelek.map((t) => ({
-      esedekes: t.esedekes,
+      tipus: t.tipus ?? "datum",
+      esedekes: t.esedekes ?? "",
+      napok: t.napok === undefined ? "" : String(t.napok),
+      fazisId: t.fazisId ?? "",
       osszeg: String(t.osszeg),
       megjegyzes: t.megjegyzes ?? "",
     })),
@@ -50,7 +78,7 @@ export function UtemezesForm({
             : Math.round((teljes * sz) / 100);
         hatra -= osszeg;
         return {
-          esedekes: sorok[i]?.esedekes ?? "",
+          ...(sorok[i] ?? URES),
           osszeg: String(osszeg),
           megjegyzes: `${sz}%`,
         };
@@ -64,7 +92,10 @@ export function UtemezesForm({
         forras,
         forrasId,
         sorok.map((s) => ({
-          esedekes: s.esedekes,
+          tipus: s.tipus,
+          esedekes: s.tipus === "datum" ? s.esedekes : undefined,
+          napok: s.tipus === "datum" || s.napok === "" ? undefined : Number(s.napok),
+          fazisId: s.tipus === "fazis" ? s.fazisId : undefined,
           osszeg: Number(s.osszeg),
           megjegyzes: s.megjegyzes || undefined,
         })),
@@ -79,13 +110,45 @@ export function UtemezesForm({
   return (
     <div className="flex flex-col gap-2">
       {sorok.map((s, i) => (
-        <div key={i} className="grid gap-2 sm:grid-cols-[10rem_10rem_1fr_auto]">
-          <Input
-            type="date"
-            aria-label="Várható fizetés napja"
-            value={s.esedekes}
-            onChange={(e) => modosit(i, { esedekes: e.target.value })}
+        <div key={i} className="grid gap-2 sm:grid-cols-[12rem_10rem_10rem_1fr_auto]">
+          <SearchSelect
+            aria-label="Mikor esedékes"
+            value={s.tipus}
+            onValueChange={(v) => modosit(i, { tipus: v as UtemezesTipus })}
+            options={UTEMEZES_TIPUSOK.map((t) => ({
+              value: t,
+              label: UTEMEZES_TIPUS_LABELS[t],
+            }))}
           />
+          {s.tipus === "datum" ? (
+            <Input
+              type="date"
+              aria-label="Várható fizetés napja"
+              value={s.esedekes}
+              onChange={(e) => modosit(i, { esedekes: e.target.value })}
+            />
+          ) : (
+            <div className="flex flex-col gap-2">
+              {s.tipus === "fazis" && (
+                <SearchSelect
+                  aria-label="Projekt fázis"
+                  placeholder="Fázis"
+                  value={s.fazisId}
+                  onValueChange={(v) => modosit(i, { fazisId: v })}
+                  options={fazisok}
+                />
+              )}
+              <Input
+                type="number"
+                min="0"
+                max="365"
+                aria-label="Ennyi nappal utána"
+                placeholder={`+ nap (${s.tipus === "teljesites" ? 30 : 8})`}
+                value={s.napok}
+                onChange={(e) => modosit(i, { napok: e.target.value })}
+              />
+            </div>
+          )}
           <Input
             type="number"
             min="0"
@@ -121,9 +184,7 @@ export function UtemezesForm({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() =>
-            setSorok((x) => [...x, { esedekes: "", osszeg: "", megjegyzes: "" }])
-          }
+          onClick={() => setSorok((x) => [...x, URES])}
         >
           Részlet hozzáadása
         </Button>

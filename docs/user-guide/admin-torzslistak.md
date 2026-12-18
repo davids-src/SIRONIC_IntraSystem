@@ -25,6 +25,8 @@ Minden lista egy külön kártyán van. A lista elemei jelennek meg választhat�
 | Mértékegységek       | munkalap tételei (javaslatként, más egység is beírható)           |
 | Partner címkék       | partner adatlap (egy kattintással; saját címke is beírható mellé) |
 
+Az **Érdeklődő források** lista az érdeklődő „Honnan jött?” mezőjét tölti; amíg üres, egy alap lista látszik.
+
 ## Mit tehetsz itt
 
 - **Hozzáadás** — írd be az új elemet, majd **Hozzáadás**.

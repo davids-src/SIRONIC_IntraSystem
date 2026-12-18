@@ -779,6 +779,31 @@ export const partnerApi = {
     return e ? { id: String(e._id), azonosito: e.azonosito, forras: e.forras } : null;
   },
 
+  /** Every live lead with the offers made from it — input of the source report. */
+  async listForrasAdatok() {
+    await connectDB();
+    const rows = await Erdeklodo.find({ archivalt: { $ne: true } })
+      .select("forras status ajanlatId tevekenysegek createdAt")
+      .lean()
+      .exec();
+    return rows.map((e) => ({
+      forras: e.forras,
+      allapot: e.status?.key ?? ERDEKLODO_KEZDO_ALLAPOT,
+      letrehozva: e.createdAt.toISOString(),
+      dontes: e.status?.changedAt?.toISOString(),
+      ajanlatIds: [
+        ...new Set(
+          [
+            e.ajanlatId,
+            ...(e.tevekenysegek ?? []).map((t) =>
+              t.entitasTipus === "ajanlat" ? t.entitasId : undefined,
+            ),
+          ].filter((x): x is string => Boolean(x)),
+        ),
+      ],
+    }));
+  },
+
   async archiveErdeklodo(id: string, ok: string, szereplo: Szereplo): Promise<Eredmeny> {
     if (!validId(id)) return { ok: false, message: "Az érdeklődő nem található" };
     await connectDB();

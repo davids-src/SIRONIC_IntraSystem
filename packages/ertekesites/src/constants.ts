@@ -186,7 +186,6 @@ export const ERTEKESITES_PERMISSIONS = {
   megrendeloRead: "ertekesites:megrendelo:read",
   megrendeloWrite: "ertekesites:megrendelo:write",
   megrendeloDelete: "ertekesites:megrendelo:delete",
-  cashflowRead: "ertekesites:cashflow:read",
 } as const;
 
 export type ErtekesitesViewer = { userId: string; permissions: readonly string[] };

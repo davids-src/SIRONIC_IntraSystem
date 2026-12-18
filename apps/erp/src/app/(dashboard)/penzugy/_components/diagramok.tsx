@@ -1,0 +1,104 @@
+"use client";
+
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+export type DiagramPont = {
+  cimke: string;
+  zaro: number;
+  zaroFuggovel: number;
+  be: number;
+  ki: number;
+};
+
+const rovid = new Intl.NumberFormat("hu-HU", { notation: "compact" });
+const teljes = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 0 });
+const buborek = {
+  contentStyle: {
+    background: "var(--card)",
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    color: "var(--foreground)",
+  },
+  formatter: (v: number) => teljes.format(v),
+};
+const tengely = { stroke: "var(--muted-foreground)", fontSize: 12 };
+
+export function EgyenlegDiagram({
+  adat,
+  minimum,
+}: {
+  adat: DiagramPont[];
+  minimum: number;
+}) {
+  return (
+    <div className="h-72 w-full">
+      <ResponsiveContainer>
+        <LineChart data={adat} margin={{ left: 8, right: 8, top: 8 }}>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+          <XAxis dataKey="cimke" {...tengely} />
+          <YAxis tickFormatter={(v) => rovid.format(v)} {...tengely} />
+          <Tooltip {...buborek} />
+          <Legend />
+          <ReferenceLine y={0} stroke="var(--destructive)" />
+          {minimum > 0 && (
+            <ReferenceLine
+              y={minimum}
+              stroke="var(--warning)"
+              strokeDasharray="6 4"
+              label={{
+                value: "Biztonsági minimum",
+                ...tengely,
+                position: "insideTopLeft",
+              }}
+            />
+          )}
+          <Line
+            type="monotone"
+            dataKey="zaro"
+            name="Záró egyenleg"
+            stroke="var(--primary)"
+            strokeWidth={2}
+          />
+          <Line
+            type="monotone"
+            dataKey="zaroFuggovel"
+            name="Ha a függő ajánlatok is befolynak"
+            stroke="var(--muted-foreground)"
+            strokeDasharray="4 4"
+            dot={false}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function ForgalomDiagram({ adat }: { adat: DiagramPont[] }) {
+  return (
+    <div className="h-64 w-full">
+      <ResponsiveContainer>
+        <BarChart data={adat} margin={{ left: 8, right: 8, top: 8 }}>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+          <XAxis dataKey="cimke" {...tengely} />
+          <YAxis tickFormatter={(v) => rovid.format(v)} {...tengely} />
+          <Tooltip {...buborek} />
+          <Legend />
+          <Bar dataKey="be" name="Bevétel" fill="var(--success)" />
+          <Bar dataKey="ki" name="Kiadás" fill="var(--destructive)" />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

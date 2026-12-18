@@ -50,6 +50,10 @@ services:
       VAPID_SUBJECT: "mailto:hello@sironic.hu"
       VAPID_PUBLIC_KEY: "BPTwG91X5DBQ8S0gf0G9Rn2TND1bu-7zd2851TG7Us39C0SimL4VqJ17Ke-ChiEgY2DgA4j3NvV5i1ppehG1BwE"
       VAPID_PRIVATE_KEY: "<VAPID_PRIVATE_KEY>"
+
+      # Az időzített feladatok kulcsa (a `cron` szolgáltatás ugyanezt küldi). Üresen az
+      # /api/cron végpont nem él. Generálás: openssl rand -hex 32
+      CRON_SECRET: "<CRON_SECRET>"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -60,6 +64,21 @@ services:
     networks:
       - default
       - nginxproxy_default
+
+  # Időzítő: óránként meghívja az ERP pénzügyi figyelmeztetéseit (egy gond csak egyszer megy ki).
+  cron:
+    container_name: sironic-cron
+    image: curlimages/curl:8.11.1
+    environment:
+      CRON_SECRET: "<CRON_SECRET>"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'while true; do sleep 3600; curl -fsS -m 120 -X POST -H "Authorization: Bearer $$CRON_SECRET" http://erp:3000/api/cron/penzugy || echo "cron hiba"; echo; done'
+    depends_on:
+      - erp
+    restart: unless-stopped
+    networks:
+      - default
 
   # Platform IdP (központi belépés). Változatlan, a meglévő image marad.
   auth:

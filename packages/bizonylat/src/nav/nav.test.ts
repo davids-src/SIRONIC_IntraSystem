@@ -117,3 +117,17 @@ describe("NAV client", () => {
     });
   });
 });
+
+describe("NAV invoice totals", () => {
+  it("reads the gross, VAT, due date and method", () => {
+    expect(olvasSzamlaAdat(minta("termekertekesites"))).toMatchObject({
+      brutto: 6157040,
+      afa: 1205040,
+      fizetesiHatarido: "2021-05-30",
+    });
+    expect(olvasSzamlaAdat(minta("egyszerusitett"))).toMatchObject({
+      brutto: 33000,
+      fizetesiMod: "CARD",
+    });
+  });
+});

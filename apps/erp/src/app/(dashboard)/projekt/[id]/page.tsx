@@ -11,6 +11,7 @@ import {
   PROJEKT_ALLAPOT_TONES,
   PROJEKT_PERMISSIONS as P,
 } from "@erp/projekt/client";
+import { PENZUGY_PERMISSIONS } from "@erp/penzugy/client";
 import {
   DangerZone,
   DetailHeader,
@@ -61,7 +62,7 @@ export default async function ProjektAdatlapPage({
     (p) => p.id === id,
   )?.ajanlatId;
   const [latCashflow, latAjanlat] = await Promise.all([
-    hasPermission(ERTEKESITES_PERMISSIONS.cashflowRead),
+    hasPermission(PENZUGY_PERMISSIONS.read),
     hasPermission(ERTEKESITES_PERMISSIONS.ajanlatRead),
   ]);
   const utemterv =
@@ -130,6 +131,7 @@ export default async function ProjektAdatlapPage({
                 forrasId={id}
                 tetelek={utemterv}
                 penznem="HUF"
+                fazisok={projekt.fazisok.map((f) => ({ value: f.id, label: f.nev }))}
               />
             </Section>
           )}

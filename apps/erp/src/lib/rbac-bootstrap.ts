@@ -17,6 +17,7 @@ import { keszletPermissions } from "@erp/keszlet";
 import { szervizPermissions } from "@erp/szerviz";
 import { bizonylatPermissions } from "@erp/bizonylat";
 import { infraPermissions } from "@erp/infra";
+import { penzugyPermissions } from "@erp/penzugy";
 
 [
   enginePermissions,
@@ -32,6 +33,7 @@ import { infraPermissions } from "@erp/infra";
   szervizPermissions,
   bizonylatPermissions,
   infraPermissions,
+  penzugyPermissions,
   // Domain modules: add `<modul>Permissions` here (docs/05 §3).
 ].forEach(registerPermissionModule);
 

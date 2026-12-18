@@ -83,7 +83,21 @@ describe("load-help integration", () => {
   it("gates the cash flow article on its permission", () => {
     const slugs = (perms: string[]) => getHelpArticlesForUser(perms).map((a) => a.slug);
     expect(slugs(["ertekesites:ajanlat:read"])).not.toContain("cash-flow");
-    expect(slugs(["ertekesites:cashflow:read"])).toContain("cash-flow");
+    for (const s of [
+      "cash-flow",
+      "penzugy-attekintes",
+      "penzugy-egyenleg",
+      "penzugy-tetelek",
+      "penzugy-projektek",
+      "penzugy-terv-teny",
+    ]) {
+      expect(slugs(["penzugy:cashflow:read"])).toContain(s);
+      expect(slugs(["ertekesites:ajanlat:read"])).not.toContain(s);
+    }
+    expect(slugs(["penzugy:cashflow:read"])).not.toContain("penzugy-beallitasok");
+    expect(slugs(["penzugy:beallitas:write"])).toContain("penzugy-beallitasok");
+    expect(slugs(["partner:erdeklodo:read"])).toContain("erdeklodo-forrasok");
+    expect(slugs([])).not.toContain("erdeklodo-forrasok");
   });
 
   it("gates the Értékesítés articles on their page permissions and orders the section after Árlista", () => {

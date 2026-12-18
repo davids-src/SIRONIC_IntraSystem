@@ -23,6 +23,8 @@ Célpont → Megkeresve → Válaszolt → Találkozó → Árajánlat szükség
 
 Az **Új érdeklődő** gombhoz és a szerkesztéshez **Érdeklődők kezelése** (`partner:erdeklodo:write`) jogosultság kell. Csak a cégnév kötelező. A **következő lépés** és határideje alapján az érdeklődő megjelenik a felelős Teendőim listájában (amíg nincs lezárva).
 
+Az új érdeklődőnél a **Honnan jött?** mező kötelező, hogy a források mérhetők legyenek: [Érdeklődő források](/help/erdeklodo-forrasok).
+
 ## Az adatlapon végezhető műveletek
 
 - **Állapot módosítása** — minden váltás bekerül a tevékenységnaplóba.

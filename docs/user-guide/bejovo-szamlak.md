@@ -57,6 +57,10 @@ Ha bejelölöd az **ezentúl automatikusan könyvelje** jelölőt, a következő
 
 Kikapcsolni az érintett tétel kártyáján a **Kikapcsolás** gombbal lehet; az ajánlás megmarad. A döntés a beszállító + tétel párosra érvényes, bármelyik számlájáról kapcsolhatod.
 
+## Fizetés és cash flow
+
+A letöltés a végösszeget, a fizetési határidőt és módot is eltárolja. A kifizetetlen számla a [Cash flow](/help/cash-flow) kiadásai között szerepel; fizetettnek a [Kiadások és tételek](/help/penzugy-tetelek) oldalon jelölheted. A sztornózott és a sztornó számla nem számít.
+
 ## Módosító és sztornó számlák
 
 Ezek külön számlaként jelennek meg, és az eredeti számla adatlapja figyelmeztet rájuk. A már bevételezett mennyiséget a rendszer nem vonja vissza magától.
