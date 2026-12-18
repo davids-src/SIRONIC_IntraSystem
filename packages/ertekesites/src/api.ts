@@ -42,6 +42,7 @@ import {
   MEGRENDELO_LIST_COLUMNS,
   SZERZODES_LIST_COLUMNS,
 } from "./columns";
+import type { AjanlatPdfAdat } from "./ajanlat-pdf";
 import {
   ajanlatOsszesites,
   megrendeloOsszesites,
@@ -310,6 +311,41 @@ export const ertekesitesApi = {
     await connectDB();
     const d = await Ajanlat.findById(id).exec();
     return d ? toAjanlatDetail(d, viewer) : null;
+  },
+
+  /**
+   * The customer's public link of an offer carried over from the legacy system: the legacy id plus
+   * the token are the credential, there is no viewer. Drafts and archived offers are withheld, and
+   * only what the PDF prints leaves the facade.
+   */
+  async getPublikusAjanlatTokennel(
+    regiId: string,
+    token: string,
+  ): Promise<AjanlatPdfAdat | null> {
+    // An empty value must never match offers that have no token.
+    if (!regiId || !token) return null;
+    await connectDB();
+    const d = await Ajanlat.findOne({
+      regiId: String(regiId),
+      publikusToken: String(token),
+      archivalt: { $ne: true },
+      "status.key": { $ne: "piszkozat" },
+    }).exec();
+    if (!d) return null;
+    const a = toAjanlatDetail(d, { userId: "", permissions: [] });
+    return {
+      azonosito: a.azonosito,
+      cim: a.cim,
+      partnerNev: a.partnerNev,
+      partnerCim: a.partnerCim,
+      partnerAdoszam: a.partnerAdoszam,
+      penznem: a.penznem,
+      ervenyesseg: a.ervenyesseg,
+      megjegyzes: a.megjegyzes,
+      sorok: a.sorok,
+      osszegek: a.osszegek,
+      createdAt: a.createdAt,
+    };
   },
 
   /**

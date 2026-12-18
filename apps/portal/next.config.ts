@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
     "@erp/bizonylat",
     "@erp/core",
     "@erp/db-core",
+    "@erp/ertekesites",
     "@erp/infra",
     "@erp/integrations",
     "@erp/lib",
@@ -30,7 +31,13 @@ const nextConfig: NextConfig = {
     "@erp/szerviz",
     "@erp/ui",
   ],
-  serverExternalPackages: ["mongoose", "mongodb", "bcryptjs", "exceljs"],
+  serverExternalPackages: ["mongoose", "mongodb", "bcryptjs", "exceljs", "pdfmake"],
+  // pdfmake reads its bundled fonts via a computed path that file tracing does not see.
+  outputFileTracingIncludes: {
+    "/public/offers/**": [
+      "../../node_modules/.pnpm/pdfmake@*/node_modules/pdfmake/fonts/**/*",
+    ],
+  },
   // Magic links minted by @erp/bizonylat point at `/portal/igazolas/<token>`; the portal app
   // serves that page at `/igazolas/<token>`. A rewrite (not a redirect) keeps the token out of
   // an extra hop.

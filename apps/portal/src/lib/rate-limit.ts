@@ -57,5 +57,10 @@ export const igazolasDontesLimiter = createRateLimiter({
   limit: 10,
   windowMs: 10 * 60_000,
 });
+/** Public offer PDF link, per client address (each hit renders a PDF). */
+export const ajanlatMegtekintesLimiter = createRateLimiter({
+  limit: 20,
+  windowMs: 60_000,
+});
 /** Login / reset requests per client address (on top of the per-account lockout). */
 export const belepesLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });

@@ -65,6 +65,7 @@ Az ajánlat nem törölhető, csak **archiválható**, az **ok megadásával**. 
 ## Kapcsolódó fejezetek
 
 - [Új ajánlat készítése](/help/ajanlat-varazslo)
+- [Ajánlat publikus link](/help/ajanlat-publikus-link)
 - [Szerződések](/help/szerzodesek)
 - [Termék árlista](/help/arlista-termekek)
 - [Listák és táblázatok használata](/help/tablazatok)

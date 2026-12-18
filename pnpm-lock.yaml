@@ -367,6 +367,9 @@ importers:
       '@erp/db-core':
         specifier: workspace:*
         version: link:../../packages/db-core
+      '@erp/ertekesites':
+        specifier: workspace:*
+        version: link:../../packages/ertekesites
       '@erp/infra':
         specifier: workspace:*
         version: link:../../packages/infra
@@ -454,6 +457,9 @@ importers:
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      pdfmake:
+        specifier: 0.3.11
+        version: 0.3.11
       react:
         specifier: 19.2.3
         version: 19.2.3
@@ -855,6 +861,12 @@ importers:
       '@erp/ui':
         specifier: workspace:*
         version: link:../ui
+      mongoose:
+        specifier: ^9.2.1
+        version: 9.12.3
+      pdfmake:
+        specifier: 0.3.11
+        version: 0.3.11
       zod:
         specifier: ^4.3.6
         version: 4.6.7
@@ -877,9 +889,6 @@ importers:
       mongodb-memory-server:
         specifier: ^11.2.0
         version: 11.3.0(bare-buffer@3.7.3)
-      mongoose:
-        specifier: ^9.2.1
-        version: 9.12.3
       typescript:
         specifier: ^5.7.2
         version: 5.9.3

@@ -1,16 +1,14 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- consumers need these types too
+/// <reference path="./pdfmake.d.ts" />
 /** Server-side rendering of the offer PDF: branding + logo in, PDF bytes out. */
-import { ObjectId } from "mongodb";
+import { Types } from "mongoose";
 import pdfmake from "pdfmake";
 import roboto from "pdfmake/fonts/Roboto";
 import { connectDB, getBranding, getUploadsBucket, Media } from "@erp/db-core";
-import {
-  ajanlatPdfDefinicio,
-  type AjanlatPdfAdat,
-  type CegAdatok,
-} from "@erp/ertekesites/client";
+import { ajanlatPdfDefinicio, type AjanlatPdfAdat, type CegAdatok } from "./ajanlat-pdf";
 
 async function logo(mediaId?: string): Promise<CegAdatok["logo"]> {
-  if (!mediaId || !ObjectId.isValid(mediaId)) return undefined;
+  if (!mediaId || !Types.ObjectId.isValid(mediaId)) return undefined;
   try {
     await connectDB();
     const media = await Media.findById(mediaId).lean().exec();
@@ -19,7 +17,9 @@ async function logo(mediaId?: string): Promise<CegAdatok["logo"]> {
     const tipus = media.contentType ?? "";
     if (!/^image\/(png|jpe?g|svg\+xml)$/.test(tipus)) return undefined;
     const chunks: Buffer[] = [];
-    const stream = getUploadsBucket().openDownloadStream(new ObjectId(media.gridFsId));
+    const stream = getUploadsBucket().openDownloadStream(
+      new Types.ObjectId(media.gridFsId),
+    );
     for await (const chunk of stream) chunks.push(Buffer.from(chunk));
     const buffer = Buffer.concat(chunks);
     return tipus === "image/svg+xml"

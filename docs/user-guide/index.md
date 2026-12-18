@@ -29,24 +29,24 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 
 ## Modulok röviden
 
-| Terület                 | Fő feladat                                                                                                                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feladatok               | Minden rád váró tétel egy listában, a legsürgősebb elöl; saját feladat felvétele, kiadás kollégának vagy csoportnak, feladat-folyamat, csevegés.                                                         |
-| Árlista                 | Termék- és szolgáltatás-árlista, ügyfélkategóriánkénti ármátrix, árbontás, árképzési beállítások.                                                                                                        |
-| Értékesítés             | Árajánlatok (varázsló, befagyasztott árak, kiküldés, utánkövetés, PDF), szerződések és sablonok, beszállítói megrendelőlapok.                                                                            |
-| Cash flow               | 13 hetes várható bevétel és fedezet ajánlatonként, fizetési ütemtervek, ajánlat–projekt kapcsolat, Excel export.                                                                                         |
-| Szerviz                 | Hibajegyek (belső megjegyzésekkel), munkalapok aláírással és készletkiadással, karbantartási tervek lusta esedékességgel.                                                                                |
-| Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok; korábbi telepítések előzményei.                           |
-| Értesítési központ      | A fejléc csengője: feladat- és rendszerjelzések, asztali értesítés, e-mail értesítés (saját döntés).                                                                                                     |
-| Partnerek, Érdeklődők   | Ügyfelek, alvállalkozók, beszállítók és értékesítési érdeklődők nyilvántartása; árazási profil; archiválás; portál felhasználók.                                                                                              |
-| Titoktár                | Jelszavak és hozzáférések titkosítva; érték csak kérésre jelenik meg (10 mp), naplózva; megosztás felhasználóval vagy szerepkörrel.                                                                      |
-| Listák és táblázatok    | Keresés, szűrés, rendezés, oszlopok és oldalméret minden lista-nézetben.                                                                                                                                 |
-| Exportálás és nyomtatás | Bármelyik lista vagy adatlap Excelbe, illetve PDF-be.                                                                                                                                                    |
-| Készlet                 | Raktárkészlet, bevételezés, foglalás, leltár, RMA ügyek, raktárhelyek; készletérték csak külön jogosultsággal.                                                                                           |
-| Eszközök                | Szerszámok nyilvántartása: kiadás kollégának, visszavétel, szerviz, elveszett, kivonás, mozgásnapló.                                                                                                     |
-| Projektek               | Projektek fázisokkal, ellenőrzőlistával és költségekkel; anyagigény foglalással és megrendeléssel; heti terv Kanban tábla; ellenőrzőlista-sablonok; archiválás okkal.                                    |
-| Adminisztráció          | Felhasználók, szerepkörök, e-mail sablonok, médiatár; arculat és az alkalmazás színei szerepenként (a rendszer ellenőrzi, hogy a szín illik a szerephez); a feladatoknál választható kategóriák listája. |
-| Bizonylatok             | Szállítólevél (kiadás készletből), teljesítésigazolás (online aláírás), számlák állapota (Billingo), jótállási jegyek, bejövő (NAV) számlák bevételezése.                                                                                   |
+| Terület                 | Fő feladat                                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feladatok               | Minden rád váró tétel egy listában, a legsürgősebb elöl; saját feladat felvétele, kiadás kollégának vagy csoportnak, feladat-folyamat, csevegés.                                                               |
+| Árlista                 | Termék- és szolgáltatás-árlista, ügyfélkategóriánkénti ármátrix, árbontás, árképzési beállítások.                                                                                                              |
+| Értékesítés             | Árajánlatok (varázsló, befagyasztott árak, kiküldés, utánkövetés, PDF, régi publikus linkek), szerződések és sablonok, beszállítói megrendelőlapok.                                                            |
+| Cash flow               | 13 hetes várható bevétel és fedezet ajánlatonként, fizetési ütemtervek, ajánlat–projekt kapcsolat, Excel export.                                                                                               |
+| Szerviz                 | Hibajegyek (belső megjegyzésekkel), munkalapok aláírással és készletkiadással, karbantartási tervek lusta esedékességgel.                                                                                      |
+| Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok; korábbi telepítések előzményei. |
+| Értesítési központ      | A fejléc csengője: feladat- és rendszerjelzések, asztali értesítés, e-mail értesítés (saját döntés).                                                                                                           |
+| Partnerek, Érdeklődők   | Ügyfelek, alvállalkozók, beszállítók és értékesítési érdeklődők nyilvántartása; árazási profil; archiválás; portál felhasználók.                                                                               |
+| Titoktár                | Jelszavak és hozzáférések titkosítva; érték csak kérésre jelenik meg (10 mp), naplózva; megosztás felhasználóval vagy szerepkörrel.                                                                            |
+| Listák és táblázatok    | Keresés, szűrés, rendezés, oszlopok és oldalméret minden lista-nézetben.                                                                                                                                       |
+| Exportálás és nyomtatás | Bármelyik lista vagy adatlap Excelbe, illetve PDF-be.                                                                                                                                                          |
+| Készlet                 | Raktárkészlet, bevételezés, foglalás, leltár, RMA ügyek, raktárhelyek; készletérték csak külön jogosultsággal.                                                                                                 |
+| Eszközök                | Szerszámok nyilvántartása: kiadás kollégának, visszavétel, szerviz, elveszett, kivonás, mozgásnapló.                                                                                                           |
+| Projektek               | Projektek fázisokkal, ellenőrzőlistával és költségekkel; anyagigény foglalással és megrendeléssel; heti terv Kanban tábla; ellenőrzőlista-sablonok; archiválás okkal.                                          |
+| Adminisztráció          | Felhasználók, szerepkörök, e-mail sablonok, médiatár; arculat és az alkalmazás színei szerepenként (a rendszer ellenőrzi, hogy a szín illik a szerephez); a feladatoknál választható kategóriák listája.       |
+| Bizonylatok             | Szállítólevél (kiadás készletből), teljesítésigazolás (online aláírás), számlák állapota (Billingo), jótállási jegyek, bejövő (NAV) számlák bevételezése.                                                      |
 
 Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezetésükkel együtt kapják meg a saját súgócikküket.
 
@@ -154,6 +154,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Árképzési beállítások](/help/arlista-beallitasok)
 - [Ajánlatok — lista és állapotok](/help/ajanlatok)
 - [Új ajánlat készítése](/help/ajanlat-varazslo)
+- [Ajánlat publikus link](/help/ajanlat-publikus-link)
 - [Szerződések és sablonok](/help/szerzodesek)
 - [Megrendelőlapok](/help/megrendelolapok)
 - [Fiókod és jogosultságaid](/help/fiok)

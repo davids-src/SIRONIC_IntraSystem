@@ -1,7 +1,7 @@
 import { requirePermission } from "@erp/auth";
 import { ertekesitesApi } from "@erp/ertekesites";
 import { ERTEKESITES_PERMISSIONS as P } from "@erp/ertekesites/client";
-import { ajanlatPdf } from "@/lib/ajanlat-pdf";
+import { ajanlatPdf } from "@erp/ertekesites/pdf";
 
 export async function GET(
   _request: Request,

@@ -49,6 +49,14 @@ nélkül elérhető: `getIgazolasTokennel` / `elfogadIgazolasTokennel` / `elutas
 csak a facade-nak kerül átadásra (nem naplózott, a válasz `no-store`, `Referrer-Policy: no-referrer`),
 a megtekintés (60/perc) és a döntés (10/10 perc) kliensenként korlátozott (`src/lib/rate-limit.ts`, memóriában).
 
+## Régi ajánlat-linkek
+
+`/public/offers/<régi ajánlat-id>/pdf?token=<token>` belépés nélkül adja az ajánlat PDF-jét: ezt a címet
+küldte ki e-mailben a régi rendszer. Az ajánlatot a `regiId` + `publikusToken` páros azonosítja
+(`getPublikusAjanlatTokennel`); piszkozat és archivált ajánlat nem érhető el, a kérés kliensenként
+korlátozott (20/perc). A linkek a portál címén működnek, ezért a régi portál-domainnek erre az alkalmazásra
+kell mutatnia.
+
 ## Első partner-admin
 
 A portál-felhasználók meghívását a `@erp/portal-auth` `invitePortalUser` függvénye végzi; a partner-admin a

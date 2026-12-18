@@ -3,7 +3,10 @@ import type { NextRequest } from "next/server";
 import { PORTAL_COOKIE_NAME } from "@erp/portal-auth/constants";
 import { verifyPortalSession } from "@erp/portal-auth/session";
 
-/** Reachable without a portal session. `/igazolas/<token>` is the public magic-link sign-off. */
+/**
+ * Reachable without a portal session. `/igazolas/<token>` is the public magic-link sign-off,
+ * `/public/offers/<id>/pdf?token=…` the offer link sent by the legacy system.
+ */
 const PUBLIC_PREFIXES = [
   "/login",
   "/meghivo",
@@ -11,6 +14,7 @@ const PUBLIC_PREFIXES = [
   "/jelszo-visszaallitas",
   "/igazolas/",
   "/portal/igazolas/",
+  "/public/offers/",
 ];
 
 function redirectTo(request: NextRequest, pathname: string) {

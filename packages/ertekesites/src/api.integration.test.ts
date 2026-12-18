@@ -495,3 +495,39 @@ describe("Megrendelőlap", () => {
     expect((await ertekesitesApi.teljesitMegrendelo(r.id, szereplo)).ok).toBe(false);
   });
 });
+
+describe("getPublikusAjanlatTokennel", () => {
+  async function regiAjanlat(extra: Record<string, unknown> = {}) {
+    const r = await ertekesitesApi.createAjanlat(ajanlat(), partner, szereplo);
+    await Ajanlat.updateOne(
+      { _id: r.id },
+      { regiId: "regi-1", publikusToken: "titok", "status.key": "elkuldve", ...extra },
+    );
+  }
+
+  it("a régi azonosító és token együtt adja ki az ajánlatot, belső adat nélkül", async () => {
+    await regiAjanlat();
+    const a = await ertekesitesApi.getPublikusAjanlatTokennel("regi-1", "titok");
+    expect(a?.cim).toBe("Kamerarendszer");
+    expect(a?.sorok[1].beszerzesiEgysegar).toBeUndefined();
+    expect(a).not.toHaveProperty("fedezet");
+    expect(a).not.toHaveProperty("utankovetesMegjegyzes");
+    for (const [id, token] of [
+      ["regi-1", "mas"],
+      ["regi-2", "titok"],
+      ["regi-1", ""],
+      ["", "titok"],
+    ])
+      expect(await ertekesitesApi.getPublikusAjanlatTokennel(id, token)).toBeNull();
+  });
+
+  it.each([{ "status.key": "piszkozat" }, { archivalt: true }])(
+    "nem adja ki: %o",
+    async (extra) => {
+      await regiAjanlat(extra);
+      expect(
+        await ertekesitesApi.getPublikusAjanlatTokennel("regi-1", "titok"),
+      ).toBeNull();
+    },
+  );
+});

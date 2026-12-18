@@ -1,4 +1,4 @@
-/** pdfmake ships no types; only the server-side calls the app makes are declared. */
+/** pdfmake ships no types; only the server-side calls of `pdf.ts` are declared. */
 declare module "pdfmake" {
   const pdfmake: {
     setFonts(fonts: Record<string, Record<string, string>>): void;

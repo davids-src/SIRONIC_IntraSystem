@@ -1,8 +1,8 @@
-// @vitest-environment node
 import { writeFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ajanlatOsszesites, osszegAdat, type AjanlatSor } from "@erp/ertekesites/client";
-import { ajanlatPdf } from "./ajanlat-pdf";
+import { ajanlatPdf } from "./pdf";
+import { ajanlatOsszesites, osszegAdat } from "./szamitas";
+import type { AjanlatSor } from "./types";
 
 vi.mock("@erp/db-core", () => ({
   getBranding: async () => ({
