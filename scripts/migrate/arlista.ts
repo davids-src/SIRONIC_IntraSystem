@@ -49,6 +49,23 @@ export type LegacyPriceListItem = {
   archive_reason?: string | null;
 };
 
+/** `settings.item_categories` of the legacy CRM: product rows reference these ids. */
+export type LegacyItemCategory = { id: string; name: string };
+
+/** Literal values some legacy rows hold instead of a category id. */
+const KATEGORIA_LITERAL: Record<string, string> = { service: "Szolgáltatás" };
+
+/** Category id -> name; `undefined` when the value can not be resolved. */
+export function termekKategoriaNev(
+  category: string,
+  itemCategories: LegacyItemCategory[],
+): string | undefined {
+  return (
+    itemCategories.find((c) => c.id === category)?.name.trim() ??
+    KATEGORIA_LITERAL[category]
+  );
+}
+
 export type LegacyServiceCategory = {
   _id: string;
   name: string;
@@ -269,6 +286,7 @@ export type ArlistaMigrationInput = {
   serviceSubCategories: LegacyServiceSubCategory[];
   servicePriceListItems: LegacyServicePriceListItem[];
   pricingSettings?: LegacyPricingSettings | null;
+  itemCategories?: LegacyItemCategory[];
 };
 
 export type ArlistaUpsert<T> = {
@@ -286,10 +304,14 @@ export function planArlistaMigration(input: ArlistaMigrationInput) {
   const muveletek: Array<ArlistaUpsert<unknown>> = [];
 
   for (const l of input.priceListItems) {
+    const kategoria = termekKategoriaNev(l.category, input.itemCategories ?? []);
+    // Plain names are kept as they are; only an unresolved id is worth a warning.
+    if (!kategoria && /^[0-9a-f-]{24,36}$/i.test(l.category))
+      figyelmeztetesek.push(`${l.item_number}: ismeretlen kategória: ${l.category}`);
     muveletek.push({
       kollekcio: "arlista_tetelek",
       kulcs: { kod: l.item_number },
-      ertek: mapPriceListItem(l),
+      ertek: { ...mapPriceListItem(l), kategoria: kategoria ?? l.category },
     });
   }
 

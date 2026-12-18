@@ -597,7 +597,9 @@ async function stepArlista(ctx: Ctx): Promise<void> {
     "pricingsettings",
     "arlista_arazasi_beallitasok",
   );
+  const crmSettings = await ctx.ro.find("settings", { tenantId: ctx.tenantId });
   const plan = planArlistaMigration({
+    itemCategories: crmSettings.flatMap((s) => s.item_categories ?? []),
     priceListItems: priceListItems as never,
     serviceCategories: serviceCategories as never,
     serviceSubCategories: serviceSubCategories as never,
@@ -1040,7 +1042,7 @@ async function stepSzerviz(ctx: Ctx): Promise<void> {
 }
 
 async function stepBizonylat(ctx: Ctx): Promise<void> {
-  const { migraljBizonylat } = await import("./bizonylat");
+  const { migraljBizonylat, igazolasKontakt } = await import("./bizonylat");
   const { Szallitolevel } =
     await import("../../packages/bizonylat/src/models/Szallitolevel");
   const { Teljesitesigazolas } =
@@ -1061,14 +1063,23 @@ async function stepBizonylat(ctx: Ctx): Promise<void> {
   // so they exist in the ERP too (decision 2026-11-26); every other document keeps the strict rule.
   const partnerek = ctx.ids.union("partner:contact");
   const arva = (c: Row) => !c.contact_id || !partnerek.has(idStr(c.contact_id));
-  let igazolasok = certs;
-  if (certs.some(arva)) {
+  const forrasok = {
+    projects: await ctx.ro.find("projects", { tenantId: ctx.tenantId }),
+    offers: await ctx.ro.find("offers", { tenantId: ctx.tenantId }),
+    worklogs: await ctx.ro.find("worklogs", { tenantId: ctx.tenantId }),
+  };
+  let igazolasok = certs.map((c) => ({
+    ...c,
+    contact_id: igazolasKontakt(c, forrasok) ?? c.contact_id,
+  })) as Row[];
+  if (igazolasok.some(arva)) {
     partnerek.set(ISMERETLEN_PARTNER_ID, await ismeretlenPartner(ctx));
-    igazolasok = certs.map((c) =>
+    const hianyzik = igazolasok.filter(arva).length;
+    igazolasok = igazolasok.map((c) =>
       arva(c) ? { ...c, contact_id: ISMERETLEN_PARTNER_ID } : c,
     );
     ctx.note(
-      `${certs.filter(arva).length} teljesítésigazolás without a partner -> archived placeholder partner "${ISMERETLEN_PARTNER_NEV}"`,
+      `${hianyzik} teljesítésigazolás without a partner -> archived placeholder partner "${ISMERETLEN_PARTNER_NEV}"`,
     );
   }
   const res = migraljBizonylat({

@@ -153,6 +153,31 @@ export type LegacyCertificate = {
   }>;
 };
 
+/**
+ * The legacy CRM often saved a certificate without a contact, but linked to a project, offer or
+ * worklogs. Returns their contact when they all agree, otherwise undefined.
+ */
+export function igazolasKontakt(
+  cert: {
+    contact_id?: unknown;
+    project_id?: unknown;
+    offer_id?: unknown;
+    worklog_ids?: unknown[] | null;
+  },
+  forrasok: Record<"projects" | "offers" | "worklogs", Array<Record<string, unknown>>>,
+): string | undefined {
+  if (cert.contact_id) return String(cert.contact_id);
+  const talalt = new Set<string>();
+  const keres = (rows: Array<Record<string, unknown>>, id: unknown) => {
+    const c = id && rows.find((r) => String(r._id) === String(id))?.contact_id;
+    if (c) talalt.add(String(c));
+  };
+  keres(forrasok.projects, cert.project_id);
+  keres(forrasok.offers, cert.offer_id);
+  for (const id of cert.worklog_ids ?? []) keres(forrasok.worklogs, id);
+  return talalt.size === 1 ? [...talalt][0] : undefined;
+}
+
 export function mapIgazolas(l: LegacyCertificate, partnerek: IdMap, w: string[]) {
   const partnerId = kulcs(partnerek, l.contact_id);
   if (!partnerId) {

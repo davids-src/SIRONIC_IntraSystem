@@ -253,6 +253,20 @@ const FAZIS_ALLAPOT: Record<string, FazisAllapot> = {
   in_progress: "folyamatban",
   completed: "kesz",
 };
+/** Legacy `Project.category` keys -> the labels the legacy CRM showed (free text here). */
+const PROJEKT_KATEGORIA: Record<string, string> = {
+  network: "Hálózatépítés",
+  web: "Webfejlesztés",
+  security: "Biztonságtechnika",
+  nis2: "NIS2 megfelelőség",
+  it_support: "IT üzemeltetés",
+  other: "Egyéb",
+};
+
+export function projektKategoriaNev(category: string | undefined) {
+  return category ? (PROJEKT_KATEGORIA[category] ?? category) : undefined;
+}
+
 const KATEGORIA: Record<string, ChecklistKategoria> = {
   content: "tartalom",
   assets: "anyagok",
@@ -386,7 +400,7 @@ export function mapProjekt(
     partnerId,
     nev: p.name.trim(),
     leiras: tiszta(p.description),
-    kategoria: tiszta(p.category),
+    kategoria: projektKategoriaNev(tiszta(p.category)),
     allapot,
     kezdet: datum(p.start_date),
     hatarido: datum(p.deadline),
