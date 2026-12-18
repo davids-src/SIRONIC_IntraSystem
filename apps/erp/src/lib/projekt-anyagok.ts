@@ -78,6 +78,9 @@ export async function anyagFoglalas(
     muveletId,
   );
   if (!szamlalo.ok) {
+    // A concurrent delivery of the same operation booked it: the stock reservation is its own.
+    if ((await anyag(projektId, anyagId))?.muveletKulcsok.includes(muveletId))
+      return { ok: true, message: "A foglalás már rögzítve van." };
     await keszletApi.foglalFeloldas(sorok, ref, actorId);
     return sikertelen(szamlalo.message);
   }
