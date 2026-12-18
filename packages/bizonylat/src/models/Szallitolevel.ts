@@ -18,6 +18,7 @@ export interface ISzallitolevel extends Document, StatusTrackingFields {
   archivalt: boolean;
   archivalasOka?: string;
   archivalasIdopont?: Date;
+  letrehozoId?: string;
   archivaltaId?: Types.ObjectId;
   regiId?: string;
   createdAt: Date;
@@ -58,6 +59,7 @@ const SzallitolevelSchema = withStatusTracking(
       archivalt: { type: Boolean, default: false },
       archivalasOka: String,
       archivalasIdopont: Date,
+      letrehozoId: String,
       archivaltaId: { type: Schema.Types.ObjectId, ref: "User" },
       regiId: { type: String, index: true },
     },

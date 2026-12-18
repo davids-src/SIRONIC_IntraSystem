@@ -304,6 +304,7 @@ function toIgazolasDetail(d: ITeljesitesigazolas, nezo: Nezo): IgazolasDetail {
       nettoEgysegar: s.nettoEgysegar,
       afaKulcs: s.afaKulcs,
     };
+    if (s.arlistaTetelId) o.arlistaTetelId = s.arlistaTetelId;
     if (belso) {
       if (s.arSnapshot) o.arSnapshot = s.arSnapshot;
       if (s.beszerzesiEgysegar !== undefined) o.beszerzesiEgysegar = s.beszerzesiEgysegar;

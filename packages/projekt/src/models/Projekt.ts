@@ -46,6 +46,14 @@ export interface IChecklistTetel {
   megjegyzes?: string;
 }
 
+export interface ISzuksegesAnyag {
+  arlistaTetelId?: string;
+  nev: string;
+  egyseg: string;
+  szukseges: number;
+  foglalt: number;
+}
+
 /**
  * Projekt. Lifecycle state = `status.key` (nyitott / felfuggesztett / lezart, via
  * `withStatusTracking`); `assignee` is the responsible colleague. `partnerId` is an opaque
@@ -73,6 +81,10 @@ export interface IProjekt extends Document, StatusTrackingFields {
   checklist: IChecklistTetel[];
   /** Internal — never reaches a portal viewer. */
   belsoJegyzet?: string;
+  /** Material list of the project (legacy shopping list). */
+  szuksegesAnyagok?: ISzuksegesAnyag[];
+  szerzodesTipus?: string;
+  letrehozoId?: string;
   felelosNev?: string;
   ajanlatId?: string;
   archivalt: boolean;
@@ -113,6 +125,14 @@ const ChecklistSchema = new Schema<IChecklistTetel>({
   megjegyzes: { type: String },
 });
 
+const SzuksegesAnyagSchema = new Schema<ISzuksegesAnyag>({
+  arlistaTetelId: { type: String },
+  nev: { type: String, required: true },
+  egyseg: { type: String, required: true },
+  szukseges: { type: Number, required: true },
+  foglalt: { type: Number, required: true, default: 0 },
+});
+
 const ProjektSchema = withStatusTracking(
   new Schema<IProjekt>(
     {
@@ -132,6 +152,9 @@ const ProjektSchema = withStatusTracking(
       stagingLinkek: { type: [StagingLinkSchema], default: [] },
       checklist: { type: [ChecklistSchema], default: [] },
       belsoJegyzet: { type: String },
+      szuksegesAnyagok: { type: [SzuksegesAnyagSchema], default: undefined },
+      szerzodesTipus: { type: String },
+      letrehozoId: { type: String },
       felelosNev: { type: String },
       ajanlatId: { type: String },
       archivalt: { type: Boolean, default: false },

@@ -49,6 +49,7 @@ export type AjanlatSor = {
   /** Bundle: parent row bills the bundle, children are listed but not billed again. */
   csomagId?: string;
   csomagSzulo?: boolean;
+  arlistaTetelId?: string;
   /** Offered as an extra: left out of the totals, summed on its own. */
   opcionalis?: boolean;
   arSnapshot?: ArSnapshotAdat;

@@ -94,6 +94,7 @@ export const igazolasSorSchema = z.object({
   afaKulcs: afa.default(27),
   arSnapshot: arSnapshotSchema.optional(),
   beszerzesiEgysegar: nonNeg.optional(),
+  arlistaTetelId: z.string().max(60).optional(),
 });
 
 export const igazolasSchema = z.object({

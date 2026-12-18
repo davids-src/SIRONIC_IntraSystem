@@ -37,6 +37,7 @@ export interface IAjanlat extends Document, StatusTrackingFields {
   archivaltaId?: Types.ObjectId;
   regiId?: string;
   regiAzonosito?: string;
+  publikusToken?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -58,6 +59,8 @@ const SorSchema = new Schema(
     arSnapshot: { type: Schema.Types.Mixed },
     beszerzesiEgysegar: Number,
     belsoKoltseg: Number,
+    /** Price list item of the line; declared so a re-save keeps it. */
+    arlistaTetelId: String,
   },
   { _id: false },
 );
@@ -108,6 +111,8 @@ const AjanlatSchema = withStatusTracking(
       archivalasIdopont: Date,
       archivaltaId: { type: Schema.Types.ObjectId, ref: "User" },
       regiId: { type: String, index: true },
+      /** Legacy public link token of the offer. */
+      publikusToken: String,
       regiAzonosito: String,
     },
     { timestamps: true, collection: "ertekesites_ajanlatok" },

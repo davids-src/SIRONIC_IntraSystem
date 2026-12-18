@@ -57,6 +57,9 @@ export interface IPartner extends Document {
   kapcsolattartok: IKapcsolattarto[];
   cimkek: string[];
   megjegyzes?: string;
+  aktivSzolgaltatasok?: string[];
+  szerzodesTipus?: string;
+  portalJogosultsagok?: { hozzaferes: boolean; menuk: Record<string, boolean> };
 
   // Árazási profil — read by the arlista module through the client barrel.
   partnerSzerep?: PartnerSzerep;
@@ -118,6 +121,11 @@ const PartnerSchema = new Schema<IPartner>(
     kapcsolattartok: { type: [KapcsolattartoSchema], default: [] },
     cimkek: { type: [String], default: [] },
     megjegyzes: String,
+    /** Services the partner currently uses, and the kind of their contract (legacy CRM). */
+    aktivSzolgaltatasok: { type: [String], default: undefined },
+    szerzodesTipus: String,
+    /** Portal access and visible menus set in the legacy CRM. */
+    portalJogosultsagok: { type: Schema.Types.Mixed },
     partnerSzerep: { type: String, enum: PARTNER_SZEREPEK },
     ugyfelKategoria: { type: String, enum: UGYFEL_KATEGORIAK },
     arazasiSzerzodesTipus: { type: String, enum: ARAZASI_SZERZODES_TIPUSOK },

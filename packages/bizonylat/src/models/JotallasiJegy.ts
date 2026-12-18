@@ -27,6 +27,7 @@ export interface IJotallasiJegy extends Document, StatusTrackingFields {
   archivalt: boolean;
   archivalasOka?: string;
   archivalasIdopont?: Date;
+  letrehozoId?: string;
   archivaltaId?: Types.ObjectId;
   regiId?: string;
   createdAt: Date;
@@ -60,6 +61,7 @@ const JotallasiJegySchema = withStatusTracking(
       archivalt: { type: Boolean, default: false },
       archivalasOka: String,
       archivalasIdopont: Date,
+      letrehozoId: String,
       archivaltaId: { type: Schema.Types.ObjectId, ref: "User" },
       regiId: { type: String, index: true },
     },

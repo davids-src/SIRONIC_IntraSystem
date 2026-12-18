@@ -33,6 +33,7 @@ export interface ITeljesitesigazolas extends Document, StatusTrackingFields {
   archivalt: boolean;
   archivalasOka?: string;
   archivalasIdopont?: Date;
+  letrehozoId?: string;
   archivaltaId?: Types.ObjectId;
   regiId?: string;
   createdAt: Date;
@@ -48,6 +49,7 @@ const SorSchema = new Schema(
     afaKulcs: { type: Number, default: 27 },
     arSnapshot: { type: Schema.Types.Mixed },
     beszerzesiEgysegar: Number,
+    arlistaTetelId: String,
   },
   { _id: false },
 );
@@ -89,6 +91,7 @@ const TeljesitesigazolasSchema = withStatusTracking(
       archivalt: { type: Boolean, default: false },
       archivalasOka: String,
       archivalasIdopont: Date,
+      letrehozoId: String,
       archivaltaId: { type: Schema.Types.ObjectId, ref: "User" },
       regiId: { type: String, index: true },
     },

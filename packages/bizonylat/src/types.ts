@@ -182,6 +182,7 @@ export type IgazolasSor = {
   arSnapshot?: ArSnapshotAdat;
   /** Internal purchase price (SECRET — never leaves the facade for portal viewers). */
   beszerzesiEgysegar?: number;
+  arlistaTetelId?: string;
 };
 
 export type IgazolasOsszeg = {
