@@ -4,6 +4,12 @@ export interface IBranding extends Document {
   _id: Types.ObjectId;
   appName: string;
   companyName: string;
+  /** Company data printed on documents (offer PDF). */
+  cegCim?: string;
+  cegAdoszam?: string;
+  cegTelefon?: string;
+  cegEmail?: string;
+  cegBankszamla?: string;
   faviconId?: Types.ObjectId;
   /** Home-screen / PWA icon; unset = the built-in SIRONIC mark. */
   pwaIconId?: Types.ObjectId;
@@ -24,6 +30,11 @@ const BrandingSchema = new Schema<IBranding>(
   {
     appName: { type: String, required: true, default: "SIRONIC" },
     companyName: { type: String, required: true, default: "SIRONIC ERP" },
+    cegCim: String,
+    cegAdoszam: String,
+    cegTelefon: String,
+    cegEmail: String,
+    cegBankszamla: String,
     faviconId: { type: Schema.Types.ObjectId, ref: "Media" },
     pwaIconId: { type: Schema.Types.ObjectId, ref: "Media" },
     logoId: { type: Schema.Types.ObjectId, ref: "Media" },

@@ -14,7 +14,7 @@ import {
 } from "./validation";
 import type { ArSnapshotAdat, KeszletBevetelPort } from "./types";
 import { Ajanlat } from "./models/Ajanlat";
-import { ajanlatHtml } from "./szamitas";
+import { ajanlatPdfDefinicio } from "./ajanlat-pdf";
 import {
   mapAjanlat,
   type LegacyPriceSnapshot,
@@ -177,7 +177,9 @@ describe("Ajánlat", () => {
     ]);
     expect(uj?.sorok[0]).toMatchObject(regi);
     expect(uj?.osszegek.nettoOsszeg).toBe(400);
-    expect(ajanlatHtml(uj!, { nev: "SIRONIC" })).toContain("Régi termék");
+    expect(JSON.stringify(ajanlatPdfDefinicio(uj!, { nev: "SIRONIC" }))).toContain(
+      "Régi termék",
+    );
   });
 
   it("a belső költség csak írási joggal látszik", async () => {

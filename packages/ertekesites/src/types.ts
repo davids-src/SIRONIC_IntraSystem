@@ -49,6 +49,8 @@ export type AjanlatSor = {
   /** Bundle: parent row bills the bundle, children are listed but not billed again. */
   csomagId?: string;
   csomagSzulo?: boolean;
+  /** Offered as an extra: left out of the totals, summed on its own. */
+  opcionalis?: boolean;
   arSnapshot?: ArSnapshotAdat;
   /** Internal cost per unit (SECRET — cut by the facade for viewers without write rights). */
   beszerzesiEgysegar?: number;
@@ -61,6 +63,8 @@ export type AfaBontasSor = {
   afa: number;
   brutto: number;
 };
+
+export type OpcionalisOsszeg = { netto: number; afa: number; brutto: number };
 
 export type SorPenzugy = {
   sor: AjanlatSor;
@@ -87,6 +91,7 @@ export type AjanlatOsszesites = {
   afaOsszeg: number;
   bruttoOsszeg: number;
   afaBontas: AfaBontasSor[];
+  opcionalis?: OpcionalisOsszeg;
   termekBevetel: number;
   szolgaltatasBevetel: number;
   munkadijBevetel: number;
@@ -116,6 +121,8 @@ export type OsszegAdat = {
   afaOsszeg: number;
   bruttoOsszeg: number;
   afaBontas: AfaBontasSor[];
+  /** Sum of the optional lines (after the global discount); absent without optional lines. */
+  opcionalis?: OpcionalisOsszeg;
 };
 
 export type AjanlatListItem = {

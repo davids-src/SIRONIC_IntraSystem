@@ -1,7 +1,6 @@
-import { RENDSZER_VALTOZOK, SOR_TIPUS_LABELS } from "./constants";
+import { RENDSZER_VALTOZOK } from "./constants";
 import type {
   AfaBontasSor,
-  AjanlatDetail,
   AjanlatOsszesites,
   AjanlatSor,
   MegrendeloSor,
@@ -11,7 +10,7 @@ import type {
 
 /**
  * Pure, client-safe functions of the értékesítés module: totals, bundle handling, contract
- * variable rendering, offer HTML. No I/O — the facade recalculates with these on every write
+ * variable rendering. No I/O — the facade recalculates with these on every write
  * (the client's totals are never trusted) and the UI previews with the very same code.
  */
 
@@ -34,13 +33,17 @@ export function ajanlatOsszesites(
   let belsoMunka = 0;
   let egyebKoltseg = 0;
   let vanKoltseg = false;
+  let opcNetto = 0;
+  let opcAfa = 0;
+  let vanOpcionalis = false;
 
   const sorPenzugy: SorPenzugy[] = lista.map((sor) => {
     const mennyiseg = num(sor.mennyiseg);
     const afaKulcs = num(sor.afaKulcs);
     const kedv = clamp01_100(sor.kedvezmenySzazalek);
     // A child row of a bundle is already billed through the bundle parent.
-    const szamlazando = !(sor.csomagId && !sor.csomagSzulo);
+    const gyerek = Boolean(sor.csomagId && !sor.csomagSzulo);
+    const szamlazando = !gyerek && !sor.opcionalis;
 
     const nettoAlap = mennyiseg * num(sor.nettoEgysegar);
     const kedvOsszeg = nettoAlap * (kedv / 100);
@@ -59,6 +62,10 @@ export function ajanlatOsszesites(
       e.afa += afaOsszeg;
       e.brutto += brutto;
       afaTerkep.set(afaKulcs, e);
+    } else if (!gyerek) {
+      vanOpcionalis = true;
+      opcNetto += nettoKedv;
+      opcAfa += afaOsszeg;
     }
 
     let egysegKoltseg = 0;
@@ -76,12 +83,14 @@ export function ajanlatOsszesites(
     } else {
       vanSor = false;
     }
-    if (vanSor) vanKoltseg = true;
+    if (vanSor && !sor.opcionalis) vanKoltseg = true;
     const sorKoltseg = mennyiseg * egysegKoltseg;
-    if (sor.sorTipus === "munkadij") belsoMunka += sorKoltseg;
+    // An optional line is not part of the offer's cost or margin either.
+    const beszamit = sor.opcionalis ? 0 : sorKoltseg;
+    if (sor.sorTipus === "munkadij") belsoMunka += beszamit;
     else if (sor.sorTipus === "termek" || sor.sorTipus === "szolgaltatas")
-      kozvetlen += sorKoltseg;
-    else egyebKoltseg += sorKoltseg;
+      kozvetlen += beszamit;
+    else egyebKoltseg += beszamit;
 
     const fedezet = nettoKedv - sorKoltseg;
     return {
@@ -115,6 +124,8 @@ export function ajanlatOsszesites(
       return { afaKulcs, netto: kerek(n), afa: kerek(afa), brutto: kerek(n + afa) };
     });
 
+  const opcKedvNetto = opcNetto * (1 - globKedv / 100);
+  const opcKedvAfa = opcAfa * (1 - globKedv / 100);
   const osszKoltseg = kozvetlen + belsoMunka + egyebKoltseg;
   const fedezet = kedvezmenyesNetto - osszKoltseg;
   return {
@@ -126,6 +137,15 @@ export function ajanlatOsszesites(
     afaOsszeg: kerek(afaOssz),
     bruttoOsszeg: kerek(kedvezmenyesNetto + afaOssz),
     afaBontas: bontas,
+    ...(vanOpcionalis
+      ? {
+          opcionalis: {
+            netto: kerek(opcKedvNetto),
+            afa: kerek(opcKedvAfa),
+            brutto: kerek(opcKedvNetto + opcKedvAfa),
+          },
+        }
+      : {}),
     termekBevetel: kerek(termek),
     szolgaltatasBevetel: kerek(szolg),
     munkadijBevetel: kerek(munka),
@@ -175,6 +195,7 @@ export function osszegAdat(o: AjanlatOsszesites): OsszegAdat {
     afaOsszeg: o.afaOsszeg,
     bruttoOsszeg: o.bruttoOsszeg,
     afaBontas: o.afaBontas,
+    ...(o.opcionalis ? { opcionalis: o.opcionalis } : {}),
   };
 }
 
@@ -261,121 +282,4 @@ export function szerzodesRender(
     escapeHtml(ertekek[kulcs] ?? ""),
   );
   return sanitizeDocumentHtml(kitoltve);
-}
-
-// ── Ajánlat HTML / PDF seam ────────────────────────────────────────────────────
-
-export type CegAdatok = {
-  nev: string;
-  cim?: string;
-  adoszam?: string;
-  telefon?: string;
-  email?: string;
-  logoUrl?: string;
-};
-
-/**
- * Seam for turning HTML into a PDF. The browser implementation (html2pdf.js or print dialog)
- * lives in the app; the domain only builds the HTML.
- */
-export type PdfRenderer = {
-  render(html: string, fajlNev: string): Promise<void> | void;
-};
-
-export type AjanlatHtmlAdat = Pick<
-  AjanlatDetail,
-  | "azonosito"
-  | "cim"
-  | "partnerNev"
-  | "partnerCim"
-  | "partnerAdoszam"
-  | "penznem"
-  | "ervenyesseg"
-  | "megjegyzes"
-  | "sorok"
-  | "osszegek"
->;
-
-const FT = new Intl.NumberFormat("hu-HU", { maximumFractionDigits: 2 });
-const penz = (n: number, pn: string) => `${FT.format(n)} ${pn === "HUF" ? "Ft" : pn}`;
-const datum = (iso?: string) =>
-  iso ? new Date(iso).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest" }) : "";
-
-/**
- * The printable offer. Reads ONLY values embedded in the offer (lines, snapshot prices, stored
- * totals) — it never looks anything up, so a later price-list change cannot alter it.
- */
-export function ajanlatHtml(ajanlat: AjanlatHtmlAdat, ceg: CegAdatok): string {
-  const sorok = ajanlat.sorok
-    .filter((s) => !(s.csomagId && !s.csomagSzulo))
-    .map((s, i) => {
-      const kedv = clamp01_100(s.kedvezmenySzazalek);
-      const netto = s.mennyiseg * s.nettoEgysegar * (1 - kedv / 100);
-      return `<tr><td>${i + 1}</td><td>${escapeHtml(s.leiras)}<div class="kicsi">${escapeHtml(
-        SOR_TIPUS_LABELS[s.sorTipus],
-      )}</div></td><td class="r">${FT.format(s.mennyiseg)} ${escapeHtml(
-        s.egyseg,
-      )}</td><td class="r">${penz(s.nettoEgysegar, ajanlat.penznem)}</td><td class="r">${
-        kedv ? `${kedv}%` : ""
-      }</td><td class="r">${s.afaKulcs}%</td><td class="r">${penz(
-        netto,
-        ajanlat.penznem,
-      )}</td></tr>`;
-    })
-    .join("");
-  const o = ajanlat.osszegek;
-  const bontas = o.afaBontas
-    .map(
-      (b) =>
-        `<tr><td>ÁFA ${b.afaKulcs}%</td><td class="r">${penz(b.netto, ajanlat.penznem)}</td><td class="r">${penz(
-          b.afa,
-          ajanlat.penznem,
-        )}</td></tr>`,
-    )
-    .join("");
-  return `<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>${escapeHtml(
-    ajanlat.azonosito,
-  )}</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#111}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}.r{text-align:right}.kicsi{color:#666;font-size:10px}h1{font-size:20px}.fej{display:flex;justify-content:space-between;margin-bottom:16px}</style></head><body>
-<div class="fej"><div>${ceg.logoUrl ? `<img src="${escapeHtml(ceg.logoUrl)}" alt="" height="40">` : ""}<strong>${escapeHtml(
-    ceg.nev,
-  )}</strong><br>${escapeHtml(ceg.cim ?? "")}<br>${escapeHtml(ceg.adoszam ? `Adószám: ${ceg.adoszam}` : "")}<br>${escapeHtml(
-    [ceg.telefon, ceg.email].filter(Boolean).join(" · "),
-  )}</div><div class="r"><h1>Árajánlat ${escapeHtml(ajanlat.azonosito)}</h1>${
-    ajanlat.ervenyesseg ? `Érvényes: ${datum(ajanlat.ervenyesseg)}-ig` : ""
-  }</div></div>
-<p><strong>Ajánlat címzettje:</strong><br>${escapeHtml(ajanlat.partnerNev)}<br>${escapeHtml(
-    ajanlat.partnerCim ?? "",
-  )}<br>${escapeHtml(ajanlat.partnerAdoszam ? `Adószám: ${ajanlat.partnerAdoszam}` : "")}</p>
-<h2>${escapeHtml(ajanlat.cim)}</h2>
-<table><thead><tr><th>#</th><th>Megnevezés</th><th class="r">Mennyiség</th><th class="r">Nettó egységár</th><th class="r">Kedv.</th><th class="r">ÁFA</th><th class="r">Nettó összesen</th></tr></thead><tbody>${sorok}</tbody></table>
-<table style="width:50%;margin-left:auto;margin-top:12px"><tr><td>Nettó összesen</td><td class="r" colspan="2">${penz(
-    o.nettoOsszeg,
-    ajanlat.penznem,
-  )}</td></tr>${
-    o.globalisKedvezmenyOsszeg
-      ? `<tr><td>Kedvezmény (${o.globalisKedvezmenySzazalek}%)</td><td class="r" colspan="2">-${penz(
-          o.globalisKedvezmenyOsszeg,
-          ajanlat.penznem,
-        )}</td></tr><tr><td>Kedvezményes nettó</td><td class="r" colspan="2">${penz(
-          o.kedvezmenyesNetto,
-          ajanlat.penznem,
-        )}</td></tr>`
-      : ""
-  }${bontas}<tr><td><strong>Bruttó végösszeg</strong></td><td class="r" colspan="2"><strong>${penz(
-    o.bruttoOsszeg,
-    ajanlat.penznem,
-  )}</strong></td></tr></table>${
-    ajanlat.megjegyzes
-      ? `<p>${escapeHtml(ajanlat.megjegyzes).replace(/\n/g, "<br>")}</p>`
-      : ""
-  }</body></html>`;
-}
-
-/** Renders the offer through whichever renderer the app provides. */
-export async function ajanlatPdfKeszit(
-  renderer: PdfRenderer,
-  ajanlat: AjanlatHtmlAdat,
-  ceg: CegAdatok,
-): Promise<void> {
-  await renderer.render(ajanlatHtml(ajanlat, ceg), `${ajanlat.azonosito}.pdf`);
 }

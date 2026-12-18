@@ -18,6 +18,7 @@ permissions:
    - **Árlistából**: kezdj gépelni a keresőbe (kód vagy név), és kattints a találatra. A tétel ára a **partner árazási profilja** szerint számolódik, és a sorba **befagyasztva** kerül (a sor alatt látod a kódot és a dátumot). Ezt a nettó egységárat nem kell (és nem lehet) átírni; az egyedi árajánlatos szolgáltatásnál viszont kézzel adhatod meg az árat.
    - **Kézi tétel**: üres sor, megnevezés, mennyiség, egység, nettó egységár és ÁFA kitöltésével.
      Minden sorhoz megadhatsz soronkénti kedvezményt (%). Ha az árlistás tételek után partnert váltasz, a rendszer újraszámolja az árakat az új partner profilja szerint.
+   A sor **Opcionális** jelölőnégyzetével a tétel (termék vagy szolgáltatás) külön kérhető extraként kerül az ajánlatra: nem számít bele a végösszegbe, az összege külön jelenik meg.
 3. **Kedvezmény és végösszeg** — a globális kedvezmény az összes tételre vonatkozik. Az előnézet tájékoztató: mentéskor a szerver újraszámolja a nettó, ÁFA és bruttó összegeket.
 
 A mentés Piszkozat állapotú ajánlatot hoz létre. Ha a mentés nem sikerül, az űrlap tetején felsorolva látod a hibákat; a tételekre vonatkozóaknál a tétel sorszámát is.

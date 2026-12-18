@@ -155,9 +155,9 @@ export async function betoltImportAdat(
         forras: "ajanlat",
         forrasId: a.id,
         cim: a.cim,
-        // Bundle children are listed in the offer but billed through their parent line.
+        // Bundle children are billed through their parent line; optional extras were not ordered.
         sorok: a.sorok
-          .filter((s) => !(s.csomagId && !s.csomagSzulo))
+          .filter((s) => !(s.csomagId && !s.csomagSzulo) && !s.opcionalis)
           .map((s) => {
             const kedv = Math.min(100, Math.max(0, s.kedvezmenySzazalek ?? 0));
             return {

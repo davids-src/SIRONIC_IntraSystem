@@ -1,0 +1,57 @@
+/** Server-side rendering of the offer PDF: branding + logo in, PDF bytes out. */
+import { ObjectId } from "mongodb";
+import pdfmake from "pdfmake";
+import roboto from "pdfmake/fonts/Roboto";
+import { connectDB, getBranding, getUploadsBucket, Media } from "@erp/db-core";
+import {
+  ajanlatPdfDefinicio,
+  type AjanlatPdfAdat,
+  type CegAdatok,
+} from "@erp/ertekesites/client";
+
+async function logo(mediaId?: string): Promise<CegAdatok["logo"]> {
+  if (!mediaId || !ObjectId.isValid(mediaId)) return undefined;
+  try {
+    await connectDB();
+    const media = await Media.findById(mediaId).lean().exec();
+    // The logo is a public branding asset; protected files never go on a document.
+    if (!media?.gridFsId || media.hozzaferes === "vedett") return undefined;
+    const tipus = media.contentType ?? "";
+    if (!/^image\/(png|jpe?g|svg\+xml)$/.test(tipus)) return undefined;
+    const chunks: Buffer[] = [];
+    const stream = getUploadsBucket().openDownloadStream(new ObjectId(media.gridFsId));
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const buffer = Buffer.concat(chunks);
+    return tipus === "image/svg+xml"
+      ? { svg: buffer.toString("utf8") }
+      : { image: `data:${tipus};base64,${buffer.toString("base64")}` };
+  } catch {
+    return undefined;
+  }
+}
+
+export async function ajanlatPdf(ajanlat: AjanlatPdfAdat): Promise<Buffer> {
+  const b = await getBranding();
+  const ceg: CegAdatok = {
+    nev: b.companyName,
+    cim: b.cegCim,
+    adoszam: b.cegAdoszam,
+    telefon: b.cegTelefon,
+    email: b.cegEmail,
+    bankszamla: b.cegBankszamla,
+    logo: await logo(b.logoId),
+  };
+  pdfmake.setFonts(roboto);
+  // Nothing is fetched from the network, and only the bundled fonts are read from disk.
+  pdfmake.setUrlAccessPolicy(() => false);
+  pdfmake.setLocalAccessPolicy((ut) => Object.values(roboto.Roboto).includes(ut));
+  const render = (c: CegAdatok) =>
+    pdfmake.createPdf(ajanlatPdfDefinicio(ajanlat, c)).getBuffer();
+  try {
+    return await render(ceg);
+  } catch (hiba) {
+    if (!ceg.logo) throw hiba;
+    // A logo file pdfmake cannot read must not block the offer.
+    return render({ ...ceg, logo: undefined });
+  }
+}

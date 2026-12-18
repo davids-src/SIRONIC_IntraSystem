@@ -263,7 +263,7 @@ export function AjanlatForm({
 
       <FormSection
         title="2. Tételek"
-        description="Árlistából (a partner árazási profilja szerint befagyasztott ár) vagy kézzel felvett tételek."
+        description="Árlistából (a partner árazási profilja szerint befagyasztott ár) vagy kézzel felvett tételek. Az opcionálisnak jelölt tétel nem számít bele a végösszegbe."
       >
         <div className="flex flex-col gap-2">
           <Label htmlFor="arlista-kereses">
@@ -329,6 +329,7 @@ export function AjanlatForm({
                   <th className="p-1">Nettó egységár</th>
                   <th className="p-1">ÁFA</th>
                   <th className="p-1">Kedv. %</th>
+                  <th className="p-1 text-center">Opcionális</th>
                   <th className="p-1 text-right">Nettó összesen</th>
                   <th />
                 </tr>
@@ -426,6 +427,17 @@ export function AjanlatForm({
                           }
                         />
                       </td>
+                      <td className="p-1 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label="Opcionális tétel"
+                          className="accent-primary mt-2.5 size-4"
+                          checked={Boolean(s.opcionalis)}
+                          onChange={(e) =>
+                            frissit(s.key, { opcionalis: e.target.checked })
+                          }
+                        />
+                      </td>
                       <td className="p-1 text-right whitespace-nowrap">
                         {FT.format(Math.round(p?.nettoKedvezmeny ?? 0))} Ft
                       </td>
@@ -485,6 +497,14 @@ export function AjanlatForm({
           <dd className="text-right font-semibold">
             {FT.format(osszesites.bruttoOsszeg)} Ft
           </dd>
+          {osszesites.opcionalis && (
+            <>
+              <dt className="text-muted-foreground">Opcionális tételek (bruttó)</dt>
+              <dd className="text-muted-foreground text-right">
+                {FT.format(osszesites.opcionalis.brutto)} Ft
+              </dd>
+            </>
+          )}
         </dl>
         <p className="text-muted-foreground text-xs sm:col-span-2">
           Az előnézet tájékoztató: mentéskor a szerver újraszámolja az összegeket.

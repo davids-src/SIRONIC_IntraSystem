@@ -91,6 +91,7 @@ export const ajanlatSorSchema = z.object({
   kedvezmenySzazalek: z.coerce.number().min(0).max(100).optional(),
   csomagId: z.string().optional(),
   csomagSzulo: z.boolean().optional(),
+  opcionalis: z.boolean().optional(),
   arSnapshot: arSnapshotSchema.optional(),
   beszerzesiEgysegar: nonNeg.optional(),
   belsoKoltseg: nonNeg.optional(),

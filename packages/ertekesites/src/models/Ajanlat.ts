@@ -53,6 +53,7 @@ const SorSchema = new Schema(
     kedvezmenySzazalek: Number,
     csomagId: String,
     csomagSzulo: Boolean,
+    opcionalis: Boolean,
     /** Frozen at write time — never re-read from the price list. */
     arSnapshot: { type: Schema.Types.Mixed },
     beszerzesiEgysegar: Number,
@@ -72,6 +73,10 @@ const OsszegSchema = new Schema(
     afaBontas: [
       { _id: false, afaKulcs: Number, netto: Number, afa: Number, brutto: Number },
     ],
+    opcionalis: {
+      type: new Schema({ netto: Number, afa: Number, brutto: Number }, { _id: false }),
+      default: undefined,
+    },
   },
   { _id: false },
 );

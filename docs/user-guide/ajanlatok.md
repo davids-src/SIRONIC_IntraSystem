@@ -43,9 +43,20 @@ A régi rendszerből átvett ajánlatok árlistás tételeinek nincs befagyaszto
 
 Az árlistából felvett tételek ára a felvétel pillanatában **befagyasztott** (az árlista későbbi változása nem érinti). A nettó, ÁFA és bruttó összegeket mindig a szerver számolja újra mentéskor. A **Fedezet** (belső költség és árrés) csak az **Ajánlatok kezelése** jogosultsággal látszik.
 
+## Opcionális tételek
+
+Az ajánlatra termék és szolgáltatás is felvehető **opcionális** tételként ([Új ajánlat készítése](/help/ajanlat-varazslo)). Az ilyen tétel:
+
+- **nem számít bele** a nettó, ÁFA és bruttó végösszegbe, sem a fedezetbe;
+- az adatlapon **Opcionális** jelölést kap, az összegük külön sorban látszik;
+- a PDF-en külön **Opcionális tételek** részben, saját összesítéssel jelenik meg;
+- nem kerül át, ha az ajánlatból [bizonylatot](/help/teljesitesigazolas) töltesz ki.
+
+Ha az ügyfél kéri az opciót, az ajánlatot Piszkozat állapotban szerkesztve vedd ki a jelölést: a tétel bekerül a végösszegbe. **Elfogadva** állapotú ajánlat már nem módosítható, ezért ezt az elfogadás rögzítése előtt tedd meg.
+
 ## PDF
 
-Az adatlap **PDF / nyomtatás** gombja a nyomtatási ablakot nyitja, ahol a „Mentés PDF-be” opciót választhatod. A PDF kizárólag az ajánlatba mentett értékekből készül.
+Az adatlap **PDF** gombja új lapon nyitja meg az ajánlat PDF fájlját, ahonnan letöltheted vagy kinyomtathatod. A fájlban nincs rajta a rendszer webcíme. A tételek és árak kizárólag az ajánlatba mentett értékekből származnak; a fejléc cégadatait és a logót az **Adminisztráció → [Arculat](/help/admin-arculat)** oldalon állíthatod be (a PNG, JPG és SVG logó jelenik meg).
 
 ## Archiválás
 

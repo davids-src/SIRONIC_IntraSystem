@@ -4,6 +4,12 @@ import { Branding } from "./models/Branding";
 export type BrandingSettings = {
   appName: string;
   companyName: string;
+  /** Company data printed on documents. */
+  cegCim?: string;
+  cegAdoszam?: string;
+  cegTelefon?: string;
+  cegEmail?: string;
+  cegBankszamla?: string;
   faviconId?: string;
   /** Home-screen / PWA icon; unset = the built-in SIRONIC mark. */
   pwaIconId?: string;
@@ -29,6 +35,11 @@ export const DEFAULT_BRANDING: BrandingSettings = {
 function toBrandingSettings(doc: {
   appName: string;
   companyName: string;
+  cegCim?: string;
+  cegAdoszam?: string;
+  cegTelefon?: string;
+  cegEmail?: string;
+  cegBankszamla?: string;
   faviconId?: { toString(): string };
   pwaIconId?: { toString(): string };
   logoId?: { toString(): string };
@@ -41,6 +52,11 @@ function toBrandingSettings(doc: {
   return {
     appName: doc.appName,
     companyName: doc.companyName,
+    cegCim: doc.cegCim,
+    cegAdoszam: doc.cegAdoszam,
+    cegTelefon: doc.cegTelefon,
+    cegEmail: doc.cegEmail,
+    cegBankszamla: doc.cegBankszamla,
     faviconId: doc.faviconId ? doc.faviconId.toString() : undefined,
     pwaIconId: doc.pwaIconId ? doc.pwaIconId.toString() : undefined,
     logoId: doc.logoId ? doc.logoId.toString() : undefined,
@@ -84,6 +100,11 @@ export async function updateBranding(
   const update: Record<string, unknown> = {};
   if (data.appName !== undefined) update.appName = data.appName;
   if (data.companyName !== undefined) update.companyName = data.companyName;
+  if (data.cegCim !== undefined) update.cegCim = data.cegCim;
+  if (data.cegAdoszam !== undefined) update.cegAdoszam = data.cegAdoszam;
+  if (data.cegTelefon !== undefined) update.cegTelefon = data.cegTelefon;
+  if (data.cegEmail !== undefined) update.cegEmail = data.cegEmail;
+  if (data.cegBankszamla !== undefined) update.cegBankszamla = data.cegBankszamla;
   if (data.loginTitle !== undefined) update.loginTitle = data.loginTitle;
   if (data.loginSubtitle !== undefined) update.loginSubtitle = data.loginSubtitle;
   if (data.footerText !== undefined) update.footerText = data.footerText;

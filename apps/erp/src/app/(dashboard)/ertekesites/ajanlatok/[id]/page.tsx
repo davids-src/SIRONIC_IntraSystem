@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PencilIcon } from "lucide-react";
+import { FileTextIcon, PencilIcon } from "lucide-react";
 import { hasPermission, requirePermission } from "@erp/auth";
-import { getBranding } from "@erp/db-core";
 import { Badge, Button, Container } from "@erp/ui";
 import { ertekesitesApi } from "@erp/ertekesites";
 import {
@@ -11,7 +10,6 @@ import {
   ELVESZTES_OK_LABELS,
   ERTEKESITES_PERMISSIONS as P,
   SOR_FORRAS_LABELS,
-  ajanlatHtml,
 } from "@erp/ertekesites/client";
 import {
   Facts,
@@ -25,7 +23,6 @@ import {
   visszaallitAjanlatAction,
 } from "../../actions";
 import { AllapotPanel, type AllapotLehetoseg } from "../../_components/allapot-panel";
-import { PdfGomb } from "../../_components/pdf-gomb";
 import { UtankovetesForm } from "../../_components/utankovetes-form";
 
 const FT = new Intl.NumberFormat("hu-HU");
@@ -43,11 +40,10 @@ export default async function AjanlatPage({
   const viewer = { userId: user.id, permissions: user.permissions };
   const a = await ertekesitesApi.getAjanlat(viewer, id);
   if (!a) notFound();
-  const [canWrite, canKuld, canDelete, branding] = await Promise.all([
+  const [canWrite, canKuld, canDelete] = await Promise.all([
     hasPermission(P.ajanlatWrite),
     hasPermission(P.ajanlatKuld),
     hasPermission(P.ajanlatDelete),
-    getBranding(),
   ]);
   const szerkesztheto = canWrite && a.allapot === "piszkozat" && !a.archivalt;
   const lehetosegek: AllapotLehetoseg[] = a.archivalt
@@ -60,7 +56,6 @@ export default async function AjanlatPage({
           mezo: n === "elutasitva" ? ("elvesztes" as const) : undefined,
           kiemelt: n === "elkuldve" || n === "elfogadva",
         }));
-  const html = ajanlatHtml(a, { nev: branding.companyName });
 
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-5">
@@ -75,7 +70,12 @@ export default async function AjanlatPage({
         }
         actions={
           <>
-            <PdfGomb html={html} fajlNev={`${a.azonosito}.pdf`} />
+            <Button asChild variant="outline" size="sm">
+              <a href={`/ertekesites/ajanlatok/${a.id}/pdf`} target="_blank">
+                <FileTextIcon className="mr-1 size-4" />
+                PDF
+              </a>
+            </Button>
             {szerkesztheto && (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/ertekesites/ajanlatok/${a.id}/edit`}>
@@ -135,6 +135,11 @@ export default async function AjanlatPage({
                 <tr key={i} className="border-t">
                   <td className="p-1">
                     {s.leiras}
+                    {s.opcionalis && (
+                      <Badge variant="outline" className="ml-2">
+                        Opcionális
+                      </Badge>
+                    )}
                     <span className="text-muted-foreground ml-2 text-xs">
                       {SOR_FORRAS_LABELS[s.forras]}
                       {s.arSnapshot ? ` · ${s.arSnapshot.kod}` : ""}
@@ -176,6 +181,14 @@ export default async function AjanlatPage({
           <dd className="text-right font-semibold">
             {FT.format(a.osszegek.bruttoOsszeg)} {a.penznem}
           </dd>
+          {a.osszegek.opcionalis && (
+            <>
+              <dt className="text-muted-foreground">Opcionális tételek (bruttó)</dt>
+              <dd className="text-muted-foreground text-right">
+                {FT.format(a.osszegek.opcionalis.brutto)} {a.penznem}
+              </dd>
+            </>
+          )}
           {a.fedezet && (
             <>
               <dt className="text-muted-foreground">Fedezet (belső)</dt>

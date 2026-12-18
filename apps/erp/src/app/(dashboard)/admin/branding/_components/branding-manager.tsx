@@ -22,6 +22,14 @@ function mediaFromId(id: string | undefined, label: string): SelectedMedia[] {
   ];
 }
 
+const CEG_MEZOK = [
+  ["cegCim", "Cím"],
+  ["cegAdoszam", "Adószám"],
+  ["cegTelefon", "Telefon"],
+  ["cegEmail", "E-mail"],
+  ["cegBankszamla", "Bankszámlaszám"],
+] as const;
+
 export function BrandingManager({ initial }: { initial: BrandingSettings }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(updateBrandingAction, {
@@ -81,6 +89,29 @@ export function BrandingManager({ initial }: { initial: BrandingSettings }) {
               </p>
             )}
           </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-base font-semibold">Cégadatok a dokumentumokon</h2>
+          <p className="text-muted-foreground text-sm">
+            Az árajánlat PDF fejlécében jelennek meg a fenti cégnévvel és a logóval. Az
+            üresen hagyott mező kimarad.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {CEG_MEZOK.map(([mezo, cimke]) => (
+            <div key={mezo} className="flex flex-col gap-2">
+              <Label htmlFor={mezo}>{cimke}</Label>
+              <Input
+                id={mezo}
+                name={mezo}
+                defaultValue={initial[mezo]}
+                maxLength={200}
+              />
+            </div>
+          ))}
         </div>
       </section>
 

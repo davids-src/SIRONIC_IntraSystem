@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  ajanlatHtml,
   ajanlatOsszesites,
-  ajanlatPdfKeszit,
   kitoltendoValtozok,
   megrendeloOsszesites,
   munkanapHozzaad,
+  osszegAdat,
   sanitizeDocumentHtml,
   szerzodesRender,
   szerzodesValtozok,
-  type PdfRenderer,
 } from "./szamitas";
+import { ajanlatPdfDefinicio } from "./ajanlat-pdf";
 import { assertSzerkesztheto, NemSzerkeszthetoError } from "./constants";
 import type { AjanlatSor } from "./types";
 
@@ -191,13 +190,41 @@ describe("szerződés változók", () => {
   });
 });
 
-describe("ajanlatHtml / PdfRenderer", () => {
+describe("opcionális tételek", () => {
+  const sorok = [
+    sor({ leiras: "Kamera", mennyiseg: 2, nettoEgysegar: 1000, belsoKoltseg: 500 }),
+    sor({
+      leiras: "Karbantartás",
+      sorTipus: "szolgaltatas",
+      nettoEgysegar: 500,
+      belsoKoltseg: 100,
+      opcionalis: true,
+    }),
+  ];
+
+  it("nem számítanak a végösszegbe és a fedezetbe, külön összegződnek", () => {
+    const r = ajanlatOsszesites(sorok, 10);
+    expect(r.nettoOsszeg).toBe(2000);
+    expect(r.bruttoOsszeg).toBe(2286);
+    expect(r.szolgaltatasBevetel).toBe(0);
+    expect(r.osszesKoltseg).toBe(1000);
+    expect(r.opcionalis).toEqual({ netto: 450, afa: 122, brutto: 572 });
+    expect(osszegAdat(r).opcionalis).toEqual(r.opcionalis);
+  });
+
+  it("opcionális tétel nélkül nincs külön összeg", () => {
+    expect(ajanlatOsszesites(sorok.slice(0, 1)).opcionalis).toBeUndefined();
+  });
+});
+
+describe("ajanlatPdfDefinicio", () => {
   const adat = {
     azonosito: "AJ-000001",
     cim: "Kamerarendszer <teszt>",
     partnerNev: "Acme Kft.",
     partnerCim: "1111 Budapest, Fő u. 1.",
     penznem: "HUF",
+    createdAt: "2026-12-18T10:00:00.000Z",
     sorok: [sor({ leiras: "Kamera", mennyiseg: 2, nettoEgysegar: 35000 })],
     osszegek: {
       nettoOsszeg: 70000,
@@ -210,23 +237,30 @@ describe("ajanlatHtml / PdfRenderer", () => {
     },
   };
 
-  it("csak a beágyazott értékekből épít, escape-el", () => {
-    const h = ajanlatHtml(adat, { nev: "SIRONIC Kft." });
-    expect(h).toContain("AJ-000001");
-    expect(h).toContain("Kamerarendszer &lt;teszt&gt;");
-    expect(h).toContain("Kamera");
-    expect(h).toContain("SIRONIC Kft.");
-    expect(h.replace(/\s/g, " ")).toContain("88 900 Ft");
+  const szoveg = (a: typeof adat) =>
+    JSON.stringify(ajanlatPdfDefinicio(a, { nev: "SIRONIC Kft." })).replace(/\u00a0/g, " ");
+
+  it("csak a beágyazott értékekből épít", () => {
+    const h = szoveg(adat);
+    for (const resz of ["AJ-000001", "Kamerarendszer <teszt>", "Kamera", "SIRONIC Kft."])
+      expect(h).toContain(resz);
+    expect(h).toContain("88 900 Ft");
+    expect(h).not.toContain("Opcionális");
   });
 
-  it("a renderer seamen át megy", async () => {
-    const hivasok: Array<[string, string]> = [];
-    const renderer: PdfRenderer = {
-      render: (html, nev) => void hivasok.push([html, nev]),
-    };
-    await ajanlatPdfKeszit(renderer, adat, { nev: "SIRONIC" });
-    expect(hivasok[0]?.[1]).toBe("AJ-000001.pdf");
-    expect(hivasok[0]?.[0]).toContain("<html");
+  it("az opcionális tételek külön blokkban, saját részösszeggel jelennek meg", () => {
+    const sorokkal = [
+      ...adat.sorok,
+      sor({ leiras: "Éves szerviz", nettoEgysegar: 10000, opcionalis: true }),
+    ];
+    const h = szoveg({
+      ...adat,
+      sorok: sorokkal,
+      osszegek: osszegAdat(ajanlatOsszesites(sorokkal)),
+    });
+    expect(h).toContain("Opcionális tételek");
+    expect(h.indexOf("Éves szerviz")).toBeGreaterThan(h.indexOf("Bruttó végösszeg"));
+    expect(h).toContain("12 700 Ft");
   });
 });
 
