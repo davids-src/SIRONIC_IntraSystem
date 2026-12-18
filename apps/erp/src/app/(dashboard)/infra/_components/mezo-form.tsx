@@ -117,6 +117,7 @@ export function MezoForm({
                   </SearchSelect>
                 ) : m.type === "partner" ? (
                   <PartnerValaszto
+                    fajta="vevo"
                     id={m.name}
                     name={m.name}
                     defaultValue={v == null ? "" : String(v)}

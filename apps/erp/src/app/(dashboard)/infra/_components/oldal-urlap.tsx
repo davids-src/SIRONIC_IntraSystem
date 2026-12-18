@@ -127,6 +127,7 @@ export function OldalUrlap({
           hint="Üresen a stack partnere érvényes."
         >
           <PartnerValaszto
+            fajta="vevo"
             id="partnerId"
             name="partnerId"
             className={SELECT_CLASS}

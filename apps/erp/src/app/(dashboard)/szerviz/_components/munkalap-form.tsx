@@ -147,6 +147,7 @@ export function MunkalapForm({
       <FormSection title="Megrendelő és munka" columns={2}>
         <Field label="Partner" htmlFor="partnerId" error={err("partnerId")}>
           <PartnerValaszto
+            fajta="vevo"
             id="partnerId"
             name="partnerId"
             value={partnerId}

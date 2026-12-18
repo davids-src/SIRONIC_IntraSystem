@@ -18,6 +18,7 @@ import {
 import {
   PARTNER_SZEREP_LABELS,
   PARTNER_TIPUS_LABELS,
+  type PartnerFajta,
   type PartnerOpcio,
 } from "@erp/partner/client";
 import {
@@ -39,6 +40,32 @@ const TIPUS_SZUROK: Array<[TipusSzuro, string]> = [
   ["eseti", PARTNER_TIPUS_LABELS.eseti],
 ];
 
+const FAJTA_SZOVEGEK: Record<
+  PartnerFajta,
+  { cim: string; keres: string; valassz: string; nincs: string }
+> = {
+  vevo: {
+    cim: "Vevő kiválasztása",
+    keres: "Vevő keresése",
+    valassz: "Válassz vevőt",
+    nincs:
+      "Nincs a keresésnek megfelelő vevő. A csak beszállító partnerek itt nem jelennek meg.",
+  },
+  beszallito: {
+    cim: "Beszállító kiválasztása",
+    keres: "Beszállító keresése",
+    valassz: "Válassz beszállítót",
+    nincs:
+      "Nincs a keresésnek megfelelő beszállító. A partner szerepe legyen Beszállító vagy Vegyes.",
+  },
+};
+const SEMLEGES_SZOVEGEK = {
+  cim: "Partner kiválasztása",
+  keres: "Partner keresése",
+  valassz: "Válassz partnert",
+  nincs: "Nincs a keresésnek megfelelő partner.",
+};
+
 export type PartnerValasztoProps = {
   partnerek: PartnerOpcio[];
   id?: string;
@@ -49,8 +76,8 @@ export type PartnerValasztoProps = {
   onChange?: (e: SearchSelectChangeEvent) => void;
   /** Label of the empty ("nothing chosen") choice; without it the choice cannot be cleared. */
   uresCimke?: string;
-  /** Role filter the dialog opens with. */
-  alapSzerep?: SzerepSzuro;
+  /** Customer or supplier field: lists only that side. Without it every partner is offered. */
+  fajta?: PartnerFajta;
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
@@ -60,9 +87,11 @@ function Cimkek({ p }: { p: PartnerOpcio }) {
   return (
     <>
       {p.tipus && <Badge variant="info">{PARTNER_TIPUS_LABELS[p.tipus]}</Badge>}
-      {p.partnerSzerep && (
-        <Badge variant="neutral">{PARTNER_SZEREP_LABELS[p.partnerSzerep]}</Badge>
-      )}
+      <Badge variant="neutral">
+        {p.partnerSzerep
+          ? PARTNER_SZEREP_LABELS[p.partnerSzerep]
+          : "Szerep nincs megadva"}
+      </Badge>
     </>
   );
 }
@@ -109,7 +138,7 @@ export function PartnerValaszto({
   defaultValue = "",
   onChange,
   uresCimke,
-  alapSzerep = "mind",
+  fajta,
   disabled,
   className,
   "aria-label": ariaLabel,
@@ -119,7 +148,7 @@ export function PartnerValaszto({
   const jelenlegi = controlled ? value : belso;
   const [nyitva, setNyitva] = useState(false);
   const [keres, setKeres] = useState("");
-  const [szerep, setSzerep] = useState<SzerepSzuro>(alapSzerep);
+  const [szerep, setSzerep] = useState<SzerepSzuro>("mind");
   const [tipus, setTipus] = useState<TipusSzuro>("mind");
   const [aktiv, setAktiv] = useState(0);
   const rejtett = useRef<HTMLInputElement>(null);
@@ -144,12 +173,15 @@ export function PartnerValaszto({
   // A stored value that is not among the options (archived partner) is kept and shown as such.
   const felirat =
     valasztott?.nev ?? (jelenlegi ? "Archivált vagy ismeretlen partner" : "");
-  const talalatok = nyitva ? szurtPartnerek(partnerek, { keres, szerep, tipus }) : [];
+  const talalatok = nyitva
+    ? szurtPartnerek(partnerek, { keres, szerep, tipus, fajta })
+    : [];
+  const szoveg = fajta ? FAJTA_SZOVEGEK[fajta] : SEMLEGES_SZOVEGEK;
 
   const nyit = (be: boolean) => {
     if (be) {
       setKeres("");
-      setSzerep(alapSzerep);
+      setSzerep("mind");
       setTipus("mind");
       setAktiv(0);
     }
@@ -198,7 +230,7 @@ export function PartnerValaszto({
         )}
       >
         <span className={cn("flex-1 truncate", !felirat && "text-muted-foreground")}>
-          {felirat || uresCimke || "Válassz partnert"}
+          {felirat || uresCimke || szoveg.valassz}
         </span>
         {valasztott?.tipus && (
           <Badge variant="info">{PARTNER_TIPUS_LABELS[valasztott.tipus]}</Badge>
@@ -210,13 +242,13 @@ export function PartnerValaszto({
       <Dialog open={nyitva} onOpenChange={nyit}>
         <DialogContent className="flex max-h-[85vh] flex-col gap-3 sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Partner kiválasztása</DialogTitle>
+            <DialogTitle>{szoveg.cim}</DialogTitle>
             <DialogDescription>
               Keress névre, rövid névre, adószámra vagy városra.
             </DialogDescription>
           </DialogHeader>
           <Input
-            aria-label="Partner keresése"
+            aria-label={szoveg.keres}
             placeholder="Keresés…"
             autoComplete="off"
             value={keres}
@@ -226,15 +258,17 @@ export function PartnerValaszto({
             }}
             onKeyDown={billentyu}
           />
-          <SzuroSor
-            cimke="Szerep"
-            opciok={SZEREP_SZUROK}
-            ertek={szerep}
-            valt={(v) => {
-              setSzerep(v);
-              setAktiv(0);
-            }}
-          />
+          {!fajta && (
+            <SzuroSor
+              cimke="Szerep"
+              opciok={SZEREP_SZUROK}
+              ertek={szerep}
+              valt={(v) => {
+                setSzerep(v);
+                setAktiv(0);
+              }}
+            />
+          )}
           <SzuroSor
             cimke="Típus"
             opciok={TIPUS_SZUROK}
@@ -261,7 +295,7 @@ export function PartnerValaszto({
           >
             {talalatok.length === 0 && (
               <li className="text-muted-foreground px-3 py-6 text-center text-sm">
-                Nincs a keresésnek megfelelő partner.
+                {szoveg.nincs}
               </li>
             )}
             {talalatok.map((p, idx) => (

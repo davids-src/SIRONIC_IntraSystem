@@ -29,9 +29,22 @@ Az **Új partner** gomb (`/partner/new`) csak akkor látszik, ha van **Partnerek
 
 Egy sorra kattintva megnyílik a partner adatlapja.
 
+## Vevők és beszállítók külön
+
+Az oldalsávon a **Partnerek** alatt két szűrt nézet is van:
+
+- **Vevők** (`/partner?nezet=vevok`): minden partner, aki nem csak beszállító — ügyfelek, alvállalkozó-megbízók, vegyes és a szerep nélküli partnerek.
+- **Beszállítók** (`/partner?nezet=beszallitok`): a **Beszállító** és a **Vegyes** szerepű partnerek. Az itt indított **Új partner** űrlapon a szerep előre Beszállító.
+
+Hogy ki hova tartozik, azt a partner adatlapján a **Partner szerepe** mező dönti el. Aki vevő is és beszállító is, annak a **Vegyes** szerepet add meg. A szerep nélküli partner vevőnek számít.
+
 ## Partner kiválasztása az űrlapokon
 
-Minden partner mező (ajánlat, szerződés, megrendelőlap, bizonylatok, szerviz, projekt, készlet, telepítések, titoktár) egy ablakot nyit meg. Itt névre, rövid névre, adószámra vagy városra kereshetsz (ékezet nélkül is), és szűrhetsz **Szerep** és **Típus** szerint. Minden sorban látszik a partner típusa és szerepe. A vegyes és a szerep nélküli partnerek minden szerepszűrő alatt megjelennek. Beszállító mezőnél az ablak a Beszállító szűrővel nyílik.
+A partner mezők egy ablakot nyitnak meg, amelyben névre, rövid névre, adószámra vagy városra kereshetsz (ékezet nélkül is), és szűrhetsz **Típus** szerint. Minden sorban látszik a partner típusa és szerepe.
+
+- **Vevőt kér** az ajánlat, a teljesítésigazolás, a jótállási jegy, a szerviz (hibajegy, munkalap, karbantartás), a projekt, az RMA és a telepítések mezője: a csak beszállító partnerek itt nem jelennek meg.
+- **Beszállítót kér** a megrendelőlap és a projekt anyagigénye: csak a Beszállító és a Vegyes szerepű partnerek látszanak. Ha valaki hiányzik, állítsd be a szerepét az adatlapján.
+- **Bármelyik partnert** elfogadja a szerződés, a szállítólevél és a titoktár mezője; itt **Szerep** szerint is szűrhetsz (a vegyes és a szerep nélküli partnerek minden szerepszűrő alatt megjelennek).
 
 ## Kapcsolódó fejezetek
 

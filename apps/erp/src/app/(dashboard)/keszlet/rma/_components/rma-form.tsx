@@ -111,12 +111,13 @@ export function RmaForm() {
         <div className="flex flex-col gap-2">
           <Label htmlFor="rma-partner">Ügyfél (partner) *</Label>
           <PartnerValaszto
+            fajta="vevo"
             id="rma-partner"
             className={SELECT_CLASS}
             value={partnerId}
             onChange={(e) => setPartnerId(e.target.value)}
             partnerek={partnerek}
-            uresCimke="Válassz partnert"
+            uresCimke="Válassz vevőt"
           />
         </div>
         <div className="flex flex-col gap-2">

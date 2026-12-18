@@ -148,6 +148,7 @@ export function OldalSzerkeszto({
       </Field>
       <Field label="Partner" htmlFor="partnerId">
         <PartnerValaszto
+          fajta="vevo"
           id="partnerId"
           name="partnerId"
           className={SELECT_CLASS}

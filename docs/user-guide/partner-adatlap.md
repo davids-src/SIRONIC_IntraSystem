@@ -15,7 +15,7 @@ permissions:
 
 - **Alapadatok** — adószám, cégjegyzékszám, bankszámlaszám, telefon, e-mail, székhely és (ha eltér) számlázási cím, megjegyzés.
 - **Kapcsolattartók** — több személy is felvehető; egyikük az **elsődleges**, ő jelenik meg a partnerlistában.
-- **Árazási profil** — a partner szerepe (ügyfél, alvállalkozó-megbízó, beszállító, vegyes), ügyfélkategória (magánszemély, kkv, nagyvállalat), árazási szerződéstípus (eseti, 6 hónapos, 1 éves, 2 éves), a szerződés kezdete és vége, valamint hány nappal a lejárat előtt kérsz emlékeztetőt. Az Árlista modul ezekből választja ki a partnerre érvényes árszorzót.
+- **Árazási profil** — a partner szerepe (ügyfél, alvállalkozó-megbízó, beszállító, vegyes), ügyfélkategória (magánszemély, kkv, nagyvállalat), árazási szerződéstípus (eseti, 6 hónapos, 1 éves, 2 éves), a szerződés kezdete és vége, valamint hány nappal a lejárat előtt kérsz emlékeztetőt. Az Árlista modul ezekből választja ki a partnerre érvényes árszorzót. A szerep dönti el azt is, hogy a partner a [vevők vagy a beszállítók](/help/partner-lista) között jelenik-e meg.
 - **Alvállalkozói adatok** — munkaterületek, jelenlét típusa és számlázási ciklus; csak akkor jelenik meg, ha kitöltötted.
 
 - **Portál felhasználók** — a partner fiókjai a partnerportálon; külön jogosultság kell hozzá, lásd [Portál felhasználók](/help/partner-portal-felhasznalok).

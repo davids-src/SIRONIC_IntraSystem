@@ -60,6 +60,10 @@ export const MODULE_NAV: ModuleNavGroup[] = [
           href: "/partner",
           label: "Partnerek",
           icon: <HandshakeIcon className="h-4 w-4" />,
+          children: [
+            { href: "/partner?nezet=vevok", label: "Vevők" },
+            { href: "/partner?nezet=beszallitok", label: "Beszállítók" },
+          ],
         },
       },
       {

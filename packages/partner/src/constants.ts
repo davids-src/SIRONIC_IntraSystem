@@ -33,6 +33,22 @@ export const PARTNER_SZEREP_LABELS: Record<PartnerSzerep, string> = {
   vegyes: "Vegyes",
 };
 
+/**
+ * The two sides a partner can be on. A `vegyes` partner is on both; one with no role counts as a
+ * customer (legacy suppliers were all migrated with the `beszallito` role).
+ */
+export type PartnerFajta = "vevo" | "beszallito";
+export const BESZALLITO_SZEREPEK: PartnerSzerep[] = ["beszallito", "vegyes"];
+
+export function partnerFajtaban(
+  szerep: PartnerSzerep | undefined,
+  fajta: PartnerFajta,
+): boolean {
+  return fajta === "beszallito"
+    ? szerep !== undefined && BESZALLITO_SZEREPEK.includes(szerep)
+    : szerep !== "beszallito";
+}
+
 /** Pricing-profile field 2 — client category (legacy `client_category`: individual / smb / enterprise). */
 export const UGYFEL_KATEGORIAK = ["magansemely", "kkv", "nagyvallalat"] as const;
 export type UgyfelKategoria = (typeof UGYFEL_KATEGORIAK)[number];

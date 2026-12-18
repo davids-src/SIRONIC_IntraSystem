@@ -195,6 +195,7 @@ export function OldalPartner({
     return <span>{nev ?? (stackPartner ? `${stackPartner} (stack)` : "Belső")}</span>;
   return (
     <PartnerValaszto
+      fajta="vevo"
       className="border-input bg-background h-8 max-w-[14rem] rounded-md border px-2 text-sm"
       value={partnerId}
       disabled={pending}
@@ -403,6 +404,7 @@ export function StackAdatokForm({
         hint="Alapértelmezett partner az összes oldalra; az oldalnál felülírható."
       >
         <PartnerValaszto
+          fajta="vevo"
           id="partnerId"
           name="partnerId"
           defaultValue={partnerId ?? ""}

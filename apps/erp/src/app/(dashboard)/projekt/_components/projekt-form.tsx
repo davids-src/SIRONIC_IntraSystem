@@ -48,6 +48,7 @@ export function ProjektForm({
         </Field>
         <Field label="Partner" htmlFor="partnerId" error={err?.partnerId?.[0]}>
           <PartnerValaszto
+            fajta="vevo"
             id="partnerId"
             name="partnerId"
             defaultValue={projekt?.partnerId ?? ""}

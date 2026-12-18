@@ -64,10 +64,11 @@ export function KarbantartasForm({
         </Field>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
           <PartnerValaszto
+            fajta="vevo"
             id="partnerId"
             name="partnerId"
             defaultValue={terv?.partnerId ?? ""}
-            uresCimke="Válassz partnert"
+            uresCimke="Válassz vevőt"
             partnerek={partnerek}
           />
         </Field>

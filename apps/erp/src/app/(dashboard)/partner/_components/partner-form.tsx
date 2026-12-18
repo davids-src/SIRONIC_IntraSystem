@@ -14,6 +14,7 @@ import {
   PARTNER_SZEREP_LABELS,
   PARTNER_TIPUS_LABELS,
   UGYFEL_KATEGORIA_LABELS,
+  type PartnerSzerep,
   type PartnerDetail,
 } from "@erp/partner/client";
 import {
@@ -83,7 +84,14 @@ function CimMezok({
   );
 }
 
-export function PartnerForm({ partner }: { partner?: PartnerDetail }) {
+export function PartnerForm({
+  partner,
+  alapSzerep,
+}: {
+  partner?: PartnerDetail;
+  /** Role preselected on a new partner (the supplier list's „Új partner”). */
+  alapSzerep?: PartnerSzerep;
+}) {
   const router = useRouter();
   const action = partner
     ? updatePartnerAction.bind(null, partner.id)
@@ -279,7 +287,7 @@ export function PartnerForm({ partner }: { partner?: PartnerDetail }) {
             id="partnerSzerep"
             name="partnerSzerep"
             placeholder="— nincs megadva —"
-            defaultValue={partner?.partnerSzerep ?? ""}
+            defaultValue={partner?.partnerSzerep ?? alapSzerep ?? ""}
             options={opts(PARTNER_SZEREP_LABELS)}
           />
         </Field>

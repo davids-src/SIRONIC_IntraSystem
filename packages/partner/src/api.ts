@@ -11,6 +11,8 @@ import {
 import { Partner, type IPartner } from "./models/Partner";
 import { Erdeklodo, type IErdeklodo, type ITevekenyseg } from "./models/Erdeklodo";
 import {
+  BESZALLITO_SZEREPEK,
+  type PartnerFajta,
   ERDEKLODO_ALLAPOTOK,
   ERDEKLODO_ALLAPOT_LABELS,
   ERDEKLODO_KEZDO_ALLAPOT,
@@ -166,6 +168,16 @@ function archivSzuro(filter: Record<string, unknown>, archivaltakkal?: boolean) 
 }
 
 export type ListaOpciok = { archivaltakkal?: boolean };
+export type PartnerListaOpciok = ListaOpciok & { fajta?: PartnerFajta };
+
+/** The Mongo form of `partnerFajtaban`. */
+function fajtaSzuro(filter: Record<string, unknown>, fajta?: PartnerFajta) {
+  if (!fajta) return filter;
+  const and = Array.isArray(filter.$and) ? (filter.$and as unknown[]) : [];
+  const partnerSzerep =
+    fajta === "beszallito" ? { $in: BESZALLITO_SZEREPEK } : { $ne: "beszallito" };
+  return { ...filter, $and: [...and, { partnerSzerep }] };
+}
 
 // ─── Érdeklődő ───────────────────────────────────────────────────────────────────────────────
 
@@ -342,11 +354,14 @@ export const partnerApi = {
 
   async listPartnerek(
     query: DataTableQuery,
-    opciok: ListaOpciok = {},
+    opciok: PartnerListaOpciok = {},
   ): Promise<{ data: PartnerListItem[]; total: number }> {
     await connectDB();
     const built = buildDataTableMongoQuery(query, PARTNER_LIST_COLUMNS);
-    const filter = archivSzuro(built.filter, opciok.archivaltakkal);
+    const filter = fajtaSzuro(
+      archivSzuro(built.filter, opciok.archivaltakkal),
+      opciok.fajta,
+    );
     const sort = Object.keys(built.sort).length > 0 ? built.sort : { nev: 1 as const };
     const [items, total] = await Promise.all([
       Partner.find(filter).sort(sort).skip(built.skip).limit(built.limit).lean().exec(),

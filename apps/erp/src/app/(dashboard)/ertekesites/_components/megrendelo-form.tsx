@@ -109,7 +109,7 @@ export function MegrendeloForm({
             defaultValue={megrendelo?.beszallitoId ?? ""}
             uresCimke="Válassz beszállítót"
             partnerek={partnerek}
-            alapSzerep="beszallito"
+            fajta="beszallito"
           />
         </Field>
         <Field label="Pénznem" htmlFor="penznem">

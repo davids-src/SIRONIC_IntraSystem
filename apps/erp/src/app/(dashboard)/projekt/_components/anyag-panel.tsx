@@ -244,7 +244,7 @@ function Rendeles({
             <PartnerValaszto
               name={`beszallito-${a.id}`}
               aria-label={`${a.nev}: beszállító`}
-              alapSzerep="beszallito"
+              fajta="beszallito"
               value={beszallito(a.id)}
               onChange={(e) => setValasztas((v) => ({ ...v, [a.id]: e.target.value }))}
               partnerek={partnerek}

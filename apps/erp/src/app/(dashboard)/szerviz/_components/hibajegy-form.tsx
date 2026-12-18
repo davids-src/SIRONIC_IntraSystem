@@ -111,6 +111,7 @@ export function HibajegyForm({
       <FormSection title="Ügyfél és kezelés" columns={2}>
         <Field label="Partner" htmlFor="partnerId" error={err("partnerId")}>
           <PartnerValaszto
+            fajta="vevo"
             id="partnerId"
             name="partnerId"
             defaultValue={hibajegy?.partnerId ?? ""}

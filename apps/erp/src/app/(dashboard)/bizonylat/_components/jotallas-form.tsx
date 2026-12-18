@@ -78,10 +78,11 @@ export function JotallasForm({
       <FormSection title="Fejléc" columns={2}>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
           <PartnerValaszto
+            fajta="vevo"
             id="partnerId"
             name="partnerId"
             defaultValue=""
-            uresCimke="Válassz partnert"
+            uresCimke="Válassz vevőt"
             partnerek={partnerek}
           />
         </Field>

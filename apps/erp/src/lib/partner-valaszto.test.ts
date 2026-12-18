@@ -30,4 +30,11 @@ describe("szurtPartnerek", () => {
     expect(idk({ tipus: "magansemely" })).toEqual(["3"]);
     expect(idk({ tipus: "ceg", szerep: "ugyfel" })).toEqual(["1"]);
   });
+
+  it("lists only customers in a customer field, only suppliers in a supplier field", () => {
+    // 2 is supplier-only, 3 is mixed, 4 has no role.
+    expect(idk({ fajta: "vevo" })).toEqual(["1", "3", "4"]);
+    expect(idk({ fajta: "beszallito" })).toEqual(["2", "3"]);
+    expect(idk({ fajta: "vevo", keres: "kabel" })).toEqual([]);
+  });
 });

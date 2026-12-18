@@ -111,6 +111,21 @@ describe("partnerApi — Partner", () => {
     });
     expect(f.data.map((p) => p.nev)).toEqual(["Béta Kft."]);
   });
+
+  it("splits customers and suppliers; mixed is both, no role is a customer", async () => {
+    for (const [nev, partnerSzerep] of [
+      ["Alfa", "ugyfel"],
+      ["Béta", "beszallito"],
+      ["Gamma", "vegyes"],
+      ["Delta", undefined],
+    ] as const) {
+      await partnerApi.createPartner(partner({ nev, partnerSzerep }));
+    }
+    const nevek = async (fajta: "vevo" | "beszallito") =>
+      (await partnerApi.listPartnerek(query, { fajta })).data.map((p) => p.nev).sort();
+    expect(await nevek("vevo")).toEqual(["Alfa", "Delta", "Gamma"]);
+    expect(await nevek("beszallito")).toEqual(["Béta", "Gamma"]);
+  });
 });
 
 describe("partnerApi — Érdeklődő", () => {
