@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { Button, Checkbox, Input, cn } from "@erp/ui";
+import { Button, Checkbox, Input, cn, SearchSelect } from "@erp/ui";
 import { FELADAT_LEPES_MAX, FELADAT_LEPES_NEV_MAX } from "@erp/feladat/client";
 import type { FeladatSor } from "@erp/feladat";
 import {
@@ -244,7 +244,7 @@ export function LepesekPanel({
           </div>
           {sablonok.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <select
+              <SearchSelect
                 value={sablonId}
                 onChange={(e) => setSablonId(e.target.value)}
                 className="border-input bg-background h-8 rounded-md border px-2 text-sm"
@@ -256,7 +256,7 @@ export function LepesekPanel({
                     {s.nev} ({s.lepesek.length} lépés)
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <Button
                 type="button"
                 size="sm"

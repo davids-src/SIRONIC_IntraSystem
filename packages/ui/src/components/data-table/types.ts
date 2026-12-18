@@ -50,6 +50,39 @@ export interface ColumnDef<T> {
   exportValue?: (row: T) => string | number | Date | null | undefined;
   /** `false` leaves the column out of exports (action buttons, thumbnails…). */
   exportable?: boolean;
+  /**
+   * Enum column: with `onBulkSet` on the table, selected rows can be set to one of its
+   * `enumValues` at once ("<label> módosítása" in the bulk bar).
+   */
+  bulkEditable?: boolean;
+}
+
+/** Result of a bulk run: `db` rows done, the rest failed (`message` says why). */
+export interface BulkActionResult {
+  ok: boolean;
+  message?: string;
+  /** Rows changed successfully. */
+  db?: number;
+}
+
+export interface BulkActionOption {
+  value: string;
+  label: string;
+}
+
+/** An action on the selected rows, shown in the bulk bar. */
+export interface DataTableBulkAction<T> {
+  key: string;
+  label: string;
+  icon?: React.ReactNode;
+  /**
+   * Values to choose from (fixed, or built from the selected rows). Without options the action
+   * is a plain button and `run` gets no value.
+   */
+  options?: BulkActionOption[] | ((rows: T[]) => BulkActionOption[]);
+  /** Confirmation text before running; `{n}` is replaced by the number of selected rows. */
+  confirm?: string;
+  run: (keys: string[], value?: string) => Promise<BulkActionResult>;
 }
 
 /** A problem with one row — shown as a tinted row and a warning/error icon with the message on hover. */
@@ -96,7 +129,22 @@ export interface DataTableProps<T extends Record<string, unknown>> {
   getRowKey?: (row: T) => string;
   selectedRowKeys?: string[];
   onSelectedRowKeysChange?: (keys: string[]) => void;
-  rowHref?: (row: T) => string;
+  /**
+   * Actions on the selected rows. Turns the row checkboxes on and shows a bulk bar above the
+   * table while rows are selected.
+   */
+  bulkActions?: Array<DataTableBulkAction<T>>;
+  /**
+   * Shortcut for status-like columns: for every `bulkEditable` enum column the table offers a
+   * "<label> módosítása" action over its `enumValues`. Serializable-friendly: the page passes
+   * only this one handler.
+   */
+  onBulkSet?: (
+    columnKey: string,
+    keys: string[],
+    value: string,
+  ) => Promise<BulkActionResult>;
+  rowHref?: (row: T) => string | undefined;
   rowDetail?: DataTableRowDetail<T>;
   rowOpen?: DataTableRowOpen;
   /** Opens the detail sheet of the row with this key (e.g. a row linked from an e-mail or a

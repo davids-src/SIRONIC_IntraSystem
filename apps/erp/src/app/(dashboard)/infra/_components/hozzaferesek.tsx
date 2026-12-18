@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input } from "@erp/ui";
+import { Button, Input, SearchSelect } from "@erp/ui";
 import {
   HOZZAFERES_PORTOK,
   HOZZAFERES_TIPUSOK,
@@ -66,7 +66,7 @@ function HozzaferesUrlap({
       }
     >
       <Field label="Típus" htmlFor="h-tipus">
-        <select
+        <SearchSelect
           id="h-tipus"
           className={SELECT_CLASS}
           value={tipus}
@@ -77,7 +77,7 @@ function HozzaferesUrlap({
               {HOZZAFERES_TIPUS_LABELS[t]}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </Field>
       <Field label="Címke" htmlFor="h-cimke" required hint="Pl. „Éles SFTP”, „WP admin”.">
         <Input id="h-cimke" name="cimke" defaultValue={kezdo?.cimke} required />

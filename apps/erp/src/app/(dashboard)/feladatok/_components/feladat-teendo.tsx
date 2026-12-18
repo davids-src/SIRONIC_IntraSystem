@@ -7,6 +7,7 @@ import { CheckIcon, UndoIcon } from "lucide-react";
 import { Button, Input, Textarea, cn } from "@erp/ui";
 import {
   FELADAT_SZOVEG_MAX,
+  FELADAT_UJRANYITAS_ELOTAG,
   type FeladatAllapot,
   type FeladatCimzett,
   type FeladatSor,
@@ -16,13 +17,14 @@ import {
   feladatLezarasAction,
   feladatTovabbadasAction,
   feladatUjrakiadasAction,
+  feladatUjranyitasAction,
   feladatVisszavonasAction,
 } from "../actions";
 import { FelelosValaszto } from "./felelos-valaszto";
 import { MegerositoGomb } from "./megerosito-gomb";
 
 type Eredmeny = { success: boolean; message?: string };
-type Urlap = "elutasit" | "lezar" | "tovabbad" | "ujrakiad" | null;
+type Urlap = "elutasit" | "lezar" | "tovabbad" | "ujrakiad" | "ujranyit" | null;
 
 const ido = (iso: string) =>
   new Date(iso).toLocaleString("hu-HU", {
@@ -67,14 +69,21 @@ function helyzet(f: FeladatSor): { cim: string; leiras?: string } {
         cim: `Elfogadásra vár: ${f.felelosNev}`,
         leiras: "Amint elfogadja vagy elutasítja, értesítést kapsz.",
       };
-    case "elfogadva":
+    case "elfogadva": {
       if (f.sajat) return { cim: "Folyamatban", leiras: "Ha elkészült, jelöld késznek." };
+      // Sent back after closing (T-55): show the kiadó's reason until it is closed again.
+      const vissza = be?.megjegyzes?.startsWith(FELADAT_UJRANYITAS_ELOTAG)
+        ? `${be.kiNev ?? f.kiadoNev} nem fogadta el a lezárást: „${be.megjegyzes.slice(FELADAT_UJRANYITAS_ELOTAG.length)}”.`
+        : undefined;
       if (m.lezar)
         return {
           cim: "Folyamatban — rajtad a sor",
-          leiras: `Ha elkészült, jelöld késznek; ${f.kiadoNev} értesítést kap.`,
+          leiras: [vissza, `Ha elkészült, jelöld késznek; ${f.kiadoNev} értesítést kap.`]
+            .filter(Boolean)
+            .join(" "),
         };
-      return { cim: `Folyamatban: ${f.felelosNev} dolgozik rajta` };
+      return { cim: `Folyamatban: ${f.felelosNev} dolgozik rajta`, leiras: vissza };
+    }
     case "elutasitva":
       return {
         cim: `${f.felelosNev} elutasította`,
@@ -88,6 +97,8 @@ function helyzet(f: FeladatSor): { cim: string; leiras?: string } {
         leiras: [
           be && `${be.kiNev ?? ""} lezárta, ${ido(be.mikor)}.`,
           ok && `Megjegyzés: ${ok}`,
+          m.ujranyit &&
+            "Ha valami hiányzik, írj a beszélgetésbe, vagy ne fogadd el a lezárást — ekkor visszakerül a felelőshöz.",
         ]
           .filter(Boolean)
           .join(" "),
@@ -158,7 +169,8 @@ export function FeladatTeendo({
       ? 1
       : 0
     : lepesIndex;
-  const vanGomb = m.dont || m.lezar || m.tovabbad || m.ujrakiad || m.visszavon;
+  const vanGomb =
+    m.dont || m.lezar || m.tovabbad || m.ujrakiad || m.visszavon || m.ujranyit;
 
   return (
     <section
@@ -256,6 +268,12 @@ export function FeladatTeendo({
               Továbbadom…
             </Button>
           )}
+          {m.ujranyit && (
+            <Button variant="outline" disabled={pending} onClick={() => nyit("ujranyit")}>
+              <UndoIcon className="size-3.5" aria-hidden />
+              Nem fogadom el…
+            </Button>
+          )}
           {m.visszavon && (
             <MegerositoGomb
               cimke={f.sajat ? "Elvetem" : "Visszavonom"}
@@ -322,6 +340,29 @@ export function FeladatTeendo({
             }
           >
             Kész
+          </Button>
+        </Urlap>
+      )}
+
+      {urlap === "ujranyit" && (
+        <Urlap
+          cim="Nem fogadod el a lezárást"
+          leiras={`Írd meg, mit kell még csinálni. A feladat visszakerül ${f.felelosNev} listájára „Folyamatban” állapotban, és értesítést kap.`}
+          onMegse={() => setUrlap(null)}
+        >
+          <Textarea
+            value={szoveg}
+            onChange={(e) => setSzoveg(e.target.value)}
+            rows={3}
+            maxLength={FELADAT_SZOVEG_MAX}
+            aria-label="Mit kell még csinálni?"
+            autoFocus
+          />
+          <Button
+            disabled={pending || !szoveg.trim()}
+            onClick={() => run(() => feladatUjranyitasAction(f.id, szoveg.trim()))}
+          >
+            Visszaküldöm
           </Button>
         </Urlap>
       )}

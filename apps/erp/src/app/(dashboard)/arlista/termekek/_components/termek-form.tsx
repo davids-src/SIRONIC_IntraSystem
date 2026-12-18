@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Checkbox, Label } from "@erp/ui";
+import { Button, Checkbox, Label, SearchSelect } from "@erp/ui";
 import {
   AFA_KULCSOK,
   PENZNEMEK,
@@ -46,7 +46,7 @@ export function TermekForm({
       {!szerkesztes && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Típus" name="tipus" state={state} required>
-            <select
+            <SearchSelect
               id="tipus"
               name="tipus"
               className={SELECT_CLASS}
@@ -57,7 +57,7 @@ export function TermekForm({
                   {TETEL_TIPUS_LABELS[t]}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </Field>
           <TextField
             label="Kódelőtag"
@@ -121,7 +121,7 @@ export function TermekForm({
           defaultValue={termek?.nettoAr}
         />
         <Field label="Pénznem" name="penznem" state={state}>
-          <select
+          <SearchSelect
             id="penznem"
             name="penznem"
             className={SELECT_CLASS}
@@ -130,10 +130,10 @@ export function TermekForm({
             {PENZNEMEK.map((p) => (
               <option key={p}>{p}</option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field label="ÁFA (%)" name="afaKulcs" state={state}>
-          <select
+          <SearchSelect
             id="afaKulcs"
             name="afaKulcs"
             className={SELECT_CLASS}
@@ -144,7 +144,7 @@ export function TermekForm({
                 {a}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
       </div>
       <TextAreaField

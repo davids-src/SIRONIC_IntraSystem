@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input, Textarea } from "@erp/ui";
+import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import {
   KOLTSEG_TIPUSOK,
   KOLTSEG_TIPUS_LABELS,
@@ -50,7 +50,7 @@ export function KoltsegForm({
           error={err?.projektId?.[0]}
           className="sm:col-span-2"
         >
-          <select
+          <SearchSelect
             id="projektId"
             name="projektId"
             defaultValue={koltseg?.projektId ?? projektId ?? ""}
@@ -65,10 +65,10 @@ export function KoltsegForm({
                 {p.azonosito} — {p.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field label="Típus" htmlFor="tipus" required error={err?.tipus?.[0]}>
-          <select
+          <SearchSelect
             id="tipus"
             name="tipus"
             defaultValue={koltseg?.tipus ?? "anyag"}
@@ -79,7 +79,7 @@ export function KoltsegForm({
                 {KOLTSEG_TIPUS_LABELS[t]}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field label="Dátum" htmlFor="datum" required error={err?.datum?.[0]}>
           <Input

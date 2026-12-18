@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input } from "@erp/ui";
+import { Button, Input, SearchSelect } from "@erp/ui";
 import type { BizonylatFormState } from "../actions";
 
 type Action = (prev: BizonylatFormState, fd: FormData) => Promise<BizonylatFormState>;
@@ -58,7 +58,7 @@ export function AkcioForm({
         ))}
       {mezo &&
         (mezo.opciok ? (
-          <select
+          <SearchSelect
             name={mezo.name}
             aria-label={mezo.placeholder}
             className="border-input bg-background h-9 rounded-md border px-3 text-sm"
@@ -68,7 +68,7 @@ export function AkcioForm({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         ) : (
           <Input name={mezo.name} placeholder={mezo.placeholder} className="w-64" />
         ))}

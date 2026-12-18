@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNavItemActive, resolveActiveNavHref } from "./active-nav";
+import { isNavChildActive, isNavItemActive, resolveActiveNavHref } from "./active-nav";
 
 const inventoryHrefs = [
   "/inventory/dashboard",
@@ -37,5 +37,31 @@ describe("isNavItemActive", () => {
     expect(isNavItemActive(pathname, "/inventory/builds", inventoryHrefs)).toBe(true);
     expect(isNavItemActive(pathname, "/inventory", inventoryHrefs)).toBe(false);
     expect(isNavItemActive(pathname, "/inventory/dashboard", inventoryHrefs)).toBe(false);
+  });
+});
+
+describe("isNavChildActive", () => {
+  const q = (s: string) => new URLSearchParams(s);
+  const href = "/vallalkozas/szerzodesek?f.kategoria=megrendeloi";
+
+  it("matches the path and the filter param, ignoring other params", () => {
+    expect(
+      isNavChildActive(
+        "/vallalkozas/szerzodesek",
+        q("page=2&f.kategoria=megrendeloi"),
+        href,
+      ),
+    ).toBe(true);
+  });
+  it("does not match another category or no filter", () => {
+    expect(
+      isNavChildActive("/vallalkozas/szerzodesek", q("f.kategoria=egyeb"), href),
+    ).toBe(false);
+    expect(isNavChildActive("/vallalkozas/szerzodesek", q(""), href)).toBe(false);
+  });
+  it("does not match another path", () => {
+    expect(
+      isNavChildActive("/vallalkozas/ajanlatok", q("f.kategoria=megrendeloi"), href),
+    ).toBe(false);
   });
 });

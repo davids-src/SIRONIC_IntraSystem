@@ -12,6 +12,7 @@ import {
   lepesSablonSchema,
   feladatTovabbadasSchema,
   feladatUjrakiadasSchema,
+  feladatUjranyitasSchema,
   ujFeladatSchema,
 } from "@erp/feladat/validation";
 import { filterCsatolhatoVedettMedia, syncMediaUsage } from "@erp/media";
@@ -193,6 +194,29 @@ export async function feladatVisszavonasAction(
     body: `${nevOf(user)} visszavonta a feladatot${indok?.trim() ? `: ${rovid(indok.trim())}` : "."}`,
   });
   return { success: true, message: "Feladat visszavonva." };
+}
+
+/** The kiadó does not accept the closing (T-55): back to the felelős with a reason. */
+export async function feladatUjranyitasAction(
+  id: string,
+  indok: string,
+): Promise<Eredmeny> {
+  const user = await requireAuth();
+  const parsed = feladatUjranyitasSchema.safeParse({ indok });
+  if (!parsed.success)
+    return { success: false, message: parsed.error.issues[0]?.message };
+  const r = await feladatApi.ujranyitFeladatot(
+    toFeladatViewer(user),
+    id,
+    parsed.data.indok,
+  );
+  if (!r.ok) return { success: false, message: r.message };
+  frissit();
+  await ertesit(r.feladat, "felelos", user.id, {
+    title: `Nem fogadta el a lezárást: ${r.feladat?.cim ?? "feladat"}`,
+    body: `${nevOf(user)}: ${rovid(parsed.data.indok)}`,
+  });
+  return { success: true, message: "Visszaküldted a felelősnek." };
 }
 
 export async function feladatUjrakiadasAction(

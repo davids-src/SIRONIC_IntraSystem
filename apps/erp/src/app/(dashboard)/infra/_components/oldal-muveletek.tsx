@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input } from "@erp/ui";
+import { Button, Input, SearchSelect } from "@erp/ui";
 import type { EllenorzesTetel } from "@erp/infra";
 import { Field, SELECT_CLASS } from "../../eszkoz/_components/form/form-layout";
 import {
@@ -145,7 +145,7 @@ export function OldalSzerkeszto({
         <Input id="nev" name="nev" defaultValue={kezdo.nev} maxLength={120} />
       </Field>
       <Field label="Partner" htmlFor="partnerId">
-        <select
+        <SearchSelect
           id="partnerId"
           name="partnerId"
           className={SELECT_CLASS}
@@ -157,7 +157,7 @@ export function OldalSzerkeszto({
               {p.nev}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </Field>
       <Field
         label="Hostnevek"
@@ -172,7 +172,7 @@ export function OldalSzerkeszto({
         />
       </Field>
       <Field label="Stack" htmlFor="stack">
-        <select
+        <SearchSelect
           id="stack"
           className={SELECT_CLASS}
           value={stackId}
@@ -187,14 +187,14 @@ export function OldalSzerkeszto({
               {s.nev}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </Field>
       <Field
         label={stack ? "Szolgáltatás (konténer)" : "Cél host / IP"}
         htmlFor="szolgaltatas"
       >
         {stack ? (
-          <select
+          <SearchSelect
             id="szolgaltatas"
             className={SELECT_CLASS}
             value={szolgaltatas}
@@ -206,7 +206,7 @@ export function OldalSzerkeszto({
                 {k.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         ) : (
           <Input
             id="szolgaltatas"
@@ -227,10 +227,15 @@ export function OldalSzerkeszto({
         />
       </Field>
       <Field label="Séma" htmlFor="sema">
-        <select id="sema" name="sema" className={SELECT_CLASS} defaultValue={kezdo.sema}>
+        <SearchSelect
+          id="sema"
+          name="sema"
+          className={SELECT_CLASS}
+          defaultValue={kezdo.sema}
+        >
           <option value="http">http</option>
           <option value="https">https</option>
-        </select>
+        </SearchSelect>
       </Field>
       <label className="flex items-center gap-2 text-sm">
         <input

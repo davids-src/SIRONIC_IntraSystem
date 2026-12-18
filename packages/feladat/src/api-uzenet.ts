@@ -12,6 +12,7 @@
 import { Types } from "mongoose";
 import { appendStatusChange, connectDB, User } from "@erp/db-core";
 import {
+  FELADAT_ALLAPOT_LABELS,
   FELADAT_CIM_MAX,
   FELADAT_NYITOTT_ALLAPOTOK,
   FELADAT_PERMISSIONS,
@@ -45,6 +46,12 @@ const LANC_MAX = 50;
 
 const nyitott = (f: Pick<IFeladat, "status">) =>
   FELADAT_NYITOTT_ALLAPOTOK.includes(f.status.key as FeladatAllapot);
+
+/**
+ * The thread stays writable after closing (T-55): the kiadó may still react to a finished task
+ * (or send it back), and the felelős answers. Handed-on / withdrawn copies stay read-only.
+ */
+const irhato = (f: Pick<IFeladat, "status">) => nyitott(f) || f.status.key === "lezarva";
 
 /** A copy that still counts — not handed on, not withdrawn. */
 const szamit = (f: Pick<IFeladat, "status">) =>
@@ -100,18 +107,60 @@ export async function feladatSzala(
   return { kulcs: `f:${gyoker._id}`, feladatok };
 }
 
+/** The step a linked copy stands for: "Árazás" from "Ajánlatkérés AK-12 · Árazás". */
+function lepesNev(f: IFeladat): string {
+  const cimke = f.kapcsolat?.cimke;
+  const resz = cimke?.split(" · ").at(-1)?.trim();
+  return resz || f.kapcsolat?.szakasz || f.cim;
+}
+
+const allapotSzoveg = (f: IFeladat) =>
+  FELADAT_ALLAPOT_LABELS[f.status.key as FeladatAllapot]?.toLocaleLowerCase("hu") ??
+  f.status.key;
+
+/** A parallel copy closed because someone else settled it ("Más döntött: …", T-59). */
+const masDontott = (f: IFeladat) =>
+  f.status.key === "visszavonva" && (f.status.note ?? "").startsWith("Más döntött");
+
+/**
+ * The copies that make up "now" on a linked flow (T-59): the open ones; when nothing is open,
+ * the closed copies of the latest step (so a reaction to a finished flow reaches its people).
+ */
+function jelenlegiPeldanyok(feladatok: IFeladat[]): IFeladat[] {
+  const nyitottak = feladatok.filter(nyitott);
+  if (nyitottak.length > 0) return nyitottak;
+  const utolso = feladatok.filter(szamit).at(-1);
+  if (!utolso) return [];
+  const kulcs = utolso.kapcsolat?.szakasz ?? String(utolso._id);
+  return feladatok.filter(
+    (f) => szamit(f) && (f.kapcsolat?.szakasz ?? String(f._id)) === kulcs,
+  );
+}
+
 /**
  * Who is on the thread: the kiadó first, then every felelős (group: elsődleges first). A person
  * whose every copy was handed on or withdrawn is `aktiv: false` — they still read the thread.
+ *
+ * On a linked flow (an entity's steps) only the people of the current step and the flow's
+ * owner (kiadó of the latest step) are `ertesul` (T-59); everyone else was involved earlier
+ * and is pushed only on an @mention. Each person carries the reason they are on it.
  */
 async function resztvevokOf(feladatok: IFeladat[]): Promise<SzalResztvevo[]> {
   if (feladatok.length === 0) return [];
+  const kapcsolt = feladatok.some((f) => f.kapcsolat);
   const tagok = new Map<string, SzalResztvevo>();
   // Every kiadó of the thread (a workflow's steps may be given by different people).
   for (const f of feladatok) {
     const k = String(f.kiadoId);
     if (!tagok.has(k))
-      tagok.set(k, { id: k, nev: f.kiadoNev, szerep: "kiado", aktiv: true });
+      tagok.set(k, {
+        id: k,
+        nev: f.kiadoNev,
+        szerep: "kiado",
+        aktiv: true,
+        ertesul: true,
+        kapcsolodas: "Kiadó",
+      });
   }
   for (const f of feladatok) {
     const id = felelosId(f);
@@ -121,9 +170,28 @@ async function resztvevokOf(feladatok: IFeladat[]): Promise<SzalResztvevo[]> {
     const meglevo = tagok.get(id);
     if (meglevo) {
       meglevo.aktiv ||= szamit(f);
+      meglevo.ertesul = meglevo.aktiv;
       if (szerep === "felelos") meglevo.szerep = "felelos";
-    } else tagok.set(id, { id, nev: f.felelosNev, szerep, aktiv: szamit(f) });
+    } else
+      tagok.set(id, {
+        id,
+        nev: f.felelosNev,
+        szerep,
+        aktiv: szamit(f),
+        ertesul: szamit(f),
+        kapcsolodas: "",
+      });
   }
+  for (const t of tagok.values()) {
+    if (t.szerep === "kiado") continue;
+    const sajat = feladatok.filter((f) => felelosId(f) === t.id);
+    const p = sajat.find(szamit) ?? sajat.at(-1);
+    const nev = t.szerep === "kozremukodo" ? "Közreműködő" : "Felelős";
+    t.kapcsolodas = t.aktiv
+      ? nev
+      : `${nev} volt (${p ? allapotSzoveg(p) : "továbbadva"})`;
+  }
+  if (kapcsolt) kapcsoltErtesules(feladatok, tagok);
   const ids = [...tagok.keys()].filter((id) => Types.ObjectId.isValid(id));
   const users = await User.find({ _id: { $in: ids } })
     .select("name email image")
@@ -138,14 +206,52 @@ async function resztvevokOf(feladatok: IFeladat[]): Promise<SzalResztvevo[]> {
   const rend = { kiado: 0, felelos: 1, kozremukodo: 2 } as const;
   return [...tagok.values()].sort(
     (a, b) =>
+      Number(b.ertesul) - Number(a.ertesul) ||
       rend[a.szerep] - rend[b.szerep] ||
       Number(b.aktiv) - Number(a.aktiv) ||
       a.nev.localeCompare(b.nev, "hu"),
   );
 }
 
+/** `ertesul` + `kapcsolodas` of a linked flow's participants, by step (T-59). */
+function kapcsoltErtesules(
+  feladatok: IFeladat[],
+  tagok: Map<string, SzalResztvevo>,
+): void {
+  const jelenlegi = jelenlegiPeldanyok(feladatok);
+  const gazda = feladatok.filter(szamit).at(-1) ?? feladatok.at(-1)!;
+  const gazdaId = String(gazda.kiadoId);
+  for (const t of tagok.values()) {
+    const most = jelenlegi.find((f) => felelosId(f) === t.id);
+    const mostKiado = jelenlegi.find((f) => String(f.kiadoId) === t.id);
+    if (most) {
+      t.ertesul = true;
+      t.kapcsolodas = `Felelős — ${lepesNev(most)} (${allapotSzoveg(most)})`;
+    } else if (t.id === gazdaId) {
+      t.ertesul = true;
+      t.kapcsolodas = "Kiadó — a folyamat gazdája";
+    } else if (mostKiado) {
+      t.ertesul = true;
+      t.kapcsolodas = `Kiadó — ${lepesNev(mostKiado)}`;
+    } else {
+      t.ertesul = false;
+      const sajat = feladatok.filter((f) => felelosId(f) === t.id);
+      const p = sajat.filter(szamit).at(-1) ?? sajat.at(-1);
+      if (p && masDontott(p)) t.kapcsolodas = `${lepesNev(p)} — más döntött`;
+      else if (p) t.kapcsolodas = `Felelős volt — ${lepesNev(p)} (${allapotSzoveg(p)})`;
+      else {
+        const kiadott = feladatok.filter((f) => String(f.kiadoId) === t.id).at(-1);
+        t.kapcsolodas = kiadott
+          ? `Kiadó volt — ${lepesNev(kiadott)}`
+          : "Korábban érintett";
+      }
+    }
+  }
+}
+
 /**
- * The viewer may write while something of the task is still open: a kiadó, or anyone who is
+ * The viewer may write while something of the task is still open or closed as done (T-55): a
+ * kiadó, or anyone who is
  * (or was, on a closed step) felelős — not someone whose every copy was handed on or withdrawn.
  */
 function irhatE(
@@ -153,7 +259,7 @@ function irhatE(
   feladatok: IFeladat[],
   resztvevok: SzalResztvevo[],
 ): boolean {
-  if (!feladatok.some(nyitott)) return false;
+  if (!feladatok.some(irhato)) return false;
   return resztvevok.some((r) => r.id === viewer.userId && r.aktiv);
 }
 
@@ -346,8 +452,8 @@ export const feladatUzenetApi = {
 
   /**
    * A new message to everyone on the task. Mentions ("@Név" of a participant) are found in the
-   * text; `valaszId` must be a message of the same thread. Returns who to notify — every active
-   * participant except the author, the mentioned ones separately — each with their own copy,
+   * text; `valaszId` must be a message of the same thread. Returns who to notify — every
+   * participant who gets notified (`ertesul`, T-59) except the author, the mentioned ones separately — each with their own copy,
    * and every copy of the thread for the attachments' usage.
    */
   async kuldUzenet(
@@ -376,7 +482,7 @@ export const feladatUzenetApi = {
     if (!irhatE(viewer, feladatok, resztvevok))
       return {
         ok: false,
-        message: feladatok.some(nyitott)
+        message: feladatok.some(irhato)
           ? "Ehhez a feladathoz nem írhatsz"
           : "A feladat le van zárva — már nem lehet írni",
       };
@@ -421,7 +527,7 @@ export const feladatUzenetApi = {
       cim: f.cim,
       szerzoNev: nev,
       cimzettek: resztvevok
-        .filter((r) => r.aktiv && r.id !== viewer.userId && !emlitett.includes(r.id))
+        .filter((r) => r.ertesul && r.id !== viewer.userId && !emlitett.includes(r.id))
         .map((r) => cel(r.id)),
       emlitettek: emlitett.map(cel),
       feladatIds: feladatok.map((p) => String(p._id)),
@@ -562,8 +668,8 @@ export const feladatUzenetApi = {
   },
 
   /**
-   * Everyone to tell that the task changed (text, deadline, …): the active felelősök of the
-   * thread except the actor — each with their own copy. Also used for "now you are the felelős".
+   * Everyone to tell that the task changed (text, deadline, …): the participants who get
+   * notified (`ertesul`, T-59) except the actor — each with their own copy.
    */
   async ertesitendok(feladatId: string, kiveve: string): Promise<UzenetErtesitesCel[]> {
     await connectDB();
@@ -572,7 +678,7 @@ export const feladatUzenetApi = {
     const { feladatok } = await feladatSzala(f);
     const resztvevok = await resztvevokOf(feladatok);
     return resztvevok
-      .filter((r) => r.aktiv && r.id !== kiveve)
+      .filter((r) => r.ertesul && r.id !== kiveve)
       .map((r) => ({
         userId: r.id,
         feladatId: sajatPeldany(feladatok, r.id, String(f._id)),

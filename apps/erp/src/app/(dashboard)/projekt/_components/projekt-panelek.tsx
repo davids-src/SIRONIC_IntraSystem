@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ExternalLinkIcon, PaperclipIcon, Trash2Icon } from "lucide-react";
-import { Badge, Button, Input, Label } from "@erp/ui";
+import { Badge, Button, Input, Label, SearchSelect } from "@erp/ui";
 import type { AlaprajzSor, ChecklistSor, FazisSor, StagingSor } from "@erp/projekt";
 import {
   CHECKLIST_KATEGORIAK,
@@ -141,7 +141,7 @@ function FazisKartya({
       <span className="text-muted-foreground text-xs">{fazis.szazalek}%</span>
       {szerkeszthet && (
         <div className="flex flex-wrap items-center gap-1">
-          <select
+          <SearchSelect
             aria-label="Fázis állapota"
             className={`${SELECT_CLASS} !h-8 !w-auto`}
             value={fazis.allapot}
@@ -153,7 +153,7 @@ function FazisKartya({
                 {FAZIS_ALLAPOT_LABELS[a]}
               </option>
             ))}
-          </select>
+          </SearchSelect>
           <Input
             aria-label="Készültség százalék"
             type="number"
@@ -384,7 +384,7 @@ export function ChecklistPanel({
                 placeholder="Mit kell elvégezni?"
               />
             </div>
-            <select
+            <SearchSelect
               aria-label="Kategória"
               className={`${SELECT_CLASS} !w-auto`}
               value={kategoria}
@@ -395,7 +395,7 @@ export function ChecklistPanel({
                   {CHECKLIST_KATEGORIA_LABELS[k]}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <label className="flex items-center gap-1 text-sm">
               <input
                 type="checkbox"
@@ -433,7 +433,7 @@ export function ChecklistPanel({
           </div>
           {sablonok.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <SearchSelect
                 aria-label="Sablon"
                 className={`${SELECT_CLASS} !w-auto`}
                 value={sablonId}
@@ -445,7 +445,7 @@ export function ChecklistPanel({
                     {s.nev} ({s.tetelSzam} tétel)
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <Button
                 size="sm"
                 variant="outline"
@@ -508,7 +508,7 @@ export function StagingPanel({
               )}
               {szerkeszthet && (
                 <span className="ml-auto flex items-center gap-1">
-                  <select
+                  <SearchSelect
                     aria-label="Jóváhagyási állapot"
                     className={`${SELECT_CLASS} !h-8 !w-auto`}
                     value={l.jovahagyas}
@@ -528,7 +528,7 @@ export function StagingPanel({
                         {STAGING_JOVAHAGYAS_LABELS[j]}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <button
                     type="button"
                     aria-label="Link törlése"

@@ -195,7 +195,7 @@ export function Section({
     warning: "bg-warning-soft/80 dark:bg-warning-soft/40",
     danger: "bg-danger-soft/80 dark:bg-danger-soft/40",
     info: "bg-info-soft/80 dark:bg-info-soft/40",
-    neutral: "bg-muted/40",
+    neutral: "bg-card-header",
   };
   return (
     <Card

@@ -1,4 +1,4 @@
-import { Input, Label, Textarea } from "@erp/ui";
+import { Input, Label, Textarea, SearchSelect } from "@erp/ui";
 import { PORTAL_PERMISSIONS } from "@erp/portal-auth/constants";
 import { HIBAJEGY_PRIORITAS_LABELS, HIBAJEGY_PRIORITASOK } from "@erp/szerviz/client";
 import { ActionForm } from "@/components/action-form";
@@ -33,7 +33,7 @@ export default async function UjHibajegyPage() {
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="prioritas">Sürgősség</Label>
-            <select
+            <SearchSelect
               id="prioritas"
               name="prioritas"
               defaultValue="kozepes"
@@ -44,7 +44,7 @@ export default async function UjHibajegyPage() {
                   {HIBAJEGY_PRIORITAS_LABELS[p]}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
         </ActionForm>
       </div>

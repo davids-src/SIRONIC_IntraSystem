@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
-import { Badge, Input, cn } from "@erp/ui";
+import { Badge, Input, cn, SearchSelect } from "@erp/ui";
 import {
   ALVALLALKOZOI_JELENLET_LABELS,
   ALVALLALKOZOI_JELENLET_TIPUSOK,
@@ -210,7 +210,7 @@ export function SzolgaltatasArlista({
           onChange={(e) => setKereses(e.target.value)}
           className="w-64"
         />
-        <select
+        <SearchSelect
           className={SELECT}
           value={kategoriaSzuro}
           onChange={(e) => setKategoriaSzuro(e.target.value)}
@@ -222,7 +222,7 @@ export function SzolgaltatasArlista({
               {k.nev}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         <div className="ml-auto inline-flex rounded-md border">
           {(["fa", "matrix"] as const).map((n) => (
             <button
@@ -244,7 +244,7 @@ export function SzolgaltatasArlista({
         <legend className="px-1 text-xs font-medium">
           Partner árazási profilja (extra oszlop)
         </legend>
-        <select
+        <SearchSelect
           className={SELECT}
           value={szerep}
           onChange={(e) => setSzerep(e.target.value as PartnerSzerep | "")}
@@ -256,8 +256,8 @@ export function SzolgaltatasArlista({
               {PARTNER_SZEREP_LABELS[s]}
             </option>
           ))}
-        </select>
-        <select
+        </SearchSelect>
+        <SearchSelect
           className={SELECT}
           value={ugyfelKategoria}
           onChange={(e) => setUgyfelKategoria(e.target.value as UgyfelKategoria | "")}
@@ -269,8 +269,8 @@ export function SzolgaltatasArlista({
               {UGYFEL_KATEGORIA_LABELS[s]}
             </option>
           ))}
-        </select>
-        <select
+        </SearchSelect>
+        <SearchSelect
           className={SELECT}
           value={szerzodes}
           onChange={(e) => setSzerzodes(e.target.value as SzerzodesTipus | "")}
@@ -282,8 +282,8 @@ export function SzolgaltatasArlista({
               {SZERZODES_TIPUS_LABELS[s]}
             </option>
           ))}
-        </select>
-        <select
+        </SearchSelect>
+        <SearchSelect
           className={SELECT}
           value={jelenlet}
           onChange={(e) => setJelenlet(e.target.value as AlvallalkozoiJelenlet | "")}
@@ -295,8 +295,8 @@ export function SzolgaltatasArlista({
               {ALVALLALKOZOI_JELENLET_LABELS[s]}
             </option>
           ))}
-        </select>
-        <select
+        </SearchSelect>
+        <SearchSelect
           className={SELECT}
           value={surgosseg}
           onChange={(e) => setSurgosseg(e.target.value as SurgossegKulcs | "")}
@@ -308,7 +308,7 @@ export function SzolgaltatasArlista({
               {SURGOSSEG_LABELS[s]} (× {beallitasok.surgossegiSzorzok[s]})
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </fieldset>
 
       {csoportok.length === 0 && (

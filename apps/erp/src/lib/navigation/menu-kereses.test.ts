@@ -51,3 +51,22 @@ describe("menu search", () => {
     expect(all).toContain("/admin/users");
   });
 });
+
+it("offers sidebar sub-menu entries with the parent's name", () => {
+  const flat = menuBejegyzesek([
+    {
+      label: "Modul",
+      items: [
+        {
+          href: "/x",
+          label: "Lista",
+          children: [{ href: "/x?f.tipus=a", label: "A típus" }],
+        },
+      ],
+    },
+  ]);
+  expect(flat.map((b) => [b.href, b.label])).toEqual([
+    ["/x", "Lista"],
+    ["/x?f.tipus=a", "Lista — A típus"],
+  ]);
+});

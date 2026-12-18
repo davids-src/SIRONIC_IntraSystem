@@ -13,6 +13,14 @@ export type SzalResztvevo = UzenetResztvevo & {
   kep?: string;
   /** Still on the task (copy not withdrawn / handed on). */
   aktiv: boolean;
+  /**
+   * Gets a push for every new message (T-59): on a linked flow only the people of the current
+   * step and the flow's owner; the others are "korábban érintett" — still readers (and writers,
+   * T-55), notified only when @mentioned.
+   */
+  ertesul: boolean;
+  /** Why they are on the thread, e.g. "Felelős — Árazás (folyamatban)", "Kiadó volt — Felmérés". */
+  kapcsolodas: string;
 };
 
 /** One bubble. Old comments (`regi`) are read-only and carry whose copy they were on. */

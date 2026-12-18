@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
   Label,
+  SearchSelect,
 } from "@erp/ui";
 import {
   SHARE_KIND_LABELS,
@@ -85,7 +86,7 @@ export function ShareDialog({
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="share-kind">Típus</Label>
-            <select
+            <SearchSelect
               id="share-kind"
               className={selectClass}
               value={kind}
@@ -99,11 +100,11 @@ export function ShareDialog({
                   {SHARE_KIND_LABELS[k]}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="share-level">Szint</Label>
-            <select
+            <SearchSelect
               id="share-level"
               className={selectClass}
               value={level}
@@ -114,11 +115,11 @@ export function ShareDialog({
                   {SHARE_LEVEL_LABELS[l]}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="share-target">Címzett</Label>
-            <select
+            <SearchSelect
               id="share-target"
               className={selectClass}
               value={targetId}
@@ -130,7 +131,7 @@ export function ShareDialog({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
         </div>
         <Button type="button" onClick={add} disabled={pending || !targetId}>

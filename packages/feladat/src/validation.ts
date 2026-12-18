@@ -68,6 +68,11 @@ export const feladatDontesSchema = z
     path: ["indok"],
   });
 
+/** The kiadó does not accept the closing (T-55) — the reason is shown to the felelős. */
+export const feladatUjranyitasSchema = z.object({
+  indok: z.string().trim().min(1, "Írd meg, mit kell még csinálni").max(2000),
+});
+
 export const feladatMegjegyzesSchema = z
   .string()
   .trim()

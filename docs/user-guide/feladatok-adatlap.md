@@ -44,7 +44,7 @@ Az adatlapot csak az láthatja, aki **kiadta** a feladatot, akinek **kiadták** 
 A **Mi a teendő?** panel gombjai:
 
 - felelősként: **Elfogadom**; **Elutasítom…** (megnyílik egy mező az indoknak — kötelező); elfogadás után **Késznek jelölöm…** (megjegyzés nem kötelező, majd **Kész**); **Továbbadom…**;
-- kiadóként: **Visszavonom** (megerősítéssel, opcionális indokkal), elutasítás után **Kiadom másnak…** (új felelős és határidő);
+- kiadóként: **Visszavonom** (megerősítéssel, opcionális indokkal), elutasítás után **Kiadom másnak…** (új felelős és határidő); a már késznek jelölt feladatnál **Nem fogadom el…** — írd meg, mit kell még csinálni (kötelező), majd **Visszaküldöm**: a feladat **Folyamatban** állapotban visszakerül a felelőshöz. Saját és más modulhoz kapcsolt feladatnál ez nem érhető el;
 - saját feladatnál: **Késznek jelölöm…** vagy **Elvetem**.
 
 A szöveget kérő lépések (elutasítás, lezárás, továbbadás) saját kis űrlapot nyitnak a panelen belül, **Mégse** gombbal — így semmi nem kerül véletlenül a beszélgetésbe.
@@ -61,7 +61,7 @@ A Beszélgetés úgy működik, mint egy csoportos csevegő:
 - **Üzenetek** — a te üzeneteid jobb oldalt, színes buborékban; a többieké bal oldalt, a képükkel és a nevükkel (a kiadónál és a felelősnél a szerepe is). Ugyanannak az embernek az egymás utáni üzenetei egy csokorban vannak; napváltáskor elválasztó áll („Ma”, „Tegnap”, dátum). Az üzenetek alatt a **Látta:** sor mutatja, kik nyitották meg a beszélgetést a legutóbbi üzenet óta.
 - **Frissülés** — a nyitott oldal 15 másodpercenként magától frissül, és akkor is, ha visszaváltasz a lapra; nem kell újratölteni.
 
-**Üzenet írása:** írj a lenti mezőbe, majd **Enter** (vagy a küldés gomb). Új sort **Shift + Enter**-rel kezdesz. A **Csatolás (kép, PDF, Word, Excel)** gombbal legfeljebb 5 fájlt csatolhatsz (kép, PDF, Word vagy Excel). Az üzenet nem változtat a feladat állapotán; mindenki értesítést kap, aki a feladaton dolgozik.
+**Üzenet írása:** írj a lenti mezőbe, majd **Enter** (vagy a küldés gomb). Új sort **Shift + Enter**-rel kezdesz. A **Csatolás (kép, PDF, Word, Excel)** gombbal legfeljebb 5 fájlt csatolhatsz (kép, PDF, Word vagy Excel). Az üzenet nem változtat a feladat állapotán; értesítést azok kapnak, akik éppen a feladaton dolgoznak (lásd lent).
 
 **Megjelölés (@):** írj egy **@** jelet, és kezdd el a nevet — megjelenik a résztvevők listája. A **↑ / ↓** nyilakkal választasz, **Enter**-rel vagy **Tab**-bal beszúrod. A megjelölt név kiemelve látszik (ha téged jelöltek meg, erősebben), és a megjelölt „Megjelöltek: …” értesítést kap.
 
@@ -69,7 +69,12 @@ A Beszélgetés úgy működik, mint egy csoportos csevegő:
 
 **Saját üzenet javítása, törlése:** a saját üzeneted mellett a **ceruza** ikonnal szerkesztheted (**Enter** ment, **Esc** elveti) — utána „szerkesztve” felirat áll rajta; ha új embert jelöltél meg, ő értesítést kap. A **kuka** ikonnal (megerősítés után) törölheted: a helyén „Törölt üzenet” marad, hogy a válaszok érthetők maradjanak.
 
-**Lezárt feladat:** ha a feladat minden példánya lezárult (kész, visszavont), a beszélgetés olvasható marad, de írni már nem lehet. A beszélgetést csak a résztvevők írhatják; aki jogosultsággal minden feladatot lát, csak olvassa.
+**Kész feladat:** a késznek jelölt feladat beszélgetésébe továbbra is írhattok. Ha a feladatnak már egyetlen kész vagy nyitott példánya sincs (visszavonták vagy továbbadták), a beszélgetés csak olvasható. Írni csak a résztvevők tudnak; aki jogosultsággal minden feladatot lát, csak olvassa.
+
+**Ki kap értesítést?** A fejléc alatti sort lenyitva látod a résztvevőket és azt, hogyan kapcsolódnak a feladathoz:
+
+- **Most érintett (értesítést kap)** — egyszerű és csoportos feladatnál mindenki, aki a feladaton van. Egy modulból érkező, több lépéses feladatnál csak az aktuális lépés felelőse és kiadója, valamint a folyamat gazdája.
+- **Korábban érintett (csak @említésre)** — aki egy korábbi lépésben vett részt. Olvashatja a beszélgetést, de új üzenetről csak akkor kap értesítést, ha **@** jellel megjelölöd.
 
 **Korábbi üzenetek:** a közös beszélgetés előtti (2026. novemberi) üzenetek is itt látszanak, időrendben. Csoportos feladatnál ezek eredetileg csak a kiadó és az adott résztvevő között szóltak — ezért továbbra is csak ők látják, „korábbi üzenet — csak … és a kiadó látta” jelöléssel.
 
@@ -107,4 +112,4 @@ Nálad a feladat **Továbbadva** állapottal lezárul (a Lezártak között megm
 - [Vezérlőpult (kezdőoldal)](/help/vezerlopult)
 - [Jelzések — értesítésközpont](/help/jelzesek)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

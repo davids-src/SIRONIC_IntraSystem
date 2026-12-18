@@ -22,6 +22,7 @@ import {
   FELADAT_LEPES_MAX,
   FELADAT_LEPES_NEV_MAX,
   FELADAT_NYITOTT_ALLAPOTOK,
+  FELADAT_UJRANYITAS_ELOTAG,
   FELADAT_PERMISSIONS,
   FELADAT_PRIORITAS_LABELS,
   FELADAT_SZOVEG_MAX,
@@ -149,6 +150,7 @@ function muveletek(f: IFeladat, viewer: FeladatViewer): FeladatSor["muveletek"] 
     tovabbad: felelos && (a === "kiadva" || a === "elfogadva") && !f.sajat,
     lepesek: felelos && (a === "kiadva" || a === "elfogadva"),
     kezel: kiado && isNyitott(f),
+    ujranyit: kiado && a === "lezarva" && !f.sajat && !f.kapcsolat,
   };
 }
 
@@ -1063,6 +1065,42 @@ export const feladatApi = {
     return { ok: true, feladat: celOf(f) };
   },
 
+  /**
+   * The kiadó does not accept the closing (T-55): the task goes back to the felelős as
+   * `elfogadva`, with the reason in its history. The deadline stays as it was.
+   */
+  async ujranyitFeladatot(
+    viewer: FeladatViewer,
+    id: string,
+    indok?: string,
+  ): Promise<Result> {
+    await connectDB();
+    const f = await findFeladat(id);
+    if (!f || !(isFelelos(f, viewer) || isKiado(f, viewer)))
+      return { ok: false, message: NINCS };
+    if (!muveletek(f, viewer).ujranyit) {
+      if (!isKiado(f, viewer))
+        return { ok: false, message: "Csak az küldheti vissza, aki kiadta" };
+      if (allapotOf(f) !== "lezarva")
+        return { ok: false, message: "Csak lezárt feladatot lehet visszaküldeni" };
+      return { ok: false, message: "Ezt a feladatot nem lehet visszaküldeni" };
+    }
+    const ok = cleanSzoveg(indok);
+    if (!ok)
+      return {
+        ok: false,
+        message: "Írd meg, mit kell még csinálni — ezt látja a felelős",
+      };
+    appendStatusChange(
+      f,
+      "elfogadva",
+      viewer.userId,
+      `${FELADAT_UJRANYITAS_ELOTAG}${ok}`,
+    );
+    await f.save();
+    return { ok: true, feladat: celOf(f) };
+  },
+
   /** The kiadó takes back a task that is not done yet. */
   async visszavonFeladatot(
     viewer: FeladatViewer,
@@ -1697,7 +1735,9 @@ export const feladatApi = {
    */
   async createKapcsoltFeladat(input: {
     kiadoId: string;
-    felelosId: string;
+    /** One felelős — or `felelosIds` for a linked group task (one copy each, shared thread). */
+    felelosId?: string;
+    felelosIds?: string[];
     cim: string;
     leiras?: string;
     hatarido: string;
@@ -1706,15 +1746,25 @@ export const feladatApi = {
     lepesek?: string[];
     /** Default: the owning entity's category (`KAPCSOLAT_KATEGORIAK`), #65. */
     kategoria?: string;
-  }): Promise<{ id: string; message?: string }> {
+  }): Promise<{
+    id: string;
+    /** Every copy (one per felelős) — all carry the `kapcsolat`. */
+    peldanyok?: Array<{ id: string; felelosId: string }>;
+    message?: string;
+  }> {
     await connectDB();
     const k = input.kapcsolat;
     if (!k.modul || !k.tipus || !k.id || !k.url)
       return { id: "", message: "Hiányos kapcsolat" };
+    const felelosIds = input.felelosIds?.length
+      ? input.felelosIds
+      : input.felelosId
+        ? [input.felelosId]
+        : [];
     const r = await feladatApi.createFeladat(
       { userId: input.kiadoId, permissions: [] },
       {
-        felelosIds: [input.felelosId],
+        felelosIds,
         cim: input.cim,
         leiras: input.leiras,
         hatarido: input.hatarido,
@@ -1729,8 +1779,9 @@ export const feladatApi = {
       .filter(Boolean)
       .slice(0, FELADAT_LEPES_MAX)
       .map((nev) => ({ nev, kesz: false }));
-    await Feladat.updateOne(
-      { _id: r.id },
+    const peldanyok = r.peldanyok ?? [{ id: r.id, felelosId: felelosIds[0]! }];
+    await Feladat.updateMany(
+      { _id: { $in: peldanyok.map((p) => p.id) } },
       {
         $set: {
           kapcsolat: {
@@ -1745,7 +1796,7 @@ export const feladatApi = {
         },
       },
     ).exec();
-    return { id: r.id };
+    return { id: r.id, peldanyok };
   },
 
   /** The tasks linked to an entity (optionally one szakasz), newest first. */
@@ -1807,27 +1858,64 @@ export const feladatApi = {
   /**
    * The owning module closes the open tasks of an entity (step) — e.g. the step was finished
    * elsewhere or the entity was dropped. No hook fires: the module itself asked for it.
+   *
+   * `tobbiekVisszavonva` (T-59): a step several people got in parallel (e.g. "Foglalkozunk
+   * vele?") was settled by one of them — only the actor's copy ends `lezarva`, the others end
+   * `visszavonva` ("Más döntött: …"), so they leave the thread's notifications and stay readers.
    */
   async lezarKapcsoltFeladatok(
     kapcsolat: { modul: string; tipus: string; id: string; szakasz?: string },
     actorId: string,
     megjegyzes?: string,
-  ): Promise<{ db: number }> {
+    /**
+     * `kiveveFelelosId`: leave this felelős's copy open (the one who took the step over, T-57).
+     * `tobbiekVisszavonva`: copies of others than the actor end `visszavonva` (T-59).
+     */
+    opts: { kiveveFelelosId?: string; tobbiekVisszavonva?: boolean } = {},
+  ): Promise<{ db: number; felelosIds: string[] }> {
     await connectDB();
+    const kiveveFelelosId = opts.kiveveFelelosId;
     const rows = await Feladat.find({
       ...kapcsoltSzuro(kapcsolat),
       "status.key": { $in: FELADAT_NYITOTT_ALLAPOTOK },
+      ...(kiveveFelelosId && Types.ObjectId.isValid(kiveveFelelosId)
+        ? { "assignee.userId": { $ne: new Types.ObjectId(kiveveFelelosId) } }
+        : {}),
     }).exec();
+    const szoveg = cleanSzoveg(megjegyzes) ?? "Lezárva a kapcsolt tételnél";
+    const sajat = (f: (typeof rows)[number]) =>
+      f.assignee?.userId ? String(f.assignee.userId) === actorId : false;
+    let actorNev: string | undefined;
+    if (opts.tobbiekVisszavonva && rows.some((f) => !sajat(f))) {
+      const u = Types.ObjectId.isValid(actorId)
+        ? await User.findById(actorId).select("name email").lean().exec()
+        : null;
+      actorNev = u ? u.name || u.email : undefined;
+    }
     for (const f of rows) {
-      appendStatusChange(
-        f,
-        "lezarva",
-        actorId,
-        cleanSzoveg(megjegyzes) ?? "Lezárva a kapcsolt tételnél",
-      );
+      if (opts.tobbiekVisszavonva && !sajat(f)) {
+        appendStatusChange(
+          f,
+          "visszavonva",
+          actorId,
+          [
+            `Más döntött${actorNev ? `: ${actorNev}` : ""}`,
+            megjegyzes ? szoveg : undefined,
+          ]
+            .filter(Boolean)
+            .join(" — "),
+        );
+      } else {
+        appendStatusChange(f, "lezarva", actorId, szoveg);
+      }
       await f.save();
     }
-    return { db: rows.length };
+    return {
+      db: rows.length,
+      felelosIds: rows.flatMap((f) =>
+        f.assignee?.userId ? [String(f.assignee.userId)] : [],
+      ),
+    };
   },
 
   /**

@@ -11,6 +11,7 @@ import {
   Input,
   Label,
   Textarea,
+  SearchSelect,
 } from "@erp/ui";
 import { RMA_ALLAPOT_LABELS, type RmaAllapot } from "@erp/keszlet/client";
 import { getFelhasznalokAction, rmaAtadAction, rmaAtmenetAction } from "../../actions";
@@ -82,7 +83,7 @@ export function RmaMuveletek({
           {cel === "atad" ? (
             <div className="flex flex-col gap-2">
               <Label htmlFor="rma-user">Felelős</Label>
-              <select
+              <SearchSelect
                 id="rma-user"
                 className={SELECT_CLASS}
                 value={userId}
@@ -94,7 +95,7 @@ export function RmaMuveletek({
                     {u.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
           ) : (
             <div className="flex flex-col gap-3">

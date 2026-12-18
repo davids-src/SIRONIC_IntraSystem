@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input, Textarea } from "@erp/ui";
+import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import type { ProjektDetail } from "@erp/projekt";
 import { createProjektAction, updateProjektAction, type FormState } from "../actions";
 import { Field, FormActions, FormSection, SELECT_CLASS } from "./layout";
@@ -45,7 +45,7 @@ export function ProjektForm({
           <Input id="nev" name="nev" defaultValue={projekt?.nev} required />
         </Field>
         <Field label="Partner" htmlFor="partnerId" error={err?.partnerId?.[0]}>
-          <select
+          <SearchSelect
             id="partnerId"
             name="partnerId"
             defaultValue={projekt?.partnerId ?? ""}
@@ -57,10 +57,10 @@ export function ProjektForm({
                 {p.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field label="Felelős" htmlFor="felelosId">
-          <select
+          <SearchSelect
             id="felelosId"
             name="felelosId"
             defaultValue={projekt?.felelosId ?? ""}
@@ -72,7 +72,7 @@ export function ProjektForm({
                 {u.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field label="Kategória" htmlFor="kategoria">
           <Input id="kategoria" name="kategoria" defaultValue={projekt?.kategoria} />

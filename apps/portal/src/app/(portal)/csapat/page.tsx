@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Input, Label } from "@erp/ui";
+import { Input, Label, SearchSelect } from "@erp/ui";
 import {
   PORTAL_PERMISSIONS,
   PORTAL_ROLE_ADMIN,
@@ -93,7 +93,7 @@ export default async function CsapatPage() {
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="szerepkor">Szerepkör</Label>
-            <select
+            <SearchSelect
               id="szerepkor"
               name="szerepkor"
               defaultValue={PORTAL_ROLE_VIEWER}
@@ -101,7 +101,7 @@ export default async function CsapatPage() {
             >
               <option value={PORTAL_ROLE_VIEWER}>Megtekintő (csak olvasás)</option>
               <option value={PORTAL_ROLE_ADMIN}>Adminisztrátor</option>
-            </select>
+            </SearchSelect>
           </div>
         </ActionForm>
       </div>

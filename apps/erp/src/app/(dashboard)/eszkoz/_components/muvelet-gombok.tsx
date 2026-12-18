@@ -12,6 +12,7 @@ import {
   DialogTitle,
   Label,
   Textarea,
+  SearchSelect,
 } from "@erp/ui";
 import {
   FIZIKAI_ALLAPOTOK,
@@ -192,7 +193,7 @@ export function MuveletGombok({
       >
         <div className="flex flex-col gap-2">
           <Label htmlFor="cel-user">Kinek adod ki?</Label>
-          <select
+          <SearchSelect
             id="cel-user"
             className={SELECT_CLASS}
             value={celUserId}
@@ -204,7 +205,7 @@ export function MuveletGombok({
                 {u.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <JegyzetMezo value={jegyzet} onChange={setJegyzet} />
       </MuveletDialog>
@@ -219,7 +220,7 @@ export function MuveletGombok({
       >
         <div className="flex flex-col gap-2">
           <Label htmlFor="fizikai">Fizikai állapot</Label>
-          <select
+          <SearchSelect
             id="fizikai"
             className={SELECT_CLASS}
             value={fizikai}
@@ -230,7 +231,7 @@ export function MuveletGombok({
                 {FIZIKAI_ALLAPOT_LABELS[k]}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <JegyzetMezo value={jegyzet} onChange={setJegyzet} />
       </MuveletDialog>

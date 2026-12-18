@@ -10,7 +10,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from "lucide-react";
-import { Button, Checkbox, Combobox, Input, Label, cn } from "@erp/ui";
+import { Button, Checkbox, Combobox, Input, Label, cn, SearchSelect } from "@erp/ui";
 import { FOLYAMAT_LEPES_MAX, type FolyamatSablonSor } from "@erp/feladat/client";
 import { folyamatSablonMentesAction } from "../folyamat/actions";
 
@@ -169,7 +169,7 @@ export function FolyamatSzerkeszto({
           <Label htmlFor={`${azon}-sablon`} className="text-muted-foreground text-xs">
             Mentett folyamat betöltése
           </Label>
-          <select
+          <SearchSelect
             id={`${azon}-sablon`}
             className="border-input bg-background h-8 rounded-md border px-2 text-sm"
             defaultValue=""
@@ -185,7 +185,7 @@ export function FolyamatSzerkeszto({
                 {s.megosztott && !s.sajat ? " (közös)" : ""} · {s.lepesek.length} lépés
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       )}
 

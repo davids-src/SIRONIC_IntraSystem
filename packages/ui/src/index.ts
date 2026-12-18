@@ -7,6 +7,9 @@ export type {
   ColumnType,
   BadgeTone,
   RowIssue,
+  BulkActionResult,
+  BulkActionOption,
+  DataTableBulkAction,
   DataTableQuery,
   DataTableProps,
   DataTableMode,
@@ -189,3 +192,14 @@ export {
   GEO_STATUS_MESSAGES,
   type GeoStatus,
 } from "./hooks/use-geolocation";
+export {
+  SearchSelect,
+  SearchMultiSelect,
+  SEARCH_SELECT_CLASS,
+  parseSelectChildren,
+  filterSearchOptions,
+  type SearchSelectOption,
+  type SearchSelectProps,
+  type SearchSelectChangeEvent,
+  type SearchMultiSelectProps,
+} from "./components/search-select";

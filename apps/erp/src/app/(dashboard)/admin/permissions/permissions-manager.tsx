@@ -194,11 +194,13 @@ function RolePermissionsCard({
   users: UserOption[];
 }) {
   const enabledCount = role.permissionIds.length;
+  const aktivIds = new Set(users.filter((u) => u.isActive).map((u) => u.id));
+  const aktivDb = role.memberIds.filter((id) => aktivIds.has(id)).length;
   const locked = role.isSystem && role.key === "admin";
 
   return (
     <Collapsible defaultOpen={false}>
-      <Card>
+      <Card id={`role-${role.key}`}>
         <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-3">
           <CollapsibleTrigger className="flex min-w-0 flex-1 items-start gap-2 text-left [&[data-state=open]>svg]:rotate-180">
             <ChevronDownIcon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0 transition-transform" />
@@ -210,7 +212,9 @@ function RolePermissionsCard({
                   {enabledCount} jog
                 </Badge>
                 <Badge variant="outline" className="font-normal">
-                  {role.memberIds.length} felhasználó
+                  {aktivDb} aktív felhasználó
+                  {role.memberIds.length > aktivDb &&
+                    ` (${role.memberIds.length} összesen)`}
                 </Badge>
               </CardTitle>
               <CardDescription className="mt-1">

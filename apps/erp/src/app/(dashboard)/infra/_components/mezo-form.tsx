@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input, Textarea } from "@erp/ui";
+import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import {
   Field,
   FormActions,
@@ -90,7 +90,7 @@ export function MezoForm({
                     className="font-mono text-xs"
                   />
                 ) : m.type === "select" ? (
-                  <select
+                  <SearchSelect
                     id={m.name}
                     name={m.name}
                     defaultValue={v == null ? "" : String(v)}
@@ -101,7 +101,7 @@ export function MezoForm({
                         {o.label}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 ) : m.type === "checkbox" ? (
                   <input
                     id={m.name}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Label, cn } from "@erp/ui";
+import { Label, cn, SearchSelect, type SearchSelectProps } from "@erp/ui";
 
 /** Small presentational helpers shared by the Partner forms and detail pages (no state). */
 
@@ -15,14 +15,14 @@ export function FormSection({
   columns?: 1 | 2;
 }) {
   return (
-    <section className="bg-card flex flex-col gap-4 rounded-xl border p-5 shadow-sm">
-      <div>
+    <section className="bg-card flex flex-col overflow-hidden rounded-xl border shadow-sm">
+      <div className="bg-card-header border-b px-5 py-3">
         <h2 className="text-base font-semibold">{title}</h2>
         {description && (
           <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>
         )}
       </div>
-      <div className={cn("grid gap-4", columns === 2 && "sm:grid-cols-2")}>
+      <div className={cn("grid gap-4 p-5", columns === 2 && "sm:grid-cols-2")}>
         {children}
       </div>
     </section>
@@ -56,27 +56,25 @@ export function Field({
   );
 }
 
-/** Native select styled like `Input` — the UI kit has no Select primitive. */
+/** `SearchSelect` fed by an option list (the name is historic: it is no longer a native select). */
 export function NativeSelect({
   options,
   placeholder,
   ...props
-}: React.ComponentProps<"select"> & {
+}: Omit<SearchSelectProps, "options" | "children" | "placeholder"> & {
   options: Array<{ value: string; label: string }>;
+  /** Label of the empty ("nothing chosen") entry; without it there is none. */
   placeholder?: string;
 }) {
   return (
-    <select
-      className="border-input bg-background focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+    <SearchSelect
       {...props}
-    >
-      {placeholder !== undefined && <option value="">{placeholder}</option>}
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+      options={
+        placeholder !== undefined
+          ? [{ value: "", label: placeholder }, ...options]
+          : options
+      }
+    />
   );
 }
 
@@ -131,12 +129,12 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="bg-card flex flex-col gap-3 rounded-xl border p-5 shadow-sm">
-      <div>
+    <section className="bg-card flex flex-col overflow-hidden rounded-xl border shadow-sm">
+      <div className="bg-card-header border-b px-5 py-3">
         <h2 className="text-base font-semibold">{title}</h2>
         {description && <p className="text-muted-foreground text-xs">{description}</p>}
       </div>
-      {children}
+      <div className="flex flex-col gap-3 p-5">{children}</div>
     </section>
   );
 }

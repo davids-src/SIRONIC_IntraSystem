@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input, Textarea } from "@erp/ui";
+import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import { STACK_TIPUSOK, STACK_TIPUS_LABELS, type StackTipus } from "@erp/infra/client";
 import { Field, SELECT_CLASS } from "../../eszkoz/_components/form/form-layout";
 import {
@@ -192,7 +192,7 @@ export function OldalPartner({
   if (!irhat)
     return <span>{nev ?? (stackPartner ? `${stackPartner} (stack)` : "Belső")}</span>;
   return (
-    <select
+    <SearchSelect
       className="border-input bg-background h-8 max-w-[14rem] rounded-md border px-2 text-sm"
       value={partnerId}
       disabled={pending}
@@ -215,7 +215,7 @@ export function OldalPartner({
           {p.nev}
         </option>
       ))}
-    </select>
+    </SearchSelect>
   );
 }
 
@@ -242,7 +242,7 @@ export function NaploNezo({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Konténer" htmlFor="naplo-konteiner">
-          <select
+          <SearchSelect
             id="naplo-konteiner"
             className={SELECT_CLASS}
             value={konteiner}
@@ -251,10 +251,10 @@ export function NaploNezo({
             {konteynerek.map((k) => (
               <option key={k.nev}>{k.nev}</option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field label="Sorok" htmlFor="naplo-tail">
-          <select
+          <SearchSelect
             id="naplo-tail"
             className={SELECT_CLASS}
             value={tail}
@@ -265,7 +265,7 @@ export function NaploNezo({
                 {n}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Button variant="outline" loading={pending} onClick={betolt}>
           Napló betöltése
@@ -389,20 +389,25 @@ export function StackAdatokForm({
         htmlFor="tipus"
         hint="Projekt: egy projekt több image-gel. Szolgáltatás: egy szolgáltatás, amelyhez több oldal (partner) tartozik. Rendszer: saját infrastruktúra."
       >
-        <select id="tipus" name="tipus" defaultValue={tipus} className={SELECT_CLASS}>
+        <SearchSelect
+          id="tipus"
+          name="tipus"
+          defaultValue={tipus}
+          className={SELECT_CLASS}
+        >
           {STACK_TIPUSOK.map((t) => (
             <option key={t} value={t}>
               {STACK_TIPUS_LABELS[t]}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </Field>
       <Field
         label="Partner"
         htmlFor="partnerId"
         hint="Alapértelmezett partner az összes oldalra; az oldalnál felülírható."
       >
-        <select
+        <SearchSelect
           id="partnerId"
           name="partnerId"
           defaultValue={partnerId ?? ""}
@@ -414,7 +419,7 @@ export function StackAdatokForm({
               {p.nev}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </Field>
       <Field label="Megjegyzés" htmlFor="leiras" className="sm:col-span-2">
         <Input id="leiras" name="leiras" defaultValue={leiras ?? ""} maxLength={500} />
@@ -507,7 +512,7 @@ export function SablonValasztek({
       <label htmlFor="sablon" className="text-sm font-medium">
         Kiindulás sablonból
       </label>
-      <select
+      <SearchSelect
         id="sablon"
         className={SELECT_CLASS}
         value={kivalasztott ?? ""}
@@ -525,7 +530,7 @@ export function SablonValasztek({
             {s.nev}
           </option>
         ))}
-      </select>
+      </SearchSelect>
       <p className="text-muted-foreground text-xs">
         A sablon kiválasztása előtölti a compose fájlt és a környezeti változókat; az
         űrlapon utána szabadon módosíthatod.

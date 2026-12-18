@@ -12,6 +12,7 @@ import {
   type SzallitolevelListItem,
   type SzamlaListItem,
 } from "@erp/bizonylat/client";
+import { hataridoJelzes } from "@/lib/sorjelzesek";
 
 const FT = new Intl.NumberFormat("hu-HU");
 const ft = (v: unknown) => (typeof v === "number" ? `${FT.format(v)} Ft` : "");
@@ -94,7 +95,11 @@ export function JotallasTabla({ data, query, total }: Props<JotallasListItem>) {
       basePath="/bizonylat/jotallasok"
       rowHref={(row) => `/bizonylat/jotallasok/${row._id}`}
       rowIssues={(row) =>
-        row.archivalt ? [{ tone: "warning", message: "Archivált jegy" }] : []
+        row.archivalt
+          ? [{ tone: "warning", message: "Archivált jegy" }]
+          : row.allapot === "aktiv"
+            ? hataridoJelzes(row.lejarat, "A jótállás")
+            : []
       }
     />
   );

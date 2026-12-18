@@ -21,7 +21,7 @@ export function Panel({
     <section
       className={cn("bg-card overflow-hidden rounded-xl border shadow-sm", className)}
     >
-      <header className="bg-muted/40 flex items-center justify-between gap-2 border-b px-5 py-3">
+      <header className="bg-card-header flex items-center justify-between gap-2 border-b px-5 py-3">
         <div>
           <h2 className="text-base leading-6 font-semibold">{title}</h2>
           {description && <p className="text-muted-foreground text-xs">{description}</p>}

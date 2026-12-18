@@ -112,6 +112,11 @@ export type FeladatSor = {
      * actions (comment to all, add / withdraw members, change the elsődleges felelős).
      */
     kezel: boolean;
+    /**
+     * Don't accept the closing (T-55): the kiadó sends a `lezarva` task back to the felelős with
+     * a reason. Not on a saját task, nor on a module-linked one (its flow already moved on).
+     */
+    ujranyit: boolean;
   };
 };
 

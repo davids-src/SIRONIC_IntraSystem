@@ -3,6 +3,7 @@
 import { DataTable } from "@erp/ui";
 import type { DataTableQuery } from "@erp/ui";
 import { PROJEKT_LIST_COLUMNS, type ProjektListItem } from "@erp/projekt/client";
+import { hataridoJelzes } from "@/lib/sorjelzesek";
 
 export function ProjektekTable({
   data,
@@ -22,6 +23,9 @@ export function ProjektekTable({
       total={total}
       basePath="/projekt"
       rowHref={(row) => `/projekt/${row._id}`}
+      rowIssues={(row) =>
+        row.allapot === "nyitott" ? hataridoJelzes(row.hatarido, "A határidő") : []
+      }
       emptyMessage="Nincs a szűrésnek megfelelő projekt."
     />
   );

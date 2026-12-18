@@ -14,6 +14,7 @@ import {
   Input,
   Label,
   Textarea,
+  SearchSelect,
 } from "@erp/ui";
 import type { HetiTervSor } from "@erp/projekt";
 import {
@@ -114,7 +115,7 @@ function TervDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <Label htmlFor="ht-felelos">Felelős</Label>
-              <select
+              <SearchSelect
                 id="ht-felelos"
                 className={SELECT_CLASS}
                 value={felelosId}
@@ -129,11 +130,11 @@ function TervDialog({
                     {u.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="ht-prio">Prioritás</Label>
-              <select
+              <SearchSelect
                 id="ht-prio"
                 className={SELECT_CLASS}
                 value={prioritas}
@@ -144,7 +145,7 @@ function TervDialog({
                     {PRIORITAS_LABELS[p]}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="ht-hat">Határidő</Label>
@@ -157,7 +158,7 @@ function TervDialog({
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="ht-projekt">Projekt</Label>
-              <select
+              <SearchSelect
                 id="ht-projekt"
                 className={SELECT_CLASS}
                 value={projektId}
@@ -169,7 +170,7 @@ function TervDialog({
                     {p.azonosito} — {p.nev}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="ht-hibajegy">Hibajegy azonosító</Label>
@@ -266,7 +267,7 @@ function Kartya({
         />
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <SearchSelect
             aria-label="Állapot"
             className={`${SELECT_CLASS} !h-8 !w-auto`}
             value={terv.allapot}
@@ -282,7 +283,7 @@ function Kartya({
                 {HETI_ALLAPOT_LABELS[a]}
               </option>
             ))}
-          </select>
+          </SearchSelect>
           {szerkeszthet && (
             <ArchivGombok
               kompakt
@@ -358,7 +359,7 @@ export function HetiBoard({
         <Button asChild variant="ghost" size="sm">
           <Link href="/projekt/heti-terv">Ez a hét</Link>
         </Button>
-        <select
+        <SearchSelect
           aria-label="Felelős szűrő"
           className={`${SELECT_CLASS} !w-auto`}
           value={felelosSzuro}
@@ -370,7 +371,7 @@ export function HetiBoard({
               {u.id === sajatId ? `${u.name} (én)` : u.name}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         <Button asChild variant="outline" size="sm">
           <Link href={href({ ev, het }, { archivalt: !archivaltakkal })}>
             {archivaltakkal ? "Archiváltak elrejtése" : "Archiváltak mutatása"}

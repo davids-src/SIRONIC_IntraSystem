@@ -228,7 +228,7 @@ describe("közös beszélgetés (#68)", () => {
     ).toBe(false);
   });
 
-  it("is read-only once the task is closed", async () => {
+  it("stays writable after closing (T-55), read-only once withdrawn", async () => {
     const bela = await fiok("Nagy Béla");
     const anna = await fiok("Kiss Anna");
     const { id } = await feladatApi.createFeladat(v(bela), {
@@ -239,10 +239,27 @@ describe("közös beszélgetés (#68)", () => {
     });
     await feladatApi.dontFeladatrol(v(anna), id, { elfogad: true });
     await feladatApi.lezarFeladatot(v(anna), id);
-    const szal = await feladatUzenetApi.getFeladatSzal(v(anna), id);
-    expect(szal!.irhat).toBe(false);
+    // The kiadó reacts to the finished task, the felelős answers — and is notified.
+    expect((await feladatUzenetApi.getFeladatSzal(v(bela), id))!.irhat).toBe(true);
+    const r = await feladatUzenetApi.kuldUzenet(v(bela), id, { szoveg: "Hol a B sor?" });
+    expect(r).toMatchObject({
+      ok: true,
+      cimzettek: [{ userId: anna.id, feladatId: id }],
+    });
     expect(
-      await feladatUzenetApi.kuldUzenet(v(anna), id, { szoveg: "Még valami" }),
+      (await feladatUzenetApi.kuldUzenet(v(anna), id, { szoveg: "Pótolom" })).ok,
+    ).toBe(true);
+
+    const { id: masik } = await feladatApi.createFeladat(v(bela), {
+      felelosIds: [anna.id],
+      cim: "Visszavonandó",
+      hatarido: nap(1),
+      kategoria: "Projektek",
+    });
+    await feladatApi.visszavonFeladatot(v(bela), masik);
+    expect((await feladatUzenetApi.getFeladatSzal(v(anna), masik))!.irhat).toBe(false);
+    expect(
+      await feladatUzenetApi.kuldUzenet(v(anna), masik, { szoveg: "Még valami" }),
     ).toMatchObject({
       ok: false,
       message: "A feladat le van zárva — már nem lehet írni",
@@ -271,6 +288,124 @@ describe("közös beszélgetés (#68)", () => {
     await feladatUzenetApi.getFeladatSzal(v(cili), ciliId, { olvasott: true });
     const szal = await feladatUzenetApi.getFeladatSzal(v(anna), annaId);
     expect(szal!.latta.map((l) => l.nev)).toEqual(["Tóth Cili"]);
+  });
+});
+
+describe("kapcsolt folyamat résztvevői (T-59)", () => {
+  const kapcsolat = { modul: "vallalkozas", tipus: "ajanlatkeres", id: "AK-1" };
+  const lepes = (szakasz: string, nev: string) => ({
+    ...kapcsolat,
+    szakasz,
+    url: "/vallalkozas/ajanlatkeresek/AK-1",
+    cimke: `Ajánlatkérés AK-1 · ${nev}`,
+  });
+
+  it("notifies only the current step and the owner; the others only on an @mention", async () => {
+    const admin = await fiok("Rendszer Admin");
+    const dani = await fiok("Döntő Dani");
+    const eva = await fiok("Elek Éva");
+    const feri = await fiok("Kovács Feri");
+    const gabi = await fiok("Gál Gabi");
+
+    // Two parallel decision copies given by the importer (the sysadmin).
+    for (const d of [dani, eva])
+      await feladatApi.createKapcsoltFeladat({
+        kiadoId: admin.id,
+        felelosId: d.id,
+        cim: "Foglalkozunk vele?",
+        hatarido: nap(1),
+        kapcsolat: lepes("dontes", "Foglalkozunk vele?"),
+      });
+    // Dani decides: his copy is done, Éva's withdrawn ("Más döntött").
+    expect(
+      await feladatApi.lezarKapcsoltFeladatok(
+        { ...kapcsolat, szakasz: "dontes" },
+        dani.id,
+        "Döntés: igen",
+        { tobbiekVisszavonva: true },
+      ),
+    ).toMatchObject({ db: 2 });
+    // Step 1 (Feri) is done, step 2 (Gabi) runs — both given by Dani.
+    const { id: feriId } = await feladatApi.createKapcsoltFeladat({
+      kiadoId: dani.id,
+      felelosId: feri.id,
+      cim: "Felmérés",
+      hatarido: nap(2),
+      kapcsolat: lepes("s1", "Felmérés"),
+    });
+    await feladatApi.lezarKapcsoltFeladatok(
+      { ...kapcsolat, szakasz: "s1" },
+      feri.id,
+      "kész",
+    );
+    const { id: gabiId } = await feladatApi.createKapcsoltFeladat({
+      kiadoId: dani.id,
+      felelosId: gabi.id,
+      cim: "Árazás",
+      hatarido: nap(3),
+      kapcsolat: lepes("s2", "Árazás"),
+    });
+
+    const evaCopy = await Feladat.findOne({ "assignee.userId": eva.id }).exec();
+    expect(evaCopy!.status.key).toBe("visszavonva");
+    expect(evaCopy!.status.note).toMatch(/^Más döntött: Döntő Dani/);
+
+    const szal = (await feladatUzenetApi.getFeladatSzal(v(gabi), gabiId))!;
+    const r = new Map(szal.resztvevok.map((t) => [t.nev, t]));
+    expect(r.get("Gál Gabi")).toMatchObject({
+      ertesul: true,
+      kapcsolodas: "Felelős — Árazás (elfogadásra vár)",
+    });
+    expect(r.get("Döntő Dani")).toMatchObject({
+      ertesul: true,
+      kapcsolodas: "Kiadó — a folyamat gazdája",
+    });
+    expect(r.get("Rendszer Admin")).toMatchObject({
+      ertesul: false,
+      kapcsolodas: "Kiadó volt — Foglalkozunk vele?",
+    });
+    expect(r.get("Elek Éva")).toMatchObject({
+      ertesul: false,
+      aktiv: false,
+      kapcsolodas: "Foglalkozunk vele? — más döntött",
+    });
+    expect(r.get("Kovács Feri")).toMatchObject({
+      ertesul: false,
+      aktiv: true,
+      kapcsolodas: "Felelős volt — Felmérés (kész)",
+    });
+
+    const k = await feladatUzenetApi.kuldUzenet(v(gabi), gabiId, {
+      szoveg: "Az árazás elindult, @Kovács Feri nézd meg a felmérést",
+    });
+    expect(k.ok).toBe(true);
+    expect(k.cimzettek!.map((c) => c.userId)).toEqual([dani.id]);
+    expect(k.emlitettek!.map((c) => c.userId)).toEqual([feri.id]);
+    // An earlier felelős may still write (T-55) — but the importer is not pushed for it.
+    const f = await feladatUzenetApi.kuldUzenet(v(feri), feriId, { szoveg: "Megnéztem" });
+    expect(f.ok).toBe(true);
+    expect(f.cimzettek!.map((c) => c.userId).sort()).toEqual([dani.id, gabi.id].sort());
+  });
+
+  it("after the last step closed, its people are still notified (T-55 reaction)", async () => {
+    const dani = await fiok("Döntő Dani");
+    const feri = await fiok("Kovács Feri");
+    const { id } = await feladatApi.createKapcsoltFeladat({
+      kiadoId: dani.id,
+      felelosId: feri.id,
+      cim: "Felmérés",
+      hatarido: nap(2),
+      kapcsolat: lepes("s1", "Felmérés"),
+    });
+    await feladatApi.lezarKapcsoltFeladatok(
+      { ...kapcsolat, szakasz: "s1" },
+      feri.id,
+      "kész",
+    );
+    const k = await feladatUzenetApi.kuldUzenet(v(dani), id, {
+      szoveg: "Ez még hiányos",
+    });
+    expect(k.cimzettek!.map((c) => c.userId)).toEqual([feri.id]);
   });
 });
 

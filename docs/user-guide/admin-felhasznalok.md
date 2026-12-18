@@ -47,9 +47,13 @@ Itt inaktiválhatod is a fiókot, ha valaki már nem dolgozik a rendszerben. Az 
 
 Egy felhasználó sorában a **Jelszó-visszaállító e-mail küldése** gombbal jelszó-visszaállító linket küldhetsz a felhasználónak — nincs szükség arra, hogy ismerd vagy beállítsd helyette az új jelszót.
 
+## Mit ad egy szerepkör?
+
+A felhasználó létrehozásakor, szerkesztésekor és meghívásakor minden szerepkör alatt látod, hány jogot ad és hány aktív felhasználóé. A sorra kattintva kinyílnak a jogok modulonként, a **Szerepkör megnyitása** link pedig a Szerepkörök oldalra visz.
+
 ## Kapcsolódó fejezetek
 
 - [Szerepkörök és jogosultságok](/help/admin-szerepkorok)
 - [E-mail sablonok](/help/admin-email-sablonok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

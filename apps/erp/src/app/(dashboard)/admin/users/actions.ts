@@ -186,14 +186,21 @@ export async function getUsersEditorData() {
   await requirePermission("users:write");
   await connectDB();
 
-  const [roles, permissions] = await Promise.all([
+  const [roles, permissions, aktivak] = await Promise.all([
     Role.find()
       .populate({ path: "permissionIds", select: "key" })
       .sort({ name: 1 })
       .lean()
       .exec(),
     Permission.find().sort({ group: 1, key: 1 }).lean().exec(),
+    // Active users per role (one pass for all roles).
+    User.aggregate<{ _id: unknown; n: number }>([
+      { $match: { isActive: true } },
+      { $unwind: "$roleIds" },
+      { $group: { _id: "$roleIds", n: { $sum: 1 } } },
+    ]).exec(),
   ]);
+  const aktivDb = new Map(aktivak.map((x) => [String(x._id), x.n]));
 
   return {
     roles: roles.map((r) => ({
@@ -202,6 +209,7 @@ export async function getUsersEditorData() {
       name: r.name,
       description: r.description,
       isSystem: Boolean(r.isSystem),
+      activeMemberCount: aktivDb.get(String(r._id)) ?? 0,
       // What the role grants — the form shows these as "from role" next to direct grants.
       permissionKeys: ((r.permissionIds ?? []) as unknown as Array<{ key?: string }>)
         .map((p) => p?.key)

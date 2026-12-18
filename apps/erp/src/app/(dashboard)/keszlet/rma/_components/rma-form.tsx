@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, SearchSelect } from "@erp/ui";
 import {
   createRmaAction,
   partnerOpciokAction,
@@ -108,7 +108,7 @@ export function RmaForm() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="rma-partner">Ügyfél (partner) *</Label>
-          <select
+          <SearchSelect
             id="rma-partner"
             className={SELECT_CLASS}
             value={partnerId}
@@ -120,7 +120,7 @@ export function RmaForm() {
                 {p.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="rma-db">Mennyiség *</Label>

@@ -46,13 +46,17 @@ export const FELADAT_ALLAPOT_TONES: Record<FeladatAllapot, BadgeTone> = {
 
 /**
  * Still waiting on someone: the felelős (kiadva, elfogadva) or — after a refusal — the kiadó,
- * who either gives it to someone else or withdraws it. Comments are allowed only while open.
+ * who either gives it to someone else or withdraws it. The thread stays writable on these and on
+ * `lezarva` (T-55); the per-task actions (edit, withdraw, steps) need an open state.
  */
 export const FELADAT_NYITOTT_ALLAPOTOK: FeladatAllapot[] = [
   "kiadva",
   "elfogadva",
   "elutasitva",
 ];
+
+/** History note prefix of a refused closing (T-55) — the UI shows the reason after it. */
+export const FELADAT_UJRANYITAS_ELOTAG = "Lezárás nem elfogadva: ";
 
 /** Which list the page shows: given to me, given by me, or — with `hr:feladat:read` — all. */
 export const FELADAT_NEZETEK = ["kapott", "kiadott", "mind"] as const;

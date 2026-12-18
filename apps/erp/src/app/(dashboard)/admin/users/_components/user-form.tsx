@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, Input, Label, Badge, Checkbox, Separator } from "@erp/ui";
 import { PermissionGroupSections } from "@/components/admin/permission-group-sections";
+import { RolePreview } from "./role-preview";
 import { createUserAction, updateUserAction, type UserFormState } from "../actions";
 
 type RoleOption = {
@@ -15,6 +16,7 @@ type RoleOption = {
   isSystem: boolean;
   /** Keys the role grants (create / edit forms); used to show where a right comes from. */
   permissionKeys?: string[];
+  activeMemberCount?: number;
 };
 
 type PermissionOption = {
@@ -195,45 +197,45 @@ export function UserForm({
               const adminLocked =
                 initial?.isLastActiveAdmin && role.key === "admin" && checked;
               return (
-                <label
-                  key={role.id}
-                  className="hover:bg-muted/30 grid cursor-pointer grid-cols-[2.5rem_1fr_6.5rem] items-center gap-2 px-3 py-2.5"
-                >
-                  <Checkbox
-                    name="roleIds"
-                    value={role.id}
-                    checked={roleIds.includes(role.id)}
-                    onCheckedChange={(v) =>
-                      setRoleIds((ids) =>
-                        v
-                          ? [...new Set([...ids, role.id])]
-                          : ids.filter((i) => i !== role.id),
-                      )
-                    }
-                    disabled={adminLocked}
-                    className="justify-self-center"
+                <div key={role.id} className="hover:bg-muted/30">
+                  <label className="grid cursor-pointer grid-cols-[2.5rem_1fr_6.5rem] items-center gap-2 px-3 py-2.5">
+                    <Checkbox
+                      name="roleIds"
+                      value={role.id}
+                      checked={roleIds.includes(role.id)}
+                      onCheckedChange={(v) =>
+                        setRoleIds((ids) =>
+                          v
+                            ? [...new Set([...ids, role.id])]
+                            : ids.filter((i) => i !== role.id),
+                        )
+                      }
+                      disabled={adminLocked}
+                      className="justify-self-center"
+                    />
+                    <span className="text-sm">
+                      <span className="font-medium">{role.name}</span>
+                    </span>
+                    <span className="flex justify-end gap-1">
+                      {role.isSystem && (
+                        <Badge variant="secondary" className="text-xs">
+                          Rendszer
+                        </Badge>
+                      )}
+                      {adminLocked && (
+                        <Badge variant="outline" className="text-xs">
+                          Kötelező
+                        </Badge>
+                      )}
+                    </span>
+                  </label>
+                  <RolePreview
+                    role={role}
+                    permissions={permissions}
+                    directKeys={direct}
+                    className="pb-2 pl-12 pr-3"
                   />
-                  <span className="text-sm">
-                    <span className="font-medium">{role.name}</span>
-                    {role.permissionKeys && (
-                      <span className="text-muted-foreground ml-2 text-xs">
-                        {role.permissionKeys.length} jog
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex justify-end gap-1">
-                    {role.isSystem && (
-                      <Badge variant="secondary" className="text-xs">
-                        Rendszer
-                      </Badge>
-                    )}
-                    {adminLocked && (
-                      <Badge variant="outline" className="text-xs">
-                        Kötelező
-                      </Badge>
-                    )}
-                  </span>
-                </label>
+                </div>
               );
             })}
           </div>

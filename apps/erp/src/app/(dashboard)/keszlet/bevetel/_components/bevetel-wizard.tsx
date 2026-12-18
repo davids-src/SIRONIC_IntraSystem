@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, SearchSelect } from "@erp/ui";
 import { bevetelAction, termekKeresAction, type TermekOpcio } from "../../actions";
 import { SELECT_CLASS, toastResult } from "../../_components/run";
 
@@ -135,7 +135,7 @@ export function BevetelWizard({
                 </div>
                 <div className="flex flex-col gap-1">
                   <Label>Raktárhely</Label>
-                  <select
+                  <SearchSelect
                     className={SELECT_CLASS}
                     value={s.raktarhelyKod}
                     onChange={(e) => frissit(i, { raktarhelyKod: e.target.value })}
@@ -146,7 +146,7 @@ export function BevetelWizard({
                         {h.kod} — {h.nev}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
                 <div className="flex items-end gap-2">
                   {mutatAr && (

@@ -143,6 +143,8 @@ describe("feladatok (7e)", () => {
       tovabbad: false,
       lepesek: false,
       kezel: false,
+      // The kiadó may refuse the closing.
+      ujranyit: true,
     });
     expect((await hrApi.listMyAssignments(anna.id)).some((t) => t.entityId === id)).toBe(
       false,
@@ -294,6 +296,71 @@ describe("feladatok (7e)", () => {
       title: "Saját feladat: Ajánlat átnézése",
     });
     expect((await hrApi.lezarFeladatot(v(bela), id)).ok).toBe(true);
+    // Nobody to send an own task back to (T-55).
+    const [lezart] = await hrApi.listFeladatok(v(bela), {
+      nezet: "kapott",
+      allapot: "lezart",
+    });
+    expect(lezart?.muveletek.ujranyit).toBe(false);
+    expect((await hrApi.ujranyitFeladatot(v(bela), id, "Mégsem")).ok).toBe(false);
+  });
+
+  it("T-55: the kiadó does not accept the closing — back to the felelős with a reason", async () => {
+    const bela = await fiok("Nagy Béla");
+    const anna = await fiok("Kiss Anna");
+    const { id } = await hrApi.createFeladat(v(bela), {
+      felelosIds: [anna.id],
+      cim: "Raktár leltár",
+      hatarido: nap(3),
+    });
+    await hrApi.dontFeladatrol(v(anna), id, { elfogad: true });
+
+    // Only a closed task can be sent back.
+    expect((await hrApi.ujranyitFeladatot(v(bela), id, "x")).message).toBe(
+      "Csak lezárt feladatot lehet visszaküldeni",
+    );
+    expect((await hrApi.lezarFeladatot(v(anna), id, "Kész")).ok).toBe(true);
+
+    // The felelős cannot reopen it, and the kiadó must give a reason.
+    expect((await hrApi.ujranyitFeladatot(v(anna), id, "x")).message).toBe(
+      "Csak az küldheti vissza, aki kiadta",
+    );
+    expect((await hrApi.ujranyitFeladatot(v(bela), id, "  ")).message).toBe(
+      "Írd meg, mit kell még csinálni — ezt látja a felelős",
+    );
+
+    const r = await hrApi.ujranyitFeladatot(v(bela), id, "A B sor hiányzik");
+    expect(r).toMatchObject({ ok: true, feladat: { id, felelosId: anna.id } });
+    const [vissza] = await hrApi.listFeladatok(v(anna), {
+      nezet: "kapott",
+      allapot: "nyitott",
+    });
+    expect(vissza).toMatchObject({
+      id,
+      allapot: "elfogadva",
+      muveletek: { lezar: true, ujranyit: false },
+    });
+    expect(vissza?.naplo.at(-1)).toMatchObject({
+      allapot: "elfogadva",
+      kiNev: "Nagy Béla",
+      megjegyzes: "Lezárás nem elfogadva: A B sor hiányzik",
+    });
+    // Open again: the kiadó may withdraw or edit it; the felelős closes it once more.
+    const [kiadott] = await hrApi.listFeladatok(v(bela), { nezet: "kiadott" });
+    expect(kiadott?.muveletek).toMatchObject({
+      visszavon: true,
+      kezel: true,
+      ujranyit: false,
+    });
+    expect((await hrApi.lezarFeladatot(v(anna), id, "Pótolva")).ok).toBe(true);
+    const doc = await Feladat.findById(id).lean().exec();
+    expect(doc?.statusHistory.map((h) => h.key)).toEqual([
+      "kiadva",
+      "elfogadva",
+      "lezarva",
+      "elfogadva",
+      "lezarva",
+    ]);
   });
 
   it("a group task gives everyone their own copy, and each copy shows the whole group", async () => {
@@ -834,6 +901,8 @@ describe("lépések és kapcsolt feladatok (8c, #50)", () => {
       actorId: anna.id,
       megjegyzes: "Kész a kalkuláció",
     });
+    // The flow already moved on: a linked task cannot be sent back (T-55).
+    expect((await hrApi.ujranyitFeladatot(v(bela), at.id!, "Még nem jó")).ok).toBe(false);
 
     // A module may close all open tasks of an entity step itself.
     const { id: masodik } = await hrApi.createKapcsoltFeladat({
@@ -849,7 +918,7 @@ describe("lépések és kapcsolt feladatok (8c, #50)", () => {
         bela.id,
         "Elvetve",
       ),
-    ).toEqual({ db: 1 });
+    ).toEqual({ db: 1, felelosIds: [csaba.id] });
     expect((await hrApi.getFeladat(v(bela), masodik))?.allapot).toBe("lezarva");
 
     // A failing hook never fails the task action.
@@ -875,6 +944,45 @@ describe("lépések és kapcsolt feladatok (8c, #50)", () => {
         })
       ).message,
     ).toBe("Hiányos kapcsolat");
+  });
+});
+
+describe("kapcsolt csoportos feladat (T-57)", () => {
+  it("links every copy of a group and can leave one felelős's copy open when closing", async () => {
+    const bela = await fiok("Nagy Béla");
+    const anna = await fiok("Kiss Anna");
+    const csaba = await fiok("Tóth Csaba");
+    const kapcsolat = {
+      modul: "vallalkozas",
+      tipus: "ajanlatkeres",
+      id: "AK-9",
+      szakasz: "dontes",
+      url: "/vallalkozas/ajanlatkeresek/AK-9",
+    };
+    const r = await hrApi.createKapcsoltFeladat({
+      kiadoId: bela.id,
+      felelosIds: [anna.id, csaba.id],
+      cim: "Foglalkozunk vele?",
+      hatarido: nap(1),
+      kapcsolat,
+    });
+    expect(r.peldanyok).toHaveLength(2);
+    const sorok = await hrApi.listKapcsoltFeladatok(kapcsolat);
+    expect(sorok.map((s) => s.felelosId).sort()).toEqual([anna.id, csaba.id].sort());
+    const annae = r.peldanyok!.find((p) => p.felelosId === anna.id)!.id;
+    const csabae = r.peldanyok!.find((p) => p.felelosId === csaba.id)!.id;
+    const g = await hrApi.getFeladat(v(anna), annae);
+    expect(g?.kapcsolat).toEqual(kapcsolat);
+    expect(g?.csoport?.tagok).toHaveLength(2);
+
+    // Anna takes it over: only Csaba's copy closes.
+    expect(
+      await hrApi.lezarKapcsoltFeladatok(kapcsolat, anna.id, "Anna átvállalta", {
+        kiveveFelelosId: anna.id,
+      }),
+    ).toEqual({ db: 1, felelosIds: [csaba.id] });
+    expect((await hrApi.getFeladat(v(csaba), csabae))?.allapot).toBe("lezarva");
+    expect((await hrApi.getFeladat(v(anna), annae))?.allapot).toBe("kiadva");
   });
 });
 

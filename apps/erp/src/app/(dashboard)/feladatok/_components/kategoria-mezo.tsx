@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@erp/ui";
+import { cn, SearchSelect } from "@erp/ui";
 
 /**
  * Category field: pick one of the categories the admins maintain (Adminisztráció → Feladat
@@ -29,7 +29,7 @@ export function KategoriaMezo({
     value && !kategoriak.includes(value) ? [value, ...kategoriak] : kategoriak;
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <select
+      <SearchSelect
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -48,7 +48,7 @@ export function KategoriaMezo({
             {n}
           </option>
         ))}
-      </select>
+      </SearchSelect>
     </div>
   );
 }

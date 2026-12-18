@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input, Textarea } from "@erp/ui";
+import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import { DNS_TIPUSOK } from "@erp/infra/client";
 import { Field, SELECT_CLASS } from "../../eszkoz/_components/form/form-layout";
 import { ujOldalAction, type OldalMuveletEredmeny } from "../actions";
@@ -124,7 +124,7 @@ export function OldalUrlap({
           htmlFor="partnerId"
           hint="Üresen a stack partnere érvényes."
         >
-          <select
+          <SearchSelect
             id="partnerId"
             name="partnerId"
             className={SELECT_CLASS}
@@ -136,7 +136,7 @@ export function OldalUrlap({
                 {p.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
       </section>
 
@@ -147,7 +147,7 @@ export function OldalUrlap({
           htmlFor="stack"
           hint="Az a stack, amelyiknek a szolgáltatására az oldal mutat."
         >
-          <select
+          <SearchSelect
             id="stack"
             className={SELECT_CLASS}
             value={stackId}
@@ -162,7 +162,7 @@ export function OldalUrlap({
                 {s.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field
           label={stack ? "Szolgáltatás (konténer)" : "Cél host / IP"}
@@ -175,7 +175,7 @@ export function OldalUrlap({
           }
         >
           {stack ? (
-            <select
+            <SearchSelect
               id="szolgaltatas"
               className={SELECT_CLASS}
               value={szolgaltatas}
@@ -189,7 +189,7 @@ export function OldalUrlap({
                   {k.allapot !== "running" ? ` (${k.allapot})` : ""}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           ) : (
             <Input
               id="szolgaltatas"
@@ -212,10 +212,15 @@ export function OldalUrlap({
           <Input id="port" name="port" type="number" min={1} max={65535} required />
         </Field>
         <Field label="Séma" htmlFor="sema">
-          <select id="sema" name="sema" className={SELECT_CLASS} defaultValue="http">
+          <SearchSelect
+            id="sema"
+            name="sema"
+            className={SELECT_CLASS}
+            defaultValue="http"
+          >
             <option value="http">http</option>
             <option value="https">https</option>
-          </select>
+          </SearchSelect>
         </Field>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="websocket" defaultChecked className="size-4" />{" "}
@@ -230,7 +235,7 @@ export function OldalUrlap({
       <section className="grid gap-3 sm:grid-cols-2">
         <h2 className="text-sm font-semibold sm:col-span-2">DNS (Cloudflare)</h2>
         <Field label="Rekord típusa" htmlFor="dnsTipus">
-          <select
+          <SearchSelect
             id="dnsTipus"
             name="dnsTipus"
             className={SELECT_CLASS}
@@ -239,7 +244,7 @@ export function OldalUrlap({
             {DNS_TIPUSOK.map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field
           label="Rekord célja"

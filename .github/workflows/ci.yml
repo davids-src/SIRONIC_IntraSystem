@@ -57,6 +57,7 @@ jobs:
         run: |
           node scripts/verify-button-aschild.mjs
           node scripts/verify-portal-isolation.mjs
+          node scripts/verify-native-select.mjs
 
   build:
     runs-on: ubuntu-latest

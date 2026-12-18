@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, Input, Label, Checkbox, Separator } from "@erp/ui";
 import { PermissionGroupSections } from "@/components/admin/permission-group-sections";
+import { RolePreview } from "./role-preview";
 import { inviteUserAction, type UserFormState } from "../actions";
 
 type RoleOption = {
@@ -12,6 +13,8 @@ type RoleOption = {
   key: string;
   name: string;
   isSystem: boolean;
+  permissionKeys?: string[];
+  activeMemberCount?: number;
 };
 
 type PermissionOption = {
@@ -80,13 +83,17 @@ export function InviteUserForm({
         <h2 className="text-base font-semibold">Szerepkörök</h2>
         <div className="border-border divide-y rounded-md border">
           {roles.map((role) => (
-            <label
-              key={role.id}
-              className="hover:bg-muted/30 flex cursor-pointer items-center gap-3 px-3 py-2"
-            >
-              <Checkbox name="roleIds" value={role.id} />
-              <span className="text-sm font-medium">{role.name}</span>
-            </label>
+            <div key={role.id} className="hover:bg-muted/30">
+              <label className="flex cursor-pointer items-center gap-3 px-3 py-2">
+                <Checkbox name="roleIds" value={role.id} />
+                <span className="text-sm font-medium">{role.name}</span>
+              </label>
+              <RolePreview
+                role={role}
+                permissions={permissions}
+                className="pb-2 pl-10 pr-3"
+              />
+            </div>
           ))}
         </div>
       </section>

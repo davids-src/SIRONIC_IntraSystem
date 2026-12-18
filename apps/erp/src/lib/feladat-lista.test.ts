@@ -32,6 +32,7 @@ function feladat(extra: Partial<FeladatSor> = {}): FeladatSor {
       tovabbad: false,
       lepesek: false,
       kezel: false,
+      ujranyit: false,
     },
     ...extra,
   };

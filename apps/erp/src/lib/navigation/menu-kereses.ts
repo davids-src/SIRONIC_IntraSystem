@@ -45,14 +45,24 @@ export function szuresMenu(
     .map((s) => s.b);
 }
 
-type Csoport = { label: string; items: Array<{ href: string; label: string }> };
+type Csoport = {
+  label: string;
+  items: Array<{
+    href: string;
+    label: string;
+    children?: Array<{ href: string; label: string }>;
+  }>;
+};
 
 /** Flattens sidebar groups (already permission-filtered) into search entries, de-duplicated by href. */
 export function menuBejegyzesek(csoportok: Csoport[]): MenuBejegyzes[] {
   const seen = new Set<string>();
   const out: MenuBejegyzes[] = [];
   for (const g of csoportok)
-    for (const it of g.items) {
+    for (const it of g.items.flatMap((i) => [
+      i,
+      ...(i.children ?? []).map((c) => ({ ...c, label: `${i.label} — ${c.label}` })),
+    ])) {
       if (seen.has(it.href)) continue;
       seen.add(it.href);
       out.push({ label: it.label, href: it.href, csoport: g.label });

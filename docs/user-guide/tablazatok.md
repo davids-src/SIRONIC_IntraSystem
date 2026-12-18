@@ -103,6 +103,30 @@ A keresés, a szűrés, a rendezés és az oldalméret a böngésző címsorába
 beállított listát ki tudsz másolni és elküldeni — aki megnyitja, ugyanazt a nézetet látja
 (feltéve, hogy van rá jogosultsága).
 
+## Sor megnyitása
+
+A részletek megnyitásához elég a sorra kattintani. A sorban lévő linkek, gombok, jelölőnégyzetek és beviteli mezők a saját dolgukat teszik, és a szövegkijelölés sem nyitja meg a sort. **Ctrl/Cmd + kattintással** (vagy középső gombbal) az adatlap új lapon nyílik; billentyűzettel a **Tab** a sorokra ugrik, az **Enter** vagy a **szóköz** megnyitja.
+
+## Tömeges műveletek
+
+Ahol elérhető, a kijelölt sorok fölött megjelenik egy sáv az **„N kijelölve”** felirattal, a műveletekkel és a **Kijelölés törlése** gombbal. Ma a **Feladatok → Általam kiadott** listán módosítható így a **prioritás** és a **kategória**. A rendszer minden sorra ugyanazt végzi el, mint az egyenkénti módosítás (napló, értesítés), és megmondja, ha néhány sor nem sikerült. Egyszerre legfeljebb 200 sor módosítható.
+
+## Választómezők — gépelve is kereshetsz
+
+A legördülő mezők megnyitása után elkezdhetsz gépelni: a lista azonnal leszűkül. Nem számít a kis- és nagybetű, az ékezet és a szavak sorrendje. **↑ / ↓** lépked, **Enter** kiválaszt, **Esc** bezár.
+
+## Színek jelentése
+
+| Szín | Jelentése |
+| --- | --- |
+| Piros | lejárt, hiba, kritikus |
+| Sárga | figyelmet kér; határidő előtt legfeljebb 3 nappal |
+| Zöld | kész, rendben |
+| Kék | folyamatban, nyitott |
+| Szürke | lezárt, tervezet |
+
+A tennivalót jelző sorok háttere színes, és figyelmeztető ikont kapnak (az egérmutatót rávíve látszik az ok). Lejárati jelzés van többek között a projektek, szerződések, ajánlatok, jótállási jegyek és karbantartási tervek listáján.
+
 ## Kapcsolódó fejezetek
 
 - [Áttekintés és első lépések](/help/index)
@@ -110,4 +134,4 @@ beállított listát ki tudsz másolni és elküldeni — aki megnyitja, ugyanaz
 - [Gépek kezelése](/help/gepeszet-gepek)
 - [Fiókod és jogosultságaid](/help/fiok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

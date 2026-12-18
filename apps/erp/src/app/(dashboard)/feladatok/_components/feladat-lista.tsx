@@ -1,7 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { Badge, DataTable, cn, type ColumnDef, type DataTableQuery } from "@erp/ui";
+import {
+  Badge,
+  DataTable,
+  cn,
+  type ColumnDef,
+  type DataTableBulkAction,
+  type DataTableQuery,
+} from "@erp/ui";
 import {
   FELADAT_ALLAPOTOK,
   FELADAT_ALLAPOT_LABELS,
@@ -17,6 +24,8 @@ import {
   TEENDO_KATEGORIA_LABELS,
 } from "@/lib/teendo";
 import { TEENDO_ALLAPOTOK, type ListaSor } from "@/lib/feladat-lista";
+import { runBulk } from "@/lib/bulk";
+import { feladatModositasAction } from "../actions";
 import { SzemelyAvatarok } from "@/components/folyamat/folyamat-ut";
 
 export type ListaNezet = "teendoim" | "kiadott" | "mind" | "lezart";
@@ -24,6 +33,9 @@ export type ListaNezet = "teendoim" | "kiadott" | "mind" | "lezart";
 const defaultQuery: DataTableQuery = { page: 1, pageSize: 50 };
 
 const DAY = 86_400_000;
+
+/** Option value of "no category" in the bulk bar (an empty value would mean "nothing chosen"). */
+const BULK_NINCS = "__nincs__";
 
 /** "Ma", "Holnap", "3 napja lejárt" next to the date — the deadline is the main signal. */
 function hataridoMegjegyzes(
@@ -273,6 +285,40 @@ export function FeladatLista({
     ];
   }, [sorok, nezet, ma]);
 
+  // "Általam kiadott": priority / category of several given-out tasks at once — the same call
+  // as the single edit (permission, change log and push to the felelős included).
+  const bulkActions = useMemo<Array<DataTableBulkAction<ListaSor>> | undefined>(() => {
+    if (nezet !== "kiadott") return undefined;
+    const kategoriak = [...new Set(sorok.map((s) => s.kategoria).filter(Boolean))].sort(
+      (a, b) => a.localeCompare(b, "hu"),
+    );
+    const modosit =
+      (mezo: "prioritas" | "kategoria") => (keys: string[], value?: string) =>
+        runBulk(keys, async (id) => {
+          const r = await feladatModositasAction(id, {
+            [mezo]: mezo === "kategoria" && value === BULK_NINCS ? "" : value,
+          });
+          return { ok: r.success, message: r.message };
+        });
+    return [
+      {
+        key: "prioritas",
+        label: "Prioritás módosítása",
+        options: enumOf(FELADAT_PRIORITAS_LABELS, FELADAT_PRIORITASOK),
+        run: modosit("prioritas"),
+      },
+      {
+        key: "kategoria",
+        label: "Kategória módosítása",
+        options: [
+          { value: BULK_NINCS, label: "— nincs kategória —" },
+          ...kategoriak.map((k) => ({ value: k, label: k })),
+        ],
+        run: modosit("kategoria"),
+      },
+    ];
+  }, [nezet, sorok]);
+
   return (
     <DataTable<ListaSor>
       mode="client"
@@ -284,6 +330,9 @@ export function FeladatLista({
       basePath="/feladatok"
       rowOpen="navigate"
       rowHref={(s) => s.href}
+      // The row's key is the task id (the list `_id` is a group key for group tasks).
+      getRowKey={(s) => s.href.split("/").pop() ?? s._id}
+      bulkActions={bulkActions}
       emptyMessage={ures}
     />
   );

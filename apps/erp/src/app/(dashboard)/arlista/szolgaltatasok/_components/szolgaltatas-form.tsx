@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button, Checkbox, Input, Label } from "@erp/ui";
+import { Button, Checkbox, Input, Label, SearchSelect } from "@erp/ui";
 import {
   ARAZASI_TIPUSOK,
   ARAZASI_TIPUS_LABELS,
@@ -61,7 +61,7 @@ export function SzolgaltatasForm({
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Kategória" name="kategoriaId" state={state} required>
-          <select
+          <SearchSelect
             id="kategoriaId"
             name="kategoriaId"
             className={SELECT_CLASS}
@@ -73,10 +73,10 @@ export function SzolgaltatasForm({
                 {k.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field label="Alkategória" name="alkategoriaId" state={state}>
-          <select
+          <SearchSelect
             id="alkategoriaId"
             name="alkategoriaId"
             className={SELECT_CLASS}
@@ -89,7 +89,7 @@ export function SzolgaltatasForm({
                 {a.nev}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
       </div>
       <TextField
@@ -121,7 +121,7 @@ export function SzolgaltatasForm({
           </datalist>
         </Field>
         <Field label="Árazás típusa" name="arazasiTipus" state={state} required>
-          <select
+          <SearchSelect
             id="arazasiTipus"
             name="arazasiTipus"
             className={SELECT_CLASS}
@@ -133,7 +133,7 @@ export function SzolgaltatasForm({
                 {ARAZASI_TIPUS_LABELS[t]}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
       </div>
 
@@ -151,7 +151,7 @@ export function SzolgaltatasForm({
       )}
       {tipus === "oradij" && (
         <Field label="Óradíj-kategória" name="oradijKategoria" state={state} required>
-          <select
+          <SearchSelect
             id="oradijKategoria"
             name="oradijKategoria"
             className={SELECT_CLASS}
@@ -162,7 +162,7 @@ export function SzolgaltatasForm({
                 {ORADIJ_KATEGORIA_LABELS[k]}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
       )}
       {tipus === "egysegalapu" && (

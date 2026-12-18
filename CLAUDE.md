@@ -44,3 +44,13 @@ version we are on.
   the current task.
 - **After adding or changing a core engine feature**, use the `tcrm-template-sync` skill.
 - **After porting template changes**, update this project's row in `CONSUMERS.md`.
+
+## UI rules (tCrm template 1.2.0)
+
+- Use `SearchSelect` / `SearchMultiSelect` (`@erp/ui`) instead of a native `<select>` (same
+  `<option>` children, `name`, `value`, `onChange`). A raw `<select>` needs a `native-select-ok`
+  comment with the reason; `node scripts/verify-native-select.mjs` (CI + `pnpm preflight`) enforces it.
+- Table colours: a status column uses `badgeTones` from a `*_TONES` map (danger = overdue/error,
+  warning = at most 3 days left/attention, success = done/fine, info = in progress/open,
+  neutral = closed/draft). Design tokens only. A dated list marks problem rows with `rowIssues`
+  (deadlines: `apps/erp/src/lib/sorjelzesek.ts`).

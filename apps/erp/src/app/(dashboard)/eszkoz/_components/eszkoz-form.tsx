@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Input, Textarea } from "@erp/ui";
+import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import { FIZIKAI_ALLAPOTOK, FIZIKAI_ALLAPOT_LABELS } from "@erp/eszkoz/client";
 import type { EszkozDetail } from "@erp/eszkoz";
 import { Field, FormActions, FormSection, SELECT_CLASS } from "./form/form-layout";
@@ -61,7 +61,7 @@ export function EszkozForm({ eszkoz }: { eszkoz?: EszkozDetail }) {
           required
           error={fieldErrors?.fizikaiAllapot?.[0]}
         >
-          <select
+          <SearchSelect
             id="fizikaiAllapot"
             name="fizikaiAllapot"
             defaultValue={eszkoz?.fizikaiAllapot ?? "uj"}
@@ -72,7 +72,7 @@ export function EszkozForm({ eszkoz }: { eszkoz?: EszkozDetail }) {
                 {FIZIKAI_ALLAPOT_LABELS[k]}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
         <Field
           label="Jegyzet"

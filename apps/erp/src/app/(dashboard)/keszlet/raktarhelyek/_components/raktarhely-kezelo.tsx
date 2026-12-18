@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Label } from "@erp/ui";
+import { Button, Input, Label, SearchSelect } from "@erp/ui";
 import {
   RAKTARHELY_TIPUSOK,
   RAKTARHELY_TIPUS_LABELS,
@@ -57,7 +57,7 @@ export function RaktarhelyKezelo({
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="rh-tipus">Típus</Label>
-            <select
+            <SearchSelect
               id="rh-tipus"
               className={SELECT_CLASS}
               value={tipus}
@@ -68,7 +68,7 @@ export function RaktarhelyKezelo({
                   {RAKTARHELY_TIPUS_LABELS[t]}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <Button onClick={hozzaad} loading={pending} disabled={pending || !kod || !nev}>
             Felvétel

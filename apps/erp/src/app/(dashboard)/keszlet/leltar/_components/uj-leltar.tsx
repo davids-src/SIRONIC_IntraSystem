@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@erp/ui";
+import { Button, SearchSelect } from "@erp/ui";
 import { leltarInditasAction } from "../../actions";
 import { SELECT_CLASS, toastResult } from "../../_components/run";
 
@@ -12,7 +12,7 @@ export function UjLeltar({ helyek }: { helyek: Array<{ kod: string; nev: string 
   const [pending, start] = useTransition();
   return (
     <div className="flex items-center gap-2">
-      <select
+      <SearchSelect
         aria-label="Raktárhely"
         className={SELECT_CLASS}
         value={hely}
@@ -24,7 +24,7 @@ export function UjLeltar({ helyek }: { helyek: Array<{ kod: string; nev: string 
             {h.kod} — {h.nev}
           </option>
         ))}
-      </select>
+      </SearchSelect>
       <Button
         loading={pending}
         disabled={pending}

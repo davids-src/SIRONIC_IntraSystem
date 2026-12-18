@@ -50,6 +50,7 @@ function sor(p: Partial<FeladatSor> & Pick<FeladatSor, "id">): FeladatSor {
       tovabbad: false,
       lepesek: false,
       kezel: false,
+      ujranyit: false,
     },
     ...p,
   };

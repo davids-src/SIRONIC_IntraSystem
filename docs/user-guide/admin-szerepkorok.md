@@ -49,9 +49,13 @@ Nyisd meg a szerepkör kártyáját, és a jelölőnégyzetekkel kapcsold ki/be 
 
 A **Új szerepkör** panelben adj meg egy kulcsot (pl. `sales_rep`) és egy megjelenítendő nevet, majd hozd létre. Utána a szerepkör kártyáján kapcsold be a szükséges jogokat.
 
+## Aktív tagok
+
+Minden szerepkör fejlécében az aktív felhasználók száma látszik; ha inaktív tagja is van, zárójelben az összes.
+
 ## Kapcsolódó fejezetek
 
 - [Felhasználók kezelése](/help/admin-felhasznalok)
 - [Fiókod és jogosultságaid](/help/fiok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

@@ -180,6 +180,11 @@ Az ajánlatkérések munkafolyamata is feladatokat ad ki. A cím mutatja, melyik
 
 A feladat adatlapján a **Kapcsolódik** sor az ajánlatkérés adatlapjára visz, ahol az összes szakasz és a megjegyzések is látszanak. Részletek: [Ajánlatkérések](/help/vallalkozas-ajanlatkeresek).
 
+## Lezárás visszaküldése és több kiadott feladat módosítása
+
+- Ha a kollégád **késznek jelölte** a feladatot, de valami még hiányzik, az adatlapon a **Nem fogadom el…** gombbal (kötelező indokkal) visszaküldheted neki; értesítést kap, és látja az indokot. Saját és kapcsolt feladatnál ez nem érhető el.
+- Az **Általam kiadott** listában több sort kijelölve egyszerre módosíthatod a prioritást vagy a kategóriát — lásd [Táblázatok](/help/tablazatok).
+
 ## Kapcsolódó fejezetek
 
 - [Feladat adatlapja](/help/feladatok-adatlap)
@@ -194,4 +199,4 @@ A feladat adatlapján a **Kapcsolódik** sor az ajánlatkérés adatlapjára vis
 - [Jelzések — értesítésközpont](/help/jelzesek)
 - [Fiókod és jogosultságaid](/help/fiok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

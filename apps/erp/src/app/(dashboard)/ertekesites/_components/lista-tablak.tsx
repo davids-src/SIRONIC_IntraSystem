@@ -10,6 +10,7 @@ import {
   type MegrendeloListItem,
   type SzerzodesListItem,
 } from "@erp/ertekesites/client";
+import { hataridoJelzes } from "@/lib/sorjelzesek";
 
 const FT = new Intl.NumberFormat("hu-HU");
 const ft = (v: unknown) => (typeof v === "number" ? `${FT.format(v)} Ft` : "");
@@ -32,7 +33,11 @@ export function AjanlatTabla({ data, query, total }: Props<AjanlatListItem>) {
       basePath="/ertekesites/ajanlatok"
       rowHref={(row) => `/ertekesites/ajanlatok/${row._id}`}
       rowIssues={(row) =>
-        row.archivalt ? [{ tone: "warning", message: "Archivált ajánlat" }] : []
+        row.archivalt
+          ? [{ tone: "warning", message: "Archivált ajánlat" }]
+          : ["piszkozat", "kesz", "elkuldve"].includes(row.allapot)
+            ? hataridoJelzes(row.ervenyesseg, "Az ajánlat érvényessége")
+            : []
       }
     />
   );
@@ -48,6 +53,11 @@ export function SzerzodesTabla({ data, query, total }: Props<SzerzodesListItem>)
       total={total}
       basePath="/ertekesites/szerzodesek"
       rowHref={(row) => `/ertekesites/szerzodesek/${row._id}`}
+      rowIssues={(row) =>
+        row.allapot === "torolt"
+          ? []
+          : hataridoJelzes(row.ervenyessegVege, "A szerződés")
+      }
     />
   );
 }

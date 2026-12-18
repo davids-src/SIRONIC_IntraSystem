@@ -4,6 +4,7 @@ import type React from "react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArrowDownUpIcon,
   Columns3Icon,
@@ -26,6 +27,7 @@ import { DataTableSelectFilter } from "./select-filter";
 import { DataTableIssueIcon } from "./issue-icon";
 import { DEFAULT_DATA_TABLE_PAGE_SIZE, resolveClientDataTableQuery } from "./query";
 import type { ColumnDef, DataTableProps, DataTableQuery } from "./types";
+import { bulkConfirmText, resolveBulkActions } from "./bulk-actions";
 import {
   getDefaultVisibleColumns,
   getTablePreferences,
@@ -59,6 +61,12 @@ import {
 import { printDocument, tableHtml } from "../export/print";
 import { XLSX_MIME, buildXlsx, downloadFile } from "../export/xlsx";
 import { DATA_TABLE_EXPORT_PARAM, EXPORT_MAX_ROWS } from "./query";
+import {
+  hasTextSelection,
+  isInteractiveTarget,
+  isNewTabClick,
+  isRowActivationKey,
+} from "./row-click";
 import {
   EXPORT_MESSAGE,
   EXPORT_NONCE_PARAM,
@@ -118,7 +126,9 @@ export function DataTableRoot<T extends Record<string, unknown>>({
   tableId,
   toolbarLeading,
   toolbarExtra,
-  selectable = false,
+  selectable: selectableProp = false,
+  bulkActions,
+  onBulkSet,
   getRowKey,
   selectedRowKeys: selectedRowKeysProp,
   onSelectedRowKeysChange,
@@ -141,6 +151,11 @@ export function DataTableRoot<T extends Record<string, unknown>>({
   const effectiveQuery: DataTableQuery =
     mode === "client" ? resolveClientDataTableQuery(query, searchParams) : query;
 
+  const bulkEnabled =
+    (bulkActions?.length ?? 0) > 0 ||
+    (!!onBulkSet && columns.some((c) => c.bulkEditable));
+  const selectable = selectableProp || bulkEnabled;
+  const [bulkRunning, setBulkRunning] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [detailRow, setDetailRow] = useState<T | null>(null);
   const [internalSelectedKeys, setInternalSelectedKeys] = useState<string[]>([]);
@@ -412,10 +427,15 @@ export function DataTableRoot<T extends Record<string, unknown>>({
     return String(value);
   };
 
-  const handleRowClick = (row: T) => {
+  // Opens the row: the detail sheet when there is one, otherwise the sub-page (new tab on
+  // ctrl/cmd/middle click).
+  const activateRow = (row: T, href: string | undefined, newTab: boolean) => {
     if ((rowOpen === "sheet" || rowOpen === "both") && rowDetail) {
       setDetailRow(row);
       setPanel("detail");
+    } else if (rowOpen === "navigate" && href) {
+      if (newTab) window.open(href, "_blank", "noopener");
+      else router.push(href);
     }
   };
 
@@ -448,6 +468,64 @@ export function DataTableRoot<T extends Record<string, unknown>>({
       setSelectedRowKeys(selectedRowKeys.filter((k) => k !== key));
     } else {
       setSelectedRowKeys([...selectedRowKeys, key]);
+    }
+  };
+
+  const selectedRows = useMemo(
+    () => rows.filter((row, idx) => selectedRowKeys.includes(resolveRowKey(row, idx))),
+    [rows, selectedRowKeys, resolveRowKey],
+  );
+  const resolvedBulkActions = useMemo(
+    () =>
+      bulkEnabled
+        ? resolveBulkActions(columns, bulkActions, onBulkSet, selectedRows)
+        : [],
+    [bulkEnabled, columns, bulkActions, onBulkSet, selectedRows],
+  );
+
+  // A different search / filter set is a different list: the selection does not carry over.
+  const selectionScope = useMemo(() => {
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete("page");
+    p.delete("sort");
+    return p.toString();
+  }, [searchParams]);
+  useEffect(() => {
+    if (bulkEnabled && !onSelectedRowKeysChange) setInternalSelectedKeys([]);
+  }, [selectionScope, bulkEnabled, onSelectedRowKeysChange]);
+
+  const runBulk = async (
+    action: (typeof resolvedBulkActions)[number],
+    value: string | undefined,
+  ) => {
+    if (selectedRowKeys.length === 0 || bulkRunning) return;
+    const optionLabel = action.options?.find((o) => o.value === value)?.label;
+    if (
+      !window.confirm(
+        bulkConfirmText(
+          action.confirm,
+          selectedRowKeys.length,
+          action.label,
+          optionLabel,
+        ),
+      )
+    )
+      return;
+    setBulkRunning(true);
+    try {
+      const res = await action.run(selectedRowKeys, value);
+      const done = res.db ?? (res.ok ? selectedRowKeys.length : 0);
+      const failed = selectedRowKeys.length - done;
+      if (res.ok && failed <= 0) toast.success(res.message ?? `${done} sor módosítva.`);
+      else if (done > 0)
+        toast.warning(res.message ?? `${done} sor módosítva, ${failed} nem sikerült.`);
+      else toast.error(res.message ?? "A művelet nem sikerült.");
+      setSelectedRowKeys([]);
+      router.refresh();
+    } catch {
+      toast.error("A művelet nem sikerült.");
+    } finally {
+      setBulkRunning(false);
     }
   };
 
@@ -667,6 +745,57 @@ export function DataTableRoot<T extends Record<string, unknown>>({
         </div>
       )}
 
+      {bulkEnabled && selectedRowKeys.length > 0 && resolvedBulkActions.length > 0 && (
+        <div
+          role="toolbar"
+          aria-label="Tömeges műveletek"
+          className="bg-muted sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+        >
+          <span className="font-medium">{selectedRowKeys.length} kijelölve</span>
+          {resolvedBulkActions.map((action) =>
+            action.options ? (
+              <select
+                key={action.key}
+                aria-label={action.label}
+                disabled={bulkRunning}
+                value=""
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v) void runBulk(action, v);
+                }}
+                className="bg-background h-9 rounded-md border px-2 text-sm disabled:opacity-50"
+              >
+                <option value="">{action.label}…</option>
+                {action.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <button
+                key={action.key}
+                type="button"
+                disabled={bulkRunning}
+                onClick={() => void runBulk(action, undefined)}
+                className="bg-background inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm disabled:opacity-50"
+              >
+                {action.icon}
+                {action.label}
+              </button>
+            ),
+          )}
+          <button
+            type="button"
+            disabled={bulkRunning}
+            onClick={() => setSelectedRowKeys([])}
+            className="text-muted-foreground ml-auto text-sm hover:underline disabled:opacity-50"
+          >
+            Kijelölés törlése
+          </button>
+        </div>
+      )}
+
       <div
         ref={tableBoxRef}
         data-table-box=""
@@ -768,6 +897,7 @@ export function DataTableRoot<T extends Record<string, unknown>>({
                 // A navigate row opens on a click anywhere — the cell padding too, not only the
                 // links inside the cells.
                 const navigable = rowOpen === "navigate" && !!href;
+                const openable = clickable || navigable;
                 const isSelected = selectable && selectedRowKeys.includes(rowKey);
                 const issues = rowIssues?.(row) ?? [];
                 const worst = issues.some((i) => i.tone === "danger")
@@ -780,18 +910,29 @@ export function DataTableRoot<T extends Record<string, unknown>>({
                     key={rowKey}
                     className={cn(
                       "border-b last:border-b-0",
-                      (clickable || navigable) && "hover:bg-muted/40 cursor-pointer",
+                      openable &&
+                        "hover:bg-muted/40 focus-visible:ring-ring cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset",
                       isSelected && "bg-muted/30",
                       worst === "danger" && "bg-danger-soft/70 dark:bg-danger-soft/40",
                       worst === "warning" && "bg-warning-soft/70 dark:bg-warning-soft/35",
                     )}
+                    tabIndex={openable ? 0 : undefined}
                     onClick={(e) => {
-                      if (clickable) handleRowClick(row);
-                      else if (
-                        navigable &&
-                        !(e.target as HTMLElement).closest("a,button,input")
-                      )
-                        router.push(href);
+                      if (!openable) return;
+                      if (isInteractiveTarget(e.target) || hasTextSelection()) return;
+                      activateRow(row, href, isNewTabClick(e));
+                    }}
+                    onAuxClick={(e) => {
+                      if (!openable || e.button !== 1 || isInteractiveTarget(e.target))
+                        return;
+                      activateRow(row, href, true);
+                    }}
+                    onKeyDown={(e) => {
+                      // Only when the row itself has focus, not a control inside it.
+                      if (!openable || e.target !== e.currentTarget) return;
+                      if (!isRowActivationKey(e.key)) return;
+                      e.preventDefault();
+                      activateRow(row, href, false);
                     }}
                   >
                     {selectable && (
@@ -832,10 +973,6 @@ export function DataTableRoot<T extends Record<string, unknown>>({
                             col.align === "right" && "text-right",
                             col.align === "center" && "text-center",
                           )}
-                          onClick={(e) => {
-                            if (rowOpen === "both" && col.key !== "_actions")
-                              e.stopPropagation();
-                          }}
                         >
                           {rowOpen === "navigate" && href ? (
                             <Link href={href} className="block">
@@ -943,10 +1080,10 @@ export function DataTableRoot<T extends Record<string, unknown>>({
           size="lg"
         >
           {rowDetail.render(liveDetailRow)}
-          {rowHref && (
+          {rowHref?.(liveDetailRow) && (
             <div className="mt-4 border-t pt-4">
               <Link
-                href={rowHref(liveDetailRow)}
+                href={rowHref(liveDetailRow) as string}
                 className="text-primary inline-flex items-center gap-1 text-sm font-medium"
               >
                 Teljes oldal

@@ -14,6 +14,8 @@ import {
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  BellIcon,
+  BellOffIcon,
   CornerUpLeftIcon,
   PencilIcon,
   SendHorizontalIcon,
@@ -74,6 +76,58 @@ const SZEREP_CIMKE: Record<SzalResztvevo["szerep"], string> = {
   felelos: "felelős",
   kozremukodo: "közreműködő",
 };
+
+/**
+ * Who is on the thread and why (T-59): the people of the current step get every message, the
+ * ones involved earlier only an @mention.
+ */
+function ResztvevoPanel({ resztvevok }: { resztvevok: SzalResztvevo[] }) {
+  const most = resztvevok.filter((r) => r.ertesul);
+  const korabban = resztvevok.filter((r) => !r.ertesul);
+  const sor = (r: SzalResztvevo) => (
+    <li key={r.id} className="flex items-center gap-2 py-1">
+      <ChatAvatar nev={r.nev} kep={r.kep} className="size-6 text-[10px]" />
+      <span className="min-w-0 flex-1">
+        <span
+          className={cn("block truncate text-sm", !r.aktiv && "text-muted-foreground")}
+        >
+          {r.nev}
+        </span>
+        <span className="text-muted-foreground block truncate text-xs">
+          {r.kapcsolodas}
+        </span>
+      </span>
+      {r.ertesul ? (
+        <BellIcon className="text-info size-4 shrink-0" aria-label="Értesítést kap" />
+      ) : (
+        <BellOffIcon
+          className="text-muted-foreground size-4 shrink-0"
+          aria-label="Csak @említésre kap értesítést"
+        />
+      )}
+    </li>
+  );
+  return (
+    <details className="border-b px-4 py-2 text-sm">
+      <summary className="text-muted-foreground cursor-pointer text-xs">
+        Ki van a beszélgetésben és miért? · {most.length} fő kap értesítést
+        {korabban.length > 0 ? `, ${korabban.length} fő korábban érintett` : ""}
+      </summary>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <div>
+          <h3 className="text-xs font-semibold">Most érintett (értesítést kap)</h3>
+          <ul>{most.map(sor)}</ul>
+        </div>
+        {korabban.length > 0 && (
+          <div>
+            <h3 className="text-xs font-semibold">Korábban érintett (csak @említésre)</h3>
+            <ul>{korabban.map(sor)}</ul>
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
 
 export function ChatAvatar({
   nev,
@@ -233,6 +287,10 @@ export function Beszelgetes({
     () => szal.resztvevok.filter((r) => r.aktiv),
     [szal.resztvevok],
   );
+  const ertesulok = useMemo(
+    () => szal.resztvevok.filter((r) => r.ertesul),
+    [szal.resztvevok],
+  );
   const tagById = useMemo(
     () => new Map(szal.resztvevok.map((r) => [r.id, r])),
     [szal.resztvevok],
@@ -344,20 +402,21 @@ export function Beszelgetes({
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">Beszélgetés</h2>
           <p className="text-muted-foreground text-xs">
-            Mindenki látja, aki a feladaton dolgozik — {aktivak.length} fő. Írj @-ot
-            valaki megjelöléséhez.
+            Értesítést kap: {ertesulok.length} fő. Akit korábban érintett, azt @-tal
+            jelöld meg.
           </p>
         </div>
         <span
           className="flex items-center gap-2"
-          title={aktivak.map((r) => `${r.nev} (${SZEREP_CIMKE[r.szerep]})`).join(", ")}
+          title={ertesulok.map((r) => `${r.nev} — ${r.kapcsolodas}`).join("\n")}
         >
           <span className="text-muted-foreground hidden text-xs sm:inline">
-            Mindenki látja:
+            Értesítést kap:
           </span>
-          <AvatarSor emberek={aktivak} />
+          <AvatarSor emberek={ertesulok} />
         </span>
       </header>
+      <ResztvevoPanel resztvevok={szal.resztvevok} />
 
       <ol
         ref={listaRef}
@@ -642,8 +701,11 @@ export function Beszelgetes({
                         className="size-6 text-[10px]"
                       />
                       <span className="min-w-0 flex-1 truncate">{r.nev}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {SZEREP_CIMKE[r.szerep]}
+                      <span
+                        className="text-muted-foreground max-w-28 truncate text-xs"
+                        title={r.kapcsolodas}
+                      >
+                        {r.ertesul ? SZEREP_CIMKE[r.szerep] : "korábban érintett"}
                       </span>
                     </button>
                   </li>
