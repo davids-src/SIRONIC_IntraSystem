@@ -1,0 +1,101 @@
+/** NAV `InvoiceData` XML → the lines the ERP can book. */
+import { elso, ertek, mind, olvasXml, szam, type XmlElem } from "./xml";
+
+export type NavSor = {
+  sorszam: number;
+  megnevezes: string;
+  /** The supplier's own item number — never a VTSZ / TESZOR classification code. */
+  cikkszam?: string;
+  mennyiseg: number;
+  egyseg?: string;
+  /** Net amounts; `nettoHuf` is what stock values are kept in. */
+  netto?: number;
+  nettoHuf?: number;
+  /** 0.27 = 27 %. */
+  afaKulcs?: number;
+};
+
+export type NavSzamlaAdat = {
+  penznem: string;
+  teljesites?: string;
+  eredetiSzamlaszam?: string;
+  sorok: NavSor[];
+};
+
+const kerekit = (n: number) => Math.round(n * 100) / 100;
+
+const EGYSEGEK: Record<string, string> = {
+  PIECE: "db",
+  KILOGRAM: "kg",
+  TON: "t",
+  KWH: "kWh",
+  DAY: "nap",
+  HOUR: "óra",
+  MINUTE: "perc",
+  MONTH: "hónap",
+  LITER: "l",
+  KILOMETER: "km",
+  CUBIC_METER: "m3",
+  METER: "m",
+  LINEAR_METER: "fm",
+  CARTON: "karton",
+  PACK: "csomag",
+};
+
+function cikkszam(line: XmlElem): string | undefined {
+  const sajat = mind(line, "productCodes", "productCode").find(
+    (c) => ertek(c, "productCodeCategory") === "OWN",
+  );
+  return ertek(sajat, "productCodeOwnValue") ?? ertek(sajat, "productCodeValue");
+}
+
+function sor(line: XmlElem, i: number): NavSor {
+  const normal = elso(line, "lineAmountsNormal");
+  const egyszeru = elso(line, "lineAmountsSimplified");
+  let netto = szam(normal, "lineNetAmountData", "lineNetAmount");
+  let nettoHuf = szam(normal, "lineNetAmountData", "lineNetAmountHUF");
+  let afaKulcs = szam(normal, "lineVatRate", "vatPercentage");
+  if (egyszeru) {
+    // Simplified invoices carry gross amounts and the VAT content of the gross.
+    const tartalom = szam(egyszeru, "lineVatRate", "vatContent") ?? 0;
+    const brutto = szam(egyszeru, "lineGrossAmountSimplified");
+    const bruttoHuf = szam(egyszeru, "lineGrossAmountSimplifiedHUF");
+    netto = brutto === undefined ? undefined : kerekit(brutto * (1 - tartalom));
+    nettoHuf = bruttoHuf === undefined ? undefined : kerekit(bruttoHuf * (1 - tartalom));
+    afaKulcs = tartalom ? kerekit(tartalom / (1 - tartalom)) : 0;
+  }
+  const egysegKod = ertek(line, "unitOfMeasure");
+  return {
+    sorszam: szam(line, "lineNumber") ?? i + 1,
+    megnevezes: ertek(line, "lineDescription") ?? "(megnevezés nélkül)",
+    cikkszam: cikkszam(line),
+    mennyiseg: szam(line, "quantity") ?? 1,
+    egyseg:
+      egysegKod === "OWN" || !egysegKod
+        ? ertek(line, "unitOfMeasureOwn")
+        : (EGYSEGEK[egysegKod] ?? egysegKod),
+    netto,
+    nettoHuf,
+    afaKulcs,
+  };
+}
+
+export function olvasSzamlaAdat(xml: string, batchIndex?: number): NavSzamlaAdat {
+  const gyoker = olvasXml(xml);
+  if (gyoker.nev !== "InvoiceData") throw new Error("Nem számlaadat XML");
+  const batch = mind(gyoker, "invoiceMain", "batchInvoice");
+  const invoice = batch.length
+    ? elso(
+        batch.find((b) => szam(b, "batchIndex") === batchIndex),
+        "invoice",
+      )
+    : elso(gyoker, "invoiceMain", "invoice");
+  if (!invoice) throw new Error("A számla nem található az adatcsomagban");
+  const reszlet = elso(invoice, "invoiceHead", "invoiceDetail");
+  return {
+    penznem: ertek(reszlet, "currencyCode") ?? "HUF",
+    teljesites: ertek(reszlet, "invoiceDeliveryDate"),
+    eredetiSzamlaszam: ertek(invoice, "invoiceReference", "originalInvoiceNumber"),
+    sorok: mind(invoice, "invoiceLines", "line").map(sor),
+  };
+}

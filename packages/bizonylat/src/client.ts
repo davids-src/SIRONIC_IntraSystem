@@ -5,6 +5,7 @@
 export * from "./constants";
 export * from "./szamitas";
 export * from "./types";
+export * from "./bejovo-shared";
 export {
   SZALLITOLEVEL_LIST_COLUMNS,
   IGAZOLAS_LIST_COLUMNS,

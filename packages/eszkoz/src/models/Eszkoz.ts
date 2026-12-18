@@ -14,6 +14,8 @@ export interface IEszkoz extends Document, StatusTrackingFields {
   gyariSzam?: string;
   fizikaiAllapot: FizikaiAllapot;
   jegyzet?: string;
+  /** Set when created from a document line — makes that booking idempotent. */
+  forrasKulcs?: string;
   /** Denormalized display name of the holder — avoids a User join on the list. */
   birtokosNev?: string;
   createdAt: Date;
@@ -29,11 +31,13 @@ const EszkozSchema = withStatusTracking(
       gyariSzam: { type: String, trim: true },
       fizikaiAllapot: { type: String, enum: FIZIKAI_ALLAPOTOK, required: true },
       jegyzet: { type: String },
+      forrasKulcs: { type: String },
       birtokosNev: { type: String },
     },
     { timestamps: true, collection: "eszkoz_eszkozok" },
   ),
 );
+EszkozSchema.index({ forrasKulcs: 1 }, { unique: true, sparse: true });
 EszkozSchema.index({ "status.key": 1, createdAt: -1 });
 EszkozSchema.index({ "assignee.userId": 1, "status.key": 1 });
 

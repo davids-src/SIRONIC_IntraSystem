@@ -1,0 +1,566 @@
+/**
+ * Incoming invoices from NAV Online Számla: download (idempotent) and per-line booking.
+ *
+ * Production Mongo has no transactions, so a line is claimed with one conditional update before
+ * anything is booked. Both booking ports are idempotent (stock movement key, asset source key),
+ * therefore a booking broken mid-way is replayed with the very same intent and never doubles.
+ *
+ * No permission checks here (Server Actions do that); the actor is always a parameter.
+ */
+import { Types } from "mongoose";
+import { connectDB } from "@erp/db-core";
+import { decryptSecret, encryptSecret } from "@erp/lib/utils";
+import { buildDataTableMongoQuery, type DataTableQuery } from "@erp/ui";
+import {
+  BEJOVO_LIST_COLUMNS,
+  ESZKOZ_DARAB_MAX,
+  MEGSZAKADT_MS,
+  type BejovoListItem,
+  type BejovoSzamlaDetail,
+  type Konyveles,
+  type KonyvelesPortok,
+  type LetoltesEredmeny,
+  type NavKapcsolatDto,
+  type SorCel,
+} from "./bejovo-shared";
+import {
+  konyvelesSchema,
+  letoltesSchema,
+  navKapcsolatSchema,
+  type NavKapcsolatInput,
+} from "./bejovo-validation";
+import { BejovoSzabaly, NavKapcsolat } from "./models/BejovoBeallitas";
+import { BejovoSzamla, type BejovoSor, type IBejovoSzamla } from "./models/BejovoSzamla";
+import { NavClient, NavHiba, type NavKivonat, type NavPort } from "./nav/client";
+
+export type BejovoResult = { ok: true } | { ok: false; message: string };
+const hiba = (message: string) => ({ ok: false as const, message });
+
+/** New invoices fetched per run — each one is a separate, rate-limited NAV request. */
+const FUTAS_MAX = 50;
+const NAP = 86_400_000;
+const napSzoveg = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+const normal = (s: string) => s.toLocaleLowerCase("hu").replace(/\s+/g, " ").trim();
+export const szabalyKulcs = (
+  adoszam: string,
+  sor: { cikkszam?: string; megnevezes: string },
+) =>
+  `${adoszam}|${sor.cikkszam ? normal(sor.cikkszam) : `nev:${normal(sor.megnevezes)}`}`;
+
+const szamlaKulcs = (k: NavKivonat) =>
+  `${k.szallitoAdoszam}|${k.szamlaszam}|${k.batchIndex ?? ""}`;
+
+/** Splits the range into the at most 35-day windows NAV accepts (inclusive days). */
+export function idoszakok(datumTol: string, datumIg: string): Array<[string, string]> {
+  const vege = Date.parse(datumIg);
+  const ki: Array<[string, string]> = [];
+  for (let t = Date.parse(datumTol); t <= vege; t += 35 * NAP)
+    ki.push([napSzoveg(t), napSzoveg(Math.min(t + 34 * NAP, vege))]);
+  return ki;
+}
+
+const egyezoEgyseg = (a?: string, b?: string) => normal(a ?? "") === normal(b ?? "");
+
+type Dontes = Konyveles & { automatikus?: boolean };
+
+/** Claims the line, books it through the port and records the outcome. */
+async function vegrehajt(
+  szamla: IBejovoSzamla,
+  index: number,
+  uj: Dontes,
+  actorId: string,
+  portok: KonyvelesPortok,
+  gepi: boolean,
+): Promise<BejovoResult> {
+  const sor = szamla.sorok.find((s) => s.index === index);
+  if (!sor) return hiba("A tétel nem található.");
+
+  let dontes = uj;
+  const most = new Date();
+  let feltetel: Record<string, unknown> = { index, allapot: "nyitott" };
+  if (sor.allapot === "folyamatban") {
+    if (!sor.foglalva || most.getTime() - sor.foglalva.getTime() < MEGSZAKADT_MS)
+      return hiba("A tétel könyvelése folyamatban van — próbáld újra pár perc múlva.");
+    feltetel = { index, allapot: "folyamatban", foglalva: sor.foglalva };
+    dontes = sor.szandek!;
+  }
+  if (dontes.cel !== "koltseg" && !(sor.mennyiseg > 0))
+    return hiba("Nulla vagy negatív mennyiség nem vehető be — jelöld költségként.");
+  if (
+    dontes.cel === "eszkoz" &&
+    !(Number.isInteger(sor.mennyiseg) && sor.mennyiseg <= ESZKOZ_DARAB_MAX)
+  )
+    return hiba(
+      `Eszköznek csak egész darabszám vehető fel, legfeljebb ${ESZKOZ_DARAB_MAX}.`,
+    );
+
+  const foglal = await BejovoSzamla.updateOne(
+    { _id: szamla._id, sorok: { $elemMatch: feltetel } },
+    {
+      $set: {
+        "sorok.$.allapot": "folyamatban",
+        "sorok.$.foglalva": most,
+        "sorok.$.szandek": dontes,
+      },
+    },
+  ).exec();
+  if (foglal.matchedCount === 0)
+    return hiba("A tételt időközben már feldolgozták — frissítsd az oldalt.");
+
+  const referencia = `nav:${String(szamla._id)}:${index}`;
+  const jegyzet = `NAV számla ${szamla.szamlaszam}, ${szamla.szallitoNev}`;
+  let cimke: string | undefined;
+  const eszkozIdk: string[] = [];
+  let hibaUzenet: string | undefined;
+  if (dontes.cel === "keszlet") {
+    const r = await portok.keszlet({
+      termekId: dontes.termekId!,
+      mennyiseg: sor.mennyiseg,
+      raktarhelyKod: dontes.raktarhelyKod ?? "",
+      egysegarHuf:
+        sor.nettoHuf === undefined
+          ? undefined
+          : Math.round((sor.nettoHuf / sor.mennyiseg) * 100) / 100,
+      jegyzet,
+      referencia,
+      actorId,
+    });
+    if (r.ok) cimke = r.cimke;
+    else hibaUzenet = r.message;
+  } else if (dontes.cel === "eszkoz") {
+    for (let i = 0; i < sor.mennyiseg; i++) {
+      const r = await portok.eszkoz({
+        megnevezes: sor.megnevezes.slice(0, 200),
+        marka: dontes.marka,
+        jegyzet,
+        forrasKulcs: `${referencia}:${i}`,
+        actorId,
+      });
+      if (!r.ok) {
+        hibaUzenet = r.message;
+        break;
+      }
+      eszkozIdk.push(r.id);
+    }
+  }
+
+  // A clean refusal before anything was created reopens the line. Partly created assets stay
+  // claimed, so the replay finishes the same booking.
+  if (hibaUzenet && eszkozIdk.length === 0) {
+    await BejovoSzamla.updateOne(
+      { _id: szamla._id, "sorok.index": index },
+      {
+        $set: { "sorok.$.allapot": "nyitott" },
+        $unset: { "sorok.$.szandek": "", "sorok.$.foglalva": "" },
+      },
+    ).exec();
+    return hiba(hibaUzenet);
+  }
+  if (hibaUzenet) return hiba(hibaUzenet);
+
+  const automatikus = Boolean(dontes.automatikus);
+  await BejovoSzamla.updateOne(
+    { _id: szamla._id, sorok: { $elemMatch: { index, allapot: "folyamatban" } } },
+    {
+      $set: {
+        "sorok.$.allapot": dontes.cel,
+        "sorok.$.konyveles": {
+          cel: dontes.cel,
+          termekId: dontes.termekId,
+          raktarhelyKod: dontes.raktarhelyKod,
+          marka: dontes.marka,
+          cimke,
+          eszkozIdk,
+          automatikus: gepi,
+          by: new Types.ObjectId(actorId),
+          at: new Date(),
+        },
+      },
+      $unset: { "sorok.$.szandek": "", "sorok.$.foglalva": "" },
+      $inc: { nyitott: -1 },
+    },
+  ).exec();
+
+  if (!gepi) {
+    await BejovoSzabaly.updateOne(
+      { kulcs: szabalyKulcs(szamla.szallitoAdoszam, sor) },
+      {
+        $set: {
+          cel: dontes.cel,
+          termekId: dontes.termekId ?? "",
+          raktarhelyKod: dontes.raktarhelyKod ?? "",
+          marka: dontes.marka ?? "",
+          egyseg: sor.egyseg ?? "",
+          automatikus,
+        },
+      },
+      { upsert: true },
+    ).exec();
+  }
+  return { ok: true };
+}
+
+/** Books the lines that have a confirmed automatic rule, on invoices not yet processed. */
+async function automatikusKonyveles(
+  actorId: string,
+  portok: KonyvelesPortok,
+  szabad: readonly SorCel[],
+): Promise<number> {
+  const szamlak = await BejovoSzamla.find({ autoFeldolgozva: false })
+    .sort({ kiallitas: 1 })
+    .exec();
+  let db = 0;
+  for (const sz of szamlak) {
+    // Modifications, cancellations and cancelled originals are always decided by a person.
+    const erintett =
+      sz.muvelet !== "CREATE" ||
+      (await BejovoSzamla.exists({
+        szallitoAdoszam: sz.szallitoAdoszam,
+        eredetiSzamlaszam: sz.szamlaszam,
+      })) !== null;
+    if (!erintett) {
+      for (const sor of sz.sorok) {
+        if (sor.allapot !== "nyitott" || !(sor.mennyiseg > 0)) continue;
+        const sz2 = await BejovoSzabaly.findOne({
+          kulcs: szabalyKulcs(sz.szallitoAdoszam, sor),
+          automatikus: true,
+        }).lean();
+        if (!sz2 || !szabad.includes(sz2.cel)) continue;
+        // Another unit means another quantity ("box" instead of "piece").
+        if (!egyezoEgyseg(sz2.egyseg, sor.egyseg)) continue;
+        try {
+          const r = await vegrehajt(
+            sz,
+            sor.index,
+            {
+              cel: sz2.cel,
+              termekId: sz2.termekId || undefined,
+              raktarhelyKod: sz2.raktarhelyKod,
+              marka: sz2.marka || undefined,
+              automatikus: true,
+            },
+            actorId,
+            portok,
+            true,
+          );
+          if (r.ok) db++;
+        } catch (e) {
+          console.error("[bejovo] automatikus könyvelés", e);
+        }
+      }
+    }
+    await BejovoSzamla.updateOne({ _id: sz._id }, { $set: { autoFeldolgozva: true } });
+  }
+  return db;
+}
+
+async function navKliens(): Promise<NavPort | null> {
+  const k = await NavKapcsolat.findOne({ kulcs: "alap" }).lean();
+  if (!k) return null;
+  const titok = JSON.parse(decryptSecret(k.hitelesitoTitkositott)) as {
+    login: string;
+    jelszo: string;
+    alairokulcs: string;
+  };
+  return new NavClient({
+    ...titok,
+    adoszam: k.adoszam,
+    kornyezet: k.kornyezet,
+    kapcsolatEmail: k.kapcsolatEmail,
+  });
+}
+
+export const bejovoApi = {
+  /** Never returns the login, password or signing key. */
+  async getKapcsolat(): Promise<NavKapcsolatDto | null> {
+    await connectDB();
+    const k = await NavKapcsolat.findOne({ kulcs: "alap" }).lean();
+    return k
+      ? {
+          adoszam: k.adoszam,
+          kornyezet: k.kornyezet,
+          kapcsolatEmail: k.kapcsolatEmail,
+          utolsoLetoltes: k.utolsoLetoltes?.toISOString(),
+        }
+      : null;
+  },
+
+  async mentKapcsolat(input: NavKapcsolatInput): Promise<BejovoResult> {
+    const p = navKapcsolatSchema.safeParse(input);
+    if (!p.success) return hiba(p.error.issues[0]!.message);
+    await connectDB();
+    const regi = await NavKapcsolat.findOne({ kulcs: "alap" }).lean();
+    try {
+      const elozo = regi
+        ? (JSON.parse(decryptSecret(regi.hitelesitoTitkositott)) as Record<
+            string,
+            string
+          >)
+        : {};
+      const titok = {
+        login: p.data.login || elozo.login,
+        jelszo: p.data.jelszo || elozo.jelszo,
+        alairokulcs: p.data.alairokulcs || elozo.alairokulcs,
+      };
+      if (!titok.login || !titok.jelszo || !titok.alairokulcs)
+        return hiba("A felhasználónév, a jelszó és az aláírókulcs is kötelező.");
+      await NavKapcsolat.updateOne(
+        { kulcs: "alap" },
+        {
+          $set: {
+            adoszam: p.data.adoszam,
+            kornyezet: p.data.kornyezet,
+            kapcsolatEmail: p.data.kapcsolatEmail,
+            hitelesitoTitkositott: encryptSecret(JSON.stringify(titok)),
+          },
+        },
+        { upsert: true },
+      );
+    } catch (e) {
+      console.error("[bejovo] NAV kapcsolat mentése", e);
+      return hiba("A titkosítás nem lehetséges: ellenőrizd a SECRETS_ENCRYPTION_KEY-t.");
+    }
+    return { ok: true };
+  },
+
+  /**
+   * Downloads the incoming invoices issued in the range. `portok` + `szabad` drive the automatic
+   * booking, which runs only after a complete download reaching today — otherwise a
+   * cancellation might still be missing.
+   */
+  async letolt(
+    input: { datumTol: string; datumIg: string },
+    actorId: string,
+    portok: KonyvelesPortok,
+    szabad: readonly SorCel[],
+    nav?: NavPort,
+  ): Promise<({ ok: true } & LetoltesEredmeny) | { ok: false; message: string }> {
+    const p = letoltesSchema.safeParse(input);
+    if (!p.success) return hiba(p.error.issues[0]!.message);
+    await connectDB();
+    const eredmeny: LetoltesEredmeny = { uj: 0, automatikus: 0, hibas: 0, maradt: false };
+    try {
+      const kliens = nav ?? (await navKliens());
+      if (!kliens) return hiba("Előbb add meg a NAV technikai felhasználó adatait.");
+      let hivas = 0;
+      futas: for (const [tol, ig] of idoszakok(p.data.datumTol, p.data.datumIg)) {
+        for (let oldal = 1, oldalak = 1; oldal <= oldalak; oldal++) {
+          const lap = await kliens.kivonat(tol, ig, oldal);
+          oldalak = lap.oldalak;
+          const megvan = new Set(
+            (
+              await BejovoSzamla.find({ kulcs: { $in: lap.tetelek.map(szamlaKulcs) } })
+                .select("kulcs")
+                .lean()
+            ).map((s) => s.kulcs),
+          );
+          for (const k of lap.tetelek) {
+            const kulcs = szamlaKulcs(k);
+            if (megvan.has(kulcs)) continue;
+            if (hivas >= FUTAS_MAX) {
+              eredmeny.maradt = true;
+              break futas;
+            }
+            hivas++;
+            try {
+              const adat = await kliens.adat(k);
+              await BejovoSzamla.create({
+                ...k,
+                kulcs,
+                penznem: adat.penznem,
+                teljesites: adat.teljesites,
+                eredetiSzamlaszam: adat.eredetiSzamlaszam,
+                sorok: adat.sorok.map(({ sorszam: _s, ...s }, index) => ({
+                  ...s,
+                  index,
+                })),
+                nyitott: adat.sorok.length,
+              });
+              eredmeny.uj++;
+            } catch (e) {
+              if ((e as { code?: number }).code === 11000) continue;
+              console.error("[bejovo] számla letöltése", k.szamlaszam, e);
+              eredmeny.hibas++;
+              eredmeny.elsoHiba ??=
+                e instanceof NavHiba
+                  ? e.safeMessage
+                  : `${k.szamlaszam}: nem olvasható számlaadat.`;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error("[bejovo] letöltés", e);
+      return hiba(e instanceof NavHiba ? e.safeMessage : "A letöltés nem sikerült.");
+    }
+    if (!eredmeny.maradt && !eredmeny.hibas && p.data.datumIg >= napSzoveg(Date.now())) {
+      eredmeny.automatikus = await automatikusKonyveles(actorId, portok, szabad);
+    }
+    await NavKapcsolat.updateOne(
+      { kulcs: "alap" },
+      { $set: { utolsoLetoltes: new Date() } },
+    );
+    return { ok: true, ...eredmeny };
+  },
+
+  async listSzamlak(
+    query: DataTableQuery,
+  ): Promise<{ data: BejovoListItem[]; total: number }> {
+    await connectDB();
+    const { filter, sort, skip, limit } = buildDataTableMongoQuery(
+      query,
+      BEJOVO_LIST_COLUMNS,
+    );
+    const [rows, total] = await Promise.all([
+      BejovoSzamla.find(filter)
+        .select("-sorok")
+        .sort(query.sort ? sort : { kiallitas: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      BejovoSzamla.countDocuments(filter),
+    ]);
+    return {
+      data: rows.map((r) => ({
+        _id: String(r._id),
+        szamlaszam: r.szamlaszam,
+        szallitoNev: r.szallitoNev,
+        kiallitas: r.kiallitas,
+        muvelet: r.muvelet,
+        nettoHuf: r.nettoHuf,
+        nyitott: r.nyitott,
+      })),
+      total,
+    };
+  },
+
+  async getSzamla(
+    id: string,
+    termek?: KonyvelesPortok["termek"],
+  ): Promise<BejovoSzamlaDetail | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+    await connectDB();
+    const d = await BejovoSzamla.findById(id).lean<IBejovoSzamla>();
+    if (!d) return null;
+    const szabalyok = new Map(
+      (
+        await BejovoSzabaly.find({
+          kulcs: { $in: d.sorok.map((s) => szabalyKulcs(d.szallitoAdoszam, s)) },
+        }).lean()
+      ).map((s) => [s.kulcs, s]),
+    );
+    const modositok = await BejovoSzamla.find({
+      szallitoAdoszam: d.szallitoAdoszam,
+      eredetiSzamlaszam: d.szamlaszam,
+    })
+      .select("szamlaszam muvelet")
+      .lean();
+    const regi = (s: BejovoSor) =>
+      s.allapot === "folyamatban" &&
+      s.foglalva &&
+      Date.now() - s.foglalva.getTime() >= MEGSZAKADT_MS;
+    const sorok = await Promise.all(
+      d.sorok.map(async (s) => {
+        const sz = szabalyok.get(szabalyKulcs(d.szallitoAdoszam, s));
+        const javaslat =
+          sz && (s.allapot === "nyitott" || regi(s))
+            ? {
+                cel: sz.cel,
+                termekId: sz.termekId || undefined,
+                termekNev: sz.termekId ? (await termek?.(sz.termekId))?.nev : undefined,
+                raktarhelyKod: sz.raktarhelyKod,
+                marka: sz.marka || undefined,
+                automatikus: sz.automatikus,
+              }
+            : undefined;
+        return {
+          index: s.index,
+          megnevezes: s.megnevezes,
+          cikkszam: s.cikkszam,
+          mennyiseg: s.mennyiseg,
+          egyseg: s.egyseg,
+          netto: s.netto,
+          nettoHuf: s.nettoHuf,
+          afaKulcs: s.afaKulcs,
+          allapot: s.allapot,
+          konyveles: s.konyveles && {
+            cel: s.konyveles.cel,
+            cimke: s.konyveles.cimke,
+            raktarhelyKod: s.konyveles.raktarhelyKod,
+            eszkozIdk: s.konyveles.eszkozIdk ?? [],
+            automatikus: s.konyveles.automatikus,
+            at: new Date(s.konyveles.at).toISOString(),
+          },
+          javaslat,
+          automatika: Boolean(sz?.automatikus),
+        };
+      }),
+    );
+    return {
+      id: String(d._id),
+      szamlaszam: d.szamlaszam,
+      szallitoNev: d.szallitoNev,
+      szallitoAdoszam: d.szallitoAdoszam,
+      muvelet: d.muvelet,
+      eredetiSzamlaszam: d.eredetiSzamlaszam,
+      modositok: modositok.map((m) => ({
+        id: String(m._id),
+        szamlaszam: m.szamlaszam,
+        muvelet: m.muvelet,
+      })),
+      kiallitas: d.kiallitas,
+      teljesites: d.teljesites,
+      penznem: d.penznem,
+      netto: d.netto,
+      nettoHuf: d.nettoHuf,
+      sorok,
+    };
+  },
+
+  /** Books one line the way the user chose and remembers the choice. */
+  async konyvel(
+    szamlaId: string,
+    index: number,
+    input: unknown,
+    actorId: string,
+    portok: KonyvelesPortok,
+  ): Promise<BejovoResult> {
+    const p = konyvelesSchema.safeParse(input);
+    if (!p.success) return hiba(p.error.issues[0]!.message);
+    if (!Types.ObjectId.isValid(szamlaId)) return hiba("A számla nem található.");
+    await connectDB();
+    const szamla = await BejovoSzamla.findById(szamlaId).exec();
+    if (!szamla) return hiba("A számla nem található.");
+    return vegrehajt(szamla, index, p.data, actorId, portok, false);
+  },
+
+  /** Stops the automatic booking of this supplier's item; the suggestion stays. */
+  async automatikaKi(szamlaId: string, index: number): Promise<BejovoResult> {
+    if (!Types.ObjectId.isValid(szamlaId)) return hiba("A számla nem található.");
+    await connectDB();
+    const sz = await BejovoSzamla.findById(szamlaId).lean<IBejovoSzamla>();
+    const sor = sz?.sorok.find((s) => s.index === index);
+    if (!sz || !sor) return hiba("A tétel nem található.");
+    await BejovoSzabaly.updateOne(
+      { kulcs: szabalyKulcs(sz.szallitoAdoszam, sor) },
+      { $set: { automatikus: false } },
+    );
+    return { ok: true };
+  },
+
+  /** Only a cost-only mark can be taken back: it created nothing. */
+  async visszanyit(szamlaId: string, index: number): Promise<BejovoResult> {
+    if (!Types.ObjectId.isValid(szamlaId)) return hiba("A számla nem található.");
+    await connectDB();
+    const r = await BejovoSzamla.updateOne(
+      { _id: szamlaId, sorok: { $elemMatch: { index, allapot: "koltseg" } } },
+      {
+        $set: { "sorok.$.allapot": "nyitott" },
+        $unset: { "sorok.$.konyveles": "" },
+        $inc: { nyitott: 1 },
+      },
+    );
+    return r.matchedCount ? { ok: true } : hiba("Ez a tétel nem nyitható vissza.");
+  },
+};

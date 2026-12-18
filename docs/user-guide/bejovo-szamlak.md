@@ -1,0 +1,70 @@
+---
+title: Bejövő számlák (NAV)
+description: A beszállítói számlák letöltése a NAV-tól, tételek bevételezése, eszközfelvétele és automatikus könyvelése.
+order: 5
+section: Bizonylatok
+permissions:
+  - bizonylat:bejovo:read
+  - bizonylat:bejovo:write
+  - bizonylat:bejovo:beallitas
+---
+
+## Hol találod
+
+**Oldalsáv → Bizonylatok → Bejövő számlák** (`/bizonylat/bejovo`)
+
+## Mit látsz
+
+A cégnek kiállított számlákat, ahogy a szállítók a NAV Online Számla rendszerbe beküldték. A lista mutatja, melyik számlán hány tétel vár még feldolgozásra.
+
+## Első beállítás
+
+1. Az [Online Számla](https://onlineszamla.nav.gov.hu) portálon hozz létre **technikai felhasználót** (számlák lekérdezése jogosultsággal), és generálj hozzá XML aláírókulcsot. Kipróbáláshoz a teszt portál felhasználója is jó.
+2. A **NAV kapcsolat** gombbal (`bizonylat:bejovo:beallitas` jogosultság) add meg a környezetet, a cég adószámát, egy kapcsolattartó e-mail címet, a felhasználónevet, a jelszót és az aláírókulcsot. A cserekulcs nem kell.
+
+A jelszó és az aláírókulcs titkosítva tárolódik, és utána nem jeleníthető meg.
+
+## Letöltés
+
+Add meg, mely napok között kelt számlákat kéred, majd **Letöltés a NAV-tól**.
+
+- Ugyanaz az időszak többször is letölthető: a már meglévő számla nem jön be még egyszer.
+- Egyszerre legfeljebb 50 új számla érkezik. Ha az üzenet szerint még van hátra, indítsd el újra.
+- Legfeljebb egy évet adhatsz meg egyszerre.
+
+## Tételek könyvelése
+
+A számla adatlapján minden tételnél válaszd ki, hova kerüljön:
+
+| Cél           | Mi történik                                                                                   | Szükséges jogosultság   |
+| ------------- | --------------------------------------------------------------------------------------------- | ----------------------- |
+| Árukészlet    | Bevételezés a kiválasztott árlista termékre és raktárhelyre, a számla nettó egységárával (Ft) | `keszlet:bevetel:write` |
+| Tárgyi eszköz | Darabonként egy új eszköz az eszköznyilvántartásban (legfeljebb 50)                           | `eszkoz:eszkoz:write`   |
+| Csak költség  | A tétel elintézettnek számít, nem jön létre semmi; később visszanyitható                      |                         |
+
+A könyveléshez mindig kell a `bizonylat:bejovo:write` jogosultság is. Semmi nem könyvelődik megerősítés nélkül. A készletbe vagy eszközbe könyvelt tétel itt nem vonható vissza: a készletet leltárral lehet javítani, a tévesen felvett eszköz az adatlapján törölhető.
+
+## Ajánlás és automatikus könyvelés
+
+A rendszer megjegyzi a döntést **szállítónként és cikkszámonként** (cikkszám nélkül megnevezés szerint), és legközelebb előre kitölti.
+
+Ha bejelölöd az **ezentúl automatikusan könyvelje** jelölőt, a következő letöltés kérdés nélkül könyveli az ilyen tételt. Nem történik automatikus könyvelés, ha:
+
+- a letöltés nem a mai napig tart, vagy nem fejeződött be hiánytalanul;
+- a számla módosító vagy sztornó, illetve ilyen érkezett hozzá;
+- a mennyiségi egység eltér a megjegyzettől, vagy a mennyiség nem pozitív;
+- a letöltést indító felhasználónak nincs jogosultsága a célmodulban.
+
+Kikapcsolni az érintett tétel kártyáján a **Kikapcsolás** gombbal lehet; az ajánlás megmarad. A döntés a beszállító + tétel párosra érvényes, bármelyik számlájáról kapcsolhatod.
+
+## Módosító és sztornó számlák
+
+Ezek külön számlaként jelennek meg, és az eredeti számla adatlapja figyelmeztet rájuk. A már bevételezett mennyiséget a rendszer nem vonja vissza magától.
+
+## Kapcsolódó fejezetek
+
+- [Bevételezés](/help/keszlet-bevetelezes)
+- [Eszközök — lista és összesítő](/help/eszkoz-lista)
+- [Termék árlista](/help/arlista-termekek)
+
+_Utolsó frissítés: 2026-12_

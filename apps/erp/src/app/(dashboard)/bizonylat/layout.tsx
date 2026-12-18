@@ -11,6 +11,8 @@ export default async function BizonylatLayout({
     "bizonylat:igazolas:read",
     "bizonylat:szamla:read",
     "bizonylat:jotallas:read",
+    "bizonylat:bejovo:read",
+    "bizonylat:bejovo:beallitas",
   ]);
   return <>{children}</>;
 }

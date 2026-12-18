@@ -1,4 +1,10 @@
-import { AwardIcon, ClipboardCheckIcon, ReceiptIcon, TruckIcon } from "lucide-react";
+import {
+  AwardIcon,
+  ClipboardCheckIcon,
+  InboxIcon,
+  ReceiptIcon,
+  TruckIcon,
+} from "lucide-react";
 import type { ModuleNavGroup } from "./modules";
 
 /** Sidebar group of the Bizonylatok module (each link gated by its own key). */
@@ -36,6 +42,14 @@ export const bizonylatNav: ModuleNavGroup = {
         href: "/bizonylat/jotallasok",
         label: "Jótállási jegyek",
         icon: <AwardIcon className="h-4 w-4" />,
+      },
+    },
+    {
+      permission: "bizonylat:bejovo:read",
+      item: {
+        href: "/bizonylat/bejovo",
+        label: "Bejövő számlák",
+        icon: <InboxIcon className="h-4 w-4" />,
       },
     },
   ],

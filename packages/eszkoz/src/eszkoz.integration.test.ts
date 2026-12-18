@@ -189,3 +189,16 @@ describe("eszkozApi", () => {
     expect(dup.ok).toBe(false);
   });
 });
+
+describe("createEszkoz from a document line", () => {
+  it("returns the same record when the same source is booked again", async () => {
+    const actor = new mongoose.Types.ObjectId().toString();
+    const input = { megnevezes: "IP kamera", fizikaiAllapot: "uj" as const };
+    const a = await eszkozApi.createEszkoz(input, actor, "nav:x:0:0");
+    const b = await eszkozApi.createEszkoz(input, actor, "nav:x:0:0");
+    const c = await eszkozApi.createEszkoz(input, actor);
+    expect(a).toMatchObject({ ok: true });
+    expect(b).toMatchObject({ ok: true, id: a.ok ? a.id : "" });
+    expect(c.ok && a.ok && c.id !== a.id).toBe(true);
+  });
+});

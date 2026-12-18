@@ -46,7 +46,7 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 | Eszközök                | Szerszámok nyilvántartása: kiadás kollégának, visszavétel, szerviz, elveszett, kivonás, mozgásnapló.                                                                                                     |
 | Projektek               | Projektek fázisokkal, ellenőrzőlistával és költségekkel; anyagigény foglalással és megrendeléssel; heti terv Kanban tábla; ellenőrzőlista-sablonok; archiválás okkal.                                    |
 | Adminisztráció          | Felhasználók, szerepkörök, e-mail sablonok, médiatár; arculat és az alkalmazás színei szerepenként (a rendszer ellenőrzi, hogy a szín illik a szerephez); a feladatoknál választható kategóriák listája. |
-| Bizonylatok             | Szállítólevél (kiadás készletből), teljesítésigazolás (online aláírás), számlák állapota (Billingo), jótállási jegyek.                                                                                   |
+| Bizonylatok             | Szállítólevél (kiadás készletből), teljesítésigazolás (online aláírás), számlák állapota (Billingo), jótállási jegyek, bejövő (NAV) számlák bevételezése.                                                                                   |
 
 Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezetésükkel együtt kapják meg a saját súgócikküket.
 
@@ -80,6 +80,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Teljesítésigazolások](/help/teljesitesigazolasok)
 - [Számlák](/help/szamlak)
 - [Jótállási jegyek](/help/jotallasi-jegyek)
+- [Bejövő számlák (NAV)](/help/bejovo-szamlak)
 - [Készlet — műszerfal](/help/keszlet-muszerfal)
 - [Készletlista és adatlap — foglalás](/help/keszlet-lista)
 - [Bevételezés](/help/keszlet-bevetelezes)

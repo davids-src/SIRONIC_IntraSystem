@@ -107,6 +107,28 @@ export const bizonylatPermissions: PermissionModule = {
       description: "Archiválás és visszaállítás — önálló jogosultság",
       isSystem: true,
     },
+    {
+      key: P.bejovoRead,
+      label: "Bejövő (NAV) számlák megtekintése",
+      group,
+      description: "A beszállítói számlák tételei és árai",
+      isSystem: true,
+    },
+    {
+      key: P.bejovoWrite,
+      label: "Bejövő számlák letöltése és feldolgozása",
+      group,
+      description:
+        "Letöltés a NAV-tól és a tételek könyvelése; a bevételezéshez, illetve eszközfelvételhez az adott modul jogosultsága is kell",
+      isSystem: true,
+    },
+    {
+      key: P.bejovoBeallitas,
+      label: "NAV kapcsolat beállítása",
+      group,
+      description: "A NAV technikai felhasználó adatainak megadása — önálló jogosultság",
+      isSystem: true,
+    },
   ],
   roleTemplates: [
     {
@@ -132,6 +154,8 @@ export const bizonylatPermissions: PermissionModule = {
         P.szamlaWrite,
         P.jotallasRead,
         P.jotallasWrite,
+        P.bejovoRead,
+        P.bejovoWrite,
       ],
       isSystem: false,
     },

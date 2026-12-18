@@ -17,4 +17,13 @@ export {
   BILLINGO_ALAIRAS_FEJLEC,
   type WebhookValasz,
 } from "./billingo-webhook";
+export { bejovoApi, idoszakok, szabalyKulcs, type BejovoResult } from "./bejovo-api";
+export {
+  NavClient,
+  NavHiba,
+  type NavPort,
+  type NavKivonat,
+  type NavHitelesites,
+} from "./nav/client";
+export type { NavSzamlaAdat, NavSor } from "./nav/adat";
 export * from "./client";

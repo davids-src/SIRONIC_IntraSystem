@@ -29,6 +29,9 @@ export const BIZONYLAT_PERMISSIONS = {
   jotallasRead: "bizonylat:jotallas:read",
   jotallasWrite: "bizonylat:jotallas:write",
   jotallasDelete: "bizonylat:jotallas:delete",
+  bejovoRead: "bizonylat:bejovo:read",
+  bejovoWrite: "bizonylat:bejovo:write",
+  bejovoBeallitas: "bizonylat:bejovo:beallitas",
 } as const;
 
 /** The user performing a write — names are snapshotted into history entries. */

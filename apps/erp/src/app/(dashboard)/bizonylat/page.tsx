@@ -31,6 +31,12 @@ const KARTYAK = [
     leiras: "Jegyek kiállítása és nyomtatása.",
     jog: P.jotallasRead,
   },
+  {
+    href: "/bizonylat/bejovo",
+    cim: "Bejövő számlák",
+    leiras: "Beszállítói számlák a NAV-tól, bevételezés és eszközfelvétel.",
+    jog: P.bejovoRead,
+  },
 ] as const;
 
 export default async function BizonylatPage() {

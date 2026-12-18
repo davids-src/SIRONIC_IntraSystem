@@ -215,4 +215,11 @@ describe("load-help integration", () => {
       "/jelzesek/beallitasok",
     );
   });
+
+  it("gates the incoming invoice article on its own permissions", () => {
+    const slugs = (keys: string[]) => getHelpArticlesForUser(keys).map((a) => a.slug);
+    expect(slugs(["bizonylat:bejovo:read"])).toContain("bejovo-szamlak");
+    expect(slugs(["bizonylat:bejovo:beallitas"])).toContain("bejovo-szamlak");
+    expect(slugs(["bizonylat:szamla:read"])).not.toContain("bejovo-szamlak");
+  });
 });

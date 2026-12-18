@@ -268,11 +268,20 @@ export const eszkozApi = {
     };
   },
 
-  async createEszkoz(input: EszkozInput, actorId: string): Promise<EszkozResult> {
+  /** `forrasKulcs` (a document line) makes a retry return the record it already created. */
+  async createEszkoz(
+    input: EszkozInput,
+    actorId: string,
+    forrasKulcs?: string,
+  ): Promise<EszkozResult> {
     const parsed = eszkozSchema.safeParse(input);
     if (!parsed.success)
       return hiba(parsed.error.issues[0]?.message ?? "Érvénytelen adatok.");
     await connectDB();
+    if (forrasKulcs) {
+      const megvan = await Eszkoz.findOne({ forrasKulcs }).select("_id").lean().exec();
+      if (megvan) return ok(String(megvan._id));
+    }
     if (await gyariSzamFoglalt(parsed.data.gyariSzam))
       return hiba("Ez a gyári szám már foglalt.");
     const now = new Date();
@@ -283,6 +292,7 @@ export const eszkozApi = {
     };
     const doc = await Eszkoz.create({
       ...parsed.data,
+      ...(forrasKulcs ? { forrasKulcs } : {}),
       status: entry,
       statusHistory: [entry],
       assignee: null,
