@@ -93,12 +93,18 @@ export async function ensurePermissionsSynced(
   }
 }
 
-const SYNCED = Symbol.for("erp.rbacSynced");
+const SYNC = Symbol.for("erp.rbacSync");
 
-/** Safe to call from the dashboard layout on every request — runs the sync once per process. */
+/**
+ * Safe to call from the dashboard layout on every request — runs the sync once per process.
+ * Concurrent first requests share the running sync (two in parallel collide on the unique
+ * permission key); a failed run is retried by the next request.
+ */
 export async function ensurePermissionsSyncedOnce(): Promise<void> {
-  const g = globalThis as typeof globalThis & { [SYNCED]?: boolean };
-  if (g[SYNCED]) return;
-  await ensurePermissionsSynced(getRegisteredModules());
-  g[SYNCED] = true;
+  const g = globalThis as typeof globalThis & { [SYNC]?: Promise<void> };
+  g[SYNC] ??= ensurePermissionsSynced(getRegisteredModules()).catch((e) => {
+    delete g[SYNC];
+    throw e;
+  });
+  return g[SYNC];
 }
