@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requirePermission } from "@erp/auth";
+import { partnerApi } from "@erp/partner";
 import { secretsApi } from "@erp/secrets";
 import { SECRETS_PERMISSIONS as P } from "@erp/secrets/client";
 import { Card, CardContent, CardHeader, CardTitle, Container } from "@erp/ui";
@@ -15,6 +16,7 @@ export default async function EditSecretPage({
   const { id } = await params;
   const secret = await secretsApi.get(await toSecretViewer(user), id);
   if (!secret || !secret.muveletek.write) notFound();
+  const partnerek = await partnerApi.listPartnerOptions();
 
   return (
     <Container className="flex max-w-3xl flex-col gap-4 md:gap-6">
@@ -26,6 +28,7 @@ export default async function EditSecretPage({
         <CardContent>
           <SecretForm
             mode="edit"
+            partnerek={partnerek}
             initial={{
               id: secret._id,
               name: secret.name,

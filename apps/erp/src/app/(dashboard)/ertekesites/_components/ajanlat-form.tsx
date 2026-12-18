@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState, useTransition } from "rea
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, matchesSearch } from "@erp/ui";
 import {
   AFA_KULCSOK,
   PENZNEMEK,
@@ -25,6 +25,8 @@ import {
   FormSection,
   NativeSelect,
 } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type ArlistaElem = {
   id: string;
@@ -64,7 +66,7 @@ export function AjanlatForm({
   arlista,
 }: {
   ajanlat?: AjanlatDetail;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   arlista: ArlistaElem[];
 }) {
   const router = useRouter();
@@ -102,11 +104,9 @@ export function AjanlatForm({
 
   const osszesites = useMemo(() => ajanlatOsszesites(sorok, globKedv), [sorok, globKedv]);
   const talalatok = useMemo(() => {
-    const q = kereses.trim().toLowerCase();
+    const q = kereses.trim();
     if (!q) return [];
-    return arlista
-      .filter((a) => `${a.kod} ${a.nev}`.toLowerCase().includes(q))
-      .slice(0, 12);
+    return arlista.filter((a) => matchesSearch(`${a.kod} ${a.nev}`, q)).slice(0, 12);
   }, [kereses, arlista]);
 
   const err = (name: string) =>
@@ -215,13 +215,13 @@ export function AjanlatForm({
           <Input id="cim" name="cim" defaultValue={ajanlat?.cim} />
         </Field>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             value={partnerId}
             onChange={(e) => partnerValtas(e.target.value)}
-            placeholder="Válassz partnert"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="Válassz partnert"
+            partnerek={partnerek}
           />
         </Field>
         <Field label="Pénznem" htmlFor="penznem">

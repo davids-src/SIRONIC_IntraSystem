@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, matchesSearch } from "@erp/ui";
 import {
   MUNKALAP_SOR_TIPUSOK,
   MUNKALAP_SOR_TIPUS_LABELS,
@@ -24,6 +24,8 @@ import {
   FormSection,
   NativeSelect,
 } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type ArlistaElem = {
   id: string;
@@ -51,7 +53,7 @@ export function MunkalapForm({
   munkalap?: MunkalapDetail;
   /** Prefill when started from a ticket. */
   elozetes?: { hibajegyId?: string; partnerId?: string };
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   arlista: ArlistaElem[];
   projektek: Array<{ id: string; azonosito: string; nev: string }>;
   hibajegyek: Array<{ id: string; azonosito: string; targy: string }>;
@@ -82,9 +84,9 @@ export function MunkalapForm({
 
   const osszeg = useMemo(() => munkalapOsszesites(sorok), [sorok]);
   const talalatok = useMemo(() => {
-    const q = kereses.trim().toLowerCase();
+    const q = kereses.trim();
     return q
-      ? arlista.filter((t) => `${t.kod} ${t.nev}`.toLowerCase().includes(q)).slice(0, 10)
+      ? arlista.filter((t) => matchesSearch(`${t.kod} ${t.nev}`, q)).slice(0, 10)
       : [];
   }, [kereses, arlista]);
   const err = (n: string) => (!state.success ? state.fieldErrors?.[n]?.[0] : undefined);
@@ -144,13 +146,13 @@ export function MunkalapForm({
       )}
       <FormSection title="Megrendelő és munka" columns={2}>
         <Field label="Partner" htmlFor="partnerId" error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             value={partnerId}
             onChange={(e) => setPartnerId(e.target.value)}
-            placeholder="— egyszeri ügyfél —"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="— egyszeri ügyfél —"
+            partnerek={partnerek}
           />
         </Field>
         <Field label="Hibajegy" htmlFor="hibajegyId">

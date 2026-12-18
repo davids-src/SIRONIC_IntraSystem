@@ -4,18 +4,16 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2Icon } from "lucide-react";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, matchesSearch } from "@erp/ui";
 import type { SzallitolevelDetail, SzallitolevelSor } from "@erp/bizonylat/client";
 import {
   createSzallitolevelAction,
   updateSzallitolevelAction,
   type BizonylatFormState,
 } from "../actions";
-import {
-  Field,
-  FormSection,
-  NativeSelect,
-} from "@/app/(dashboard)/partner/_components/form-ui";
+import { Field, FormSection } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type Termek = { id: string; kod: string; nev: string; egyseg: string };
 type SorAllapot = SzallitolevelSor & { key: string };
@@ -30,7 +28,7 @@ export function SzallitolevelForm({
   termekek,
 }: {
   szallitolevel?: SzallitolevelDetail;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   termekek: Termek[];
 }) {
   const router = useRouter();
@@ -53,9 +51,9 @@ export function SzallitolevelForm({
   }, [state, router]);
 
   const talalatok = useMemo(() => {
-    const q = kereses.trim().toLowerCase();
+    const q = kereses.trim();
     return q
-      ? termekek.filter((t) => `${t.kod} ${t.nev}`.toLowerCase().includes(q)).slice(0, 10)
+      ? termekek.filter((t) => matchesSearch(`${t.kod} ${t.nev}`, q)).slice(0, 10)
       : [];
   }, [kereses, termekek]);
   const err = (n: string) => (!state.success ? state.fieldErrors?.[n]?.[0] : undefined);
@@ -75,12 +73,12 @@ export function SzallitolevelForm({
       )}
       <FormSection title="Fejléc" columns={2}>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             defaultValue={szallitolevel?.partnerId ?? ""}
-            placeholder="Válassz partnert"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="Válassz partnert"
+            partnerek={partnerek}
           />
         </Field>
         <Field label="Kiadás napja" htmlFor="kiadasNap" required error={err("kiadasNap")}>

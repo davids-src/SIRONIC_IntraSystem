@@ -24,6 +24,8 @@ import {
   FormSection,
   NativeSelect,
 } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type SorAllapot = IgazolasSor & { key: string };
 export type ImportOpcio = { kind: "ajanlat" | "projekt"; id: string; label: string };
@@ -39,7 +41,7 @@ export function IgazolasForm({
   belsoLathato,
 }: {
   igazolas?: IgazolasDetail;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   forrasok: ImportOpcio[];
   /** Internal purchase price / note fields only for staff with the write permission. */
   belsoLathato: boolean;
@@ -185,13 +187,13 @@ export function IgazolasForm({
           />
         </Field>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             value={partnerId}
             onChange={(e) => setPartnerId(e.target.value)}
-            placeholder="Válassz partnert"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="Válassz partnert"
+            partnerek={partnerek}
           />
         </Field>
         <Field

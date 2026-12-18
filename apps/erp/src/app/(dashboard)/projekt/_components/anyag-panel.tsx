@@ -20,6 +20,8 @@ import {
 } from "../anyag-actions";
 import { useMuvelet } from "./kozos";
 import { EmptyNote } from "./layout";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type Opcio = { id: string; nev: string };
 
@@ -210,7 +212,7 @@ function Rendeles({
 }: {
   projektId: string;
   hianyzok: AnyagAllapot[];
-  partnerek: Opcio[];
+  partnerek: PartnerOpcio[];
   javaslat: Record<string, string>;
 }) {
   const { futtat, pending } = useMuvelet();
@@ -239,19 +241,15 @@ function Rendeles({
             {a.nev} — {a.hianyzik} {a.egyseg}
           </span>
           <div className="min-w-56">
-            <SearchSelect
+            <PartnerValaszto
               name={`beszallito-${a.id}`}
               aria-label={`${a.nev}: beszállító`}
+              alapSzerep="beszallito"
               value={beszallito(a.id)}
               onChange={(e) => setValasztas((v) => ({ ...v, [a.id]: e.target.value }))}
-            >
-              <option value="">Nincs beszállító</option>
-              {partnerek.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nev}
-                </option>
-              ))}
-            </SearchSelect>
+              partnerek={partnerek}
+              uresCimke="Nincs beszállító"
+            />
           </div>
         </div>
       ))}
@@ -291,7 +289,7 @@ export function AnyagPanel({
   anyagok: AnyagAllapot[];
   szabad: Record<string, number>;
   termekek: Opcio[];
-  partnerek: Opcio[];
+  partnerek: PartnerOpcio[];
   javaslat: Record<string, string>;
   rendelesek: ProjektRendeles[];
   szerkeszthet: boolean;

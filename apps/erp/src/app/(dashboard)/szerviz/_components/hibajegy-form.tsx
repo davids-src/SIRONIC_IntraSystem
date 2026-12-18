@@ -21,6 +21,8 @@ import {
   FormSection,
   NativeSelect,
 } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 export function HibajegyForm({
   hibajegy,
@@ -30,7 +32,7 @@ export function HibajegyForm({
   belsoJegyzetSzerkesztheto,
 }: {
   hibajegy?: HibajegyDetail;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   felhasznalok: Array<{ id: string; name: string }>;
   projektek: Array<{ id: string; azonosito: string; nev: string }>;
   belsoJegyzetSzerkesztheto: boolean;
@@ -108,12 +110,12 @@ export function HibajegyForm({
 
       <FormSection title="Ügyfél és kezelés" columns={2}>
         <Field label="Partner" htmlFor="partnerId" error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             defaultValue={hibajegy?.partnerId ?? ""}
-            placeholder="— egyszeri ügyfél —"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="— egyszeri ügyfél —"
+            partnerek={partnerek}
           />
         </Field>
         <Field label="Forrás" htmlFor="forras">

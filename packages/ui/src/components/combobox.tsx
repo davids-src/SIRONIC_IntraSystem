@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { Input } from "./input";
 import { AnchoredDropdown } from "./anchored-dropdown";
 import { cn } from "@erp/lib";
+import { matchesSearch } from "./data-table/text-match";
 
 export type ComboboxOption = { value: string; label: string };
 
@@ -38,9 +39,7 @@ export function Combobox({
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const filtered = useMemo(() => {
-    const q = value.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter((o) => o.label.toLowerCase().includes(q));
+    return options.filter((o) => matchesSearch(o.label, value));
   }, [options, value]);
 
   const selectOption = (option: ComboboxOption) => {

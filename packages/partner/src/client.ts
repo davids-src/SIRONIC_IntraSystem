@@ -25,7 +25,23 @@ export type {
   Eredmeny,
 } from "./api";
 
-import type { ArazasiSzerzodesTipus, PartnerSzerep, UgyfelKategoria } from "./constants";
+import type {
+  ArazasiSzerzodesTipus,
+  PartnerSzerep,
+  PartnerTipus,
+  UgyfelKategoria,
+} from "./constants";
+
+/** One row of the partner picker. */
+export type PartnerOpcio = {
+  id: string;
+  nev: string;
+  rovidNev?: string;
+  tipus?: PartnerTipus;
+  partnerSzerep?: PartnerSzerep;
+  adoszam?: string;
+  varos?: string;
+};
 
 /** What `arlista` needs from a partner to pick a price multiplier. */
 export type PartnerArazasiProfil = {

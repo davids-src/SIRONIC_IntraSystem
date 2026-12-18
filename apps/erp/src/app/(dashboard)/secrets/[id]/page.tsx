@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@erp/auth";
+import { partnerApi } from "@erp/partner";
 import { secretsApi } from "@erp/secrets";
 import { ACCESS_ACTION_LABELS, SECRETS_PERMISSIONS as P } from "@erp/secrets/client";
 import { Button, Card, CardContent, CardHeader, CardTitle, Container } from "@erp/ui";
@@ -22,6 +23,10 @@ export default async function SecretPage({
   const viewer = await toSecretViewer(user);
   const secret = await secretsApi.get(viewer, id);
   if (!secret) notFound();
+
+  const partner = secret.partnerId
+    ? (await partnerApi.listPartnerOptions()).find((p) => p.id === secret.partnerId)
+    : undefined;
 
   const m = secret.muveletek;
   const [shares, targets, log] = await Promise.all([
@@ -86,7 +91,7 @@ export default async function SecretPage({
           </div>
           <div>
             <span className="text-muted-foreground">Partner: </span>
-            {secret.partnerId ?? "—"}
+            {partner?.nev ?? secret.partnerId ?? "—"}
           </div>
           <div>
             <span className="text-muted-foreground">Létrehozva: </span>

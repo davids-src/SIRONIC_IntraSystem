@@ -21,6 +21,7 @@ import {
   OldalPartner,
 } from "./muveletek";
 import { imageRovid } from "./megjelenites";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 const alap: DataTableQuery = { page: 1, pageSize: 50 };
 
@@ -279,7 +280,7 @@ export function StackOldalakTabla({
   stackPartner,
 }: {
   rows: StackOldalSor[];
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   irhat: boolean;
   stackPartner?: string;
 }) {

@@ -8,8 +8,9 @@ import type { PartnerArazasiProfil as ArlistaProfil } from "@erp/arlista/client"
 import { partnerApi, type PartnerDetail } from "@erp/partner";
 import { keszletApi } from "@erp/keszlet";
 import type { KeszletBevetelPort, PartnerPillanatkep } from "@erp/ertekesites/client";
+import type { PartnerOpcio } from "@erp/partner/client";
 
-export type PartnerOpcio = { id: string; nev: string };
+export type { PartnerOpcio };
 
 export async function betoltPartnerOpciok(): Promise<PartnerOpcio[]> {
   return partnerApi.listPartnerOptions();

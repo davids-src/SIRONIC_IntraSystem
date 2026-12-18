@@ -46,3 +46,8 @@ export function matchesTerms(hay: string, terms: string[]): boolean {
   const folded = foldText(hay);
   return terms.every((t) => folded.includes(foldText(t)));
 }
+
+/** `matchesTerms` for a raw input string; an empty input matches everything. */
+export function matchesSearch(hay: string, input: string): boolean {
+  return matchesTerms(hay, searchTerms(input));
+}

@@ -153,11 +153,9 @@ export default async function WebhelyAdatlapPage({
                   {
                     name: "partnerId",
                     label: "Partner",
-                    type: "select",
-                    options: [
-                      { value: "", label: "— belső / nincs —" },
-                      ...partnerek.map((p) => ({ value: p.id, label: p.nev })),
-                    ],
+                    type: "partner",
+                    partnerek,
+                    uresCimke: "— belső / nincs —",
                   },
                   { name: "tarhely", label: "Tárhely / szolgáltató" },
                   { name: "lejarat", label: "Tárhely / domain lejárata", type: "date" },

@@ -16,6 +16,7 @@ import {
 } from "@erp/keszlet/validation";
 import { RMA_ALLAPOTOK, type RmaAllapot } from "@erp/keszlet/client";
 import { kuldErtesitesek } from "@/lib/feladat-kapcsolat";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 export type MuveletState = { success: boolean; message?: string; id?: string };
 
@@ -49,7 +50,7 @@ export async function termekKeresAction(q: string): Promise<TermekOpcio[]> {
     .map((t) => ({ id: t._id, kod: t.kod, nev: t.nev, egyseg: t.egyseg }));
 }
 
-export async function partnerOpciokAction(): Promise<Array<{ id: string; nev: string }>> {
+export async function partnerOpciokAction(): Promise<PartnerOpcio[]> {
   await requirePermission(P.rmaWrite);
   return partnerApi.listPartnerOptions();
 }

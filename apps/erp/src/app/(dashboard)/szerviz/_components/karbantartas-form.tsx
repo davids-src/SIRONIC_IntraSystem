@@ -19,6 +19,8 @@ import {
   FormSection,
   NativeSelect,
 } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 export function KarbantartasForm({
   terv,
@@ -26,7 +28,7 @@ export function KarbantartasForm({
   felhasznalok,
 }: {
   terv?: KarbantartasDetail;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   felhasznalok: Array<{ id: string; name: string }>;
 }) {
   const router = useRouter();
@@ -61,12 +63,12 @@ export function KarbantartasForm({
           <Input id="cim" name="cim" defaultValue={terv?.cim} />
         </Field>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             defaultValue={terv?.partnerId ?? ""}
-            placeholder="Válassz partnert"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="Válassz partnert"
+            partnerek={partnerek}
           />
         </Field>
         <Field

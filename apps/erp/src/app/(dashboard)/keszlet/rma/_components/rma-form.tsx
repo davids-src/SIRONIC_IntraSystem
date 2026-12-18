@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Label, Textarea, SearchSelect } from "@erp/ui";
+import { Button, Input, Label, Textarea } from "@erp/ui";
 import {
   createRmaAction,
   partnerOpciokAction,
@@ -10,13 +10,15 @@ import {
   type TermekOpcio,
 } from "../../actions";
 import { SELECT_CLASS, toastResult } from "../../_components/run";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 export function RmaForm() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [talalatok, setTalalatok] = useState<TermekOpcio[]>([]);
   const [termek, setTermek] = useState<TermekOpcio | null>(null);
-  const [partnerek, setPartnerek] = useState<Array<{ id: string; nev: string }>>([]);
+  const [partnerek, setPartnerek] = useState<PartnerOpcio[]>([]);
   const [partnerId, setPartnerId] = useState("");
   const [gyariSzam, setGyariSzam] = useState("");
   const [mennyiseg, setMennyiseg] = useState("1");
@@ -108,19 +110,14 @@ export function RmaForm() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="rma-partner">Ügyfél (partner) *</Label>
-          <SearchSelect
+          <PartnerValaszto
             id="rma-partner"
             className={SELECT_CLASS}
             value={partnerId}
             onChange={(e) => setPartnerId(e.target.value)}
-          >
-            <option value="">Válassz partnert</option>
-            {partnerek.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nev}
-              </option>
-            ))}
-          </SearchSelect>
+            partnerek={partnerek}
+            uresCimke="Válassz partnert"
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="rma-db">Mennyiség *</Label>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button } from "@erp/ui";
+import { Button, SearchSelect } from "@erp/ui";
 import {
   projektAjanlatbolAction,
   projektKapcsolasAction,
@@ -69,17 +69,18 @@ export function ProjektKapcsolo({
           <legend className="text-muted-foreground mb-1 text-xs">
             A partner meglévő projektjei
           </legend>
-          {szabad.map((p) => (
-            <label key={p.id} className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="projekt"
-                checked={valasztott === p.id}
-                onChange={() => setValasztott(p.id)}
-              />
-              {p.azonosito} · {p.nev}
-            </label>
-          ))}
+          <SearchSelect
+            aria-label="Kapcsolandó projekt"
+            value={valasztott}
+            onValueChange={setValasztott}
+          >
+            <option value="">Válassz projektet</option>
+            {szabad.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.azonosito} · {p.nev}
+              </option>
+            ))}
+          </SearchSelect>
           <div>
             <Button
               type="button"

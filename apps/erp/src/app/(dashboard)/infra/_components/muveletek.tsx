@@ -24,6 +24,8 @@ import {
   type MuveletAllapot,
   type UrlapAllapot,
 } from "../actions";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 /** Runs a server action, toasts the outcome and refreshes the page data. */
 export function useMuvelet() {
@@ -183,7 +185,7 @@ export function OldalPartner({
 }: {
   id: string;
   partnerId: string;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   irhat: boolean;
   stackPartner?: string;
 }) {
@@ -192,7 +194,7 @@ export function OldalPartner({
   if (!irhat)
     return <span>{nev ?? (stackPartner ? `${stackPartner} (stack)` : "Belső")}</span>;
   return (
-    <SearchSelect
+    <PartnerValaszto
       className="border-input bg-background h-8 max-w-[14rem] rounded-md border px-2 text-sm"
       value={partnerId}
       disabled={pending}
@@ -206,16 +208,9 @@ export function OldalPartner({
           };
         })
       }
-    >
-      <option value="">
-        {stackPartner ? `${stackPartner} (a stacké)` : "Belső (nincs partner)"}
-      </option>
-      {partnerek.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.nev}
-        </option>
-      ))}
-    </SearchSelect>
+      partnerek={partnerek}
+      uresCimke={stackPartner ? `${stackPartner} (a stacké)` : "Belső (nincs partner)"}
+    />
   );
 }
 
@@ -370,7 +365,7 @@ export function StackAdatokForm({
   tipus: StackTipus;
   partnerId?: string;
   leiras?: string;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
 }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(stackModositAction.bind(null, id), {
@@ -407,19 +402,14 @@ export function StackAdatokForm({
         htmlFor="partnerId"
         hint="Alapértelmezett partner az összes oldalra; az oldalnál felülírható."
       >
-        <SearchSelect
+        <PartnerValaszto
           id="partnerId"
           name="partnerId"
           defaultValue={partnerId ?? ""}
           className={SELECT_CLASS}
-        >
-          <option value="">— nincs —</option>
-          {partnerek.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nev}
-            </option>
-          ))}
-        </SearchSelect>
+          partnerek={partnerek}
+          uresCimke="— nincs —"
+        />
       </Field>
       <Field label="Megjegyzés" htmlFor="leiras" className="sm:col-span-2">
         <Input id="leiras" name="leiras" defaultValue={leiras ?? ""} maxLength={500} />

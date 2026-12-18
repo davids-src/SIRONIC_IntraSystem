@@ -4,18 +4,16 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, matchesSearch } from "@erp/ui";
 import { JOTALLAS_EV_MAX } from "@erp/bizonylat/client";
 import {
   createJotallasAction,
   saveJotallasiSzovegAction,
   type BizonylatFormState,
 } from "../actions";
-import {
-  Field,
-  FormSection,
-  NativeSelect,
-} from "@/app/(dashboard)/partner/_components/form-ui";
+import { Field, FormSection } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type Termek = { id: string; kod: string; nev: string };
 type Sor = {
@@ -34,7 +32,7 @@ export function JotallasForm({
   partnerek,
   termekek,
 }: {
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   termekek: Termek[];
 }) {
   const router = useRouter();
@@ -52,9 +50,9 @@ export function JotallasForm({
   }, [state, router]);
 
   const talalatok = useMemo(() => {
-    const q = kereses.trim().toLowerCase();
+    const q = kereses.trim();
     return q
-      ? termekek.filter((t) => `${t.kod} ${t.nev}`.toLowerCase().includes(q)).slice(0, 10)
+      ? termekek.filter((t) => matchesSearch(`${t.kod} ${t.nev}`, q)).slice(0, 10)
       : [];
   }, [kereses, termekek]);
   const err = (n: string) => (!state.success ? state.fieldErrors?.[n]?.[0] : undefined);
@@ -79,12 +77,12 @@ export function JotallasForm({
       )}
       <FormSection title="Fejléc" columns={2}>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             defaultValue=""
-            placeholder="Válassz partnert"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="Válassz partnert"
+            partnerek={partnerek}
           />
         </Field>
         <Field

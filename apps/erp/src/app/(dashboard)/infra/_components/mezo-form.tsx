@@ -11,12 +11,25 @@ import {
   SELECT_CLASS,
 } from "../../eszkoz/_components/form/form-layout";
 import type { UrlapAllapot } from "../actions";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 export type MezoDef = {
   name: string;
   label: string;
-  type?: "text" | "number" | "textarea" | "select" | "checkbox" | "password" | "date";
+  type?:
+    | "text"
+    | "number"
+    | "textarea"
+    | "select"
+    | "partner"
+    | "checkbox"
+    | "password"
+    | "date";
   options?: Array<{ value: string; label: string }>;
+  /** `type: "partner"`: the pickable partners and the label of the empty choice. */
+  partnerek?: PartnerOpcio[];
+  uresCimke?: string;
   required?: boolean;
   hint?: string;
   wide?: boolean;
@@ -102,6 +115,14 @@ export function MezoForm({
                       </option>
                     ))}
                   </SearchSelect>
+                ) : m.type === "partner" ? (
+                  <PartnerValaszto
+                    id={m.name}
+                    name={m.name}
+                    defaultValue={v == null ? "" : String(v)}
+                    partnerek={m.partnerek ?? []}
+                    uresCimke={m.uresCimke}
+                  />
                 ) : m.type === "checkbox" ? (
                   <input
                     id={m.name}

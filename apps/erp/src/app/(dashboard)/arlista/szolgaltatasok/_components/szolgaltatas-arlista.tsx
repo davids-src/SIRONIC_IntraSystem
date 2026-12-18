@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
-import { Badge, Input, cn, SearchSelect } from "@erp/ui";
+import { Badge, Input, cn, SearchSelect, matchesSearch } from "@erp/ui";
 import {
   ALVALLALKOZOI_JELENLET_LABELS,
   ALVALLALKOZOI_JELENLET_TIPUSOK,
@@ -169,11 +169,11 @@ export function SzolgaltatasArlista({
   };
 
   const szurt = useMemo(() => {
-    const q = kereses.trim().toLowerCase();
+    const q = kereses.trim();
     return tetelek.filter(
       (t) =>
         (!kategoriaSzuro || t.kategoriaId === kategoriaSzuro) &&
-        (!q || t.nev.toLowerCase().includes(q) || t.kod.toLowerCase().includes(q)),
+        (!q || matchesSearch(`${t.kod} ${t.nev}`, q)),
     );
   }, [tetelek, kereses, kategoriaSzuro]);
 

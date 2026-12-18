@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, matchesSearch } from "@erp/ui";
 import {
   AFA_KULCSOK,
   PENZNEMEK,
@@ -22,6 +22,8 @@ import {
   FormSection,
   NativeSelect,
 } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type Termek = { id: string; kod: string; nev: string; egyseg: string; nettoAr?: number };
 type SorAllapot = MegrendeloSor & { key: string };
@@ -36,7 +38,7 @@ export function MegrendeloForm({
   termekek,
 }: {
   megrendelo?: MegrendeloDetail;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   termekek: Termek[];
 }) {
   const router = useRouter();
@@ -60,9 +62,9 @@ export function MegrendeloForm({
 
   const osszeg = useMemo(() => megrendeloOsszesites(sorok), [sorok]);
   const talalatok = useMemo(() => {
-    const q = kereses.trim().toLowerCase();
+    const q = kereses.trim();
     return q
-      ? termekek.filter((t) => `${t.kod} ${t.nev}`.toLowerCase().includes(q)).slice(0, 10)
+      ? termekek.filter((t) => matchesSearch(`${t.kod} ${t.nev}`, q)).slice(0, 10)
       : [];
   }, [kereses, termekek]);
   const err = (n: string) => (!state.success ? state.fieldErrors?.[n]?.[0] : undefined);
@@ -101,12 +103,13 @@ export function MegrendeloForm({
           required
           error={err("beszallitoId")}
         >
-          <NativeSelect
+          <PartnerValaszto
             id="beszallitoId"
             name="beszallitoId"
             defaultValue={megrendelo?.beszallitoId ?? ""}
-            placeholder="Válassz beszállítót"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="Válassz beszállítót"
+            partnerek={partnerek}
+            alapSzerep="beszallito"
           />
         </Field>
         <Field label="Pénznem" htmlFor="penznem">

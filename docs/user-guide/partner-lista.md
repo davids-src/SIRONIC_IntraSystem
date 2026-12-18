@@ -29,6 +29,10 @@ Az **Új partner** gomb (`/partner/new`) csak akkor látszik, ha van **Partnerek
 
 Egy sorra kattintva megnyílik a partner adatlapja.
 
+## Partner kiválasztása az űrlapokon
+
+Minden partner mező (ajánlat, szerződés, megrendelőlap, bizonylatok, szerviz, projekt, készlet, telepítések, titoktár) egy ablakot nyit meg. Itt névre, rövid névre, adószámra vagy városra kereshetsz (ékezet nélkül is), és szűrhetsz **Szerep** és **Típus** szerint. Minden sorban látszik a partner típusa és szerepe. A vegyes és a szerep nélküli partnerek minden szerepszűrő alatt megjelennek. Beszállító mezőnél az ablak a Beszállító szűrővel nyílik.
+
 ## Kapcsolódó fejezetek
 
 - [Partner adatlapja](/help/partner-adatlap)
@@ -36,4 +40,4 @@ Egy sorra kattintva megnyílik a partner adatlapja.
 - [Listák és táblázatok használata](/help/tablazatok)
 - [Exportálás és nyomtatás](/help/exportalas-nyomtatas)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

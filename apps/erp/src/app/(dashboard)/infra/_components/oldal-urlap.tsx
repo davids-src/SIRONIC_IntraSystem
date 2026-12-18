@@ -8,6 +8,8 @@ import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import { DNS_TIPUSOK } from "@erp/infra/client";
 import { Field, SELECT_CLASS } from "../../eszkoz/_components/form/form-layout";
 import { ujOldalAction, type OldalMuveletEredmeny } from "../actions";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 export type StackValasztek = {
   id: string;
@@ -51,7 +53,7 @@ export function OldalUrlap({
   kezdoStackId,
 }: {
   stackek: StackValasztek[];
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   dnsAlap: { tipus: "A" | "CNAME"; cel: string; proxied: boolean } | null;
   kezdoStackId?: string;
 }) {
@@ -124,19 +126,14 @@ export function OldalUrlap({
           htmlFor="partnerId"
           hint="Üresen a stack partnere érvényes."
         >
-          <SearchSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             className={SELECT_CLASS}
             defaultValue=""
-          >
-            <option value="">— a stackétől örökölt / nincs —</option>
-            {partnerek.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nev}
-              </option>
-            ))}
-          </SearchSelect>
+            partnerek={partnerek}
+            uresCimke="— a stackétől örökölt / nincs —"
+          />
         </Field>
       </section>
 

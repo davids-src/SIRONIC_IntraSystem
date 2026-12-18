@@ -7,6 +7,8 @@ import { Button, Input, Textarea, SearchSelect } from "@erp/ui";
 import type { ProjektDetail } from "@erp/projekt";
 import { createProjektAction, updateProjektAction, type FormState } from "../actions";
 import { Field, FormActions, FormSection, SELECT_CLASS } from "./layout";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 export function ProjektForm({
   projekt,
@@ -14,7 +16,7 @@ export function ProjektForm({
   felhasznalok,
 }: {
   projekt?: ProjektDetail;
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   felhasznalok: Array<{ id: string; name: string }>;
 }) {
   const router = useRouter();
@@ -45,19 +47,14 @@ export function ProjektForm({
           <Input id="nev" name="nev" defaultValue={projekt?.nev} required />
         </Field>
         <Field label="Partner" htmlFor="partnerId" error={err?.partnerId?.[0]}>
-          <SearchSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             defaultValue={projekt?.partnerId ?? ""}
             className={SELECT_CLASS}
-          >
-            <option value="">— nincs —</option>
-            {partnerek.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nev}
-              </option>
-            ))}
-          </SearchSelect>
+            partnerek={partnerek}
+            uresCimke="— nincs —"
+          />
         </Field>
         <Field label="Felelős" htmlFor="felelosId">
           <SearchSelect

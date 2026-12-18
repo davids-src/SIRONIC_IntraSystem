@@ -4,7 +4,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { SendIcon, UsersIcon } from "lucide-react";
-import { Badge, Button, Checkbox, Input, Label, Textarea, cn } from "@erp/ui";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Input,
+  Label,
+  Textarea,
+  cn,
+  matchesSearch,
+} from "@erp/ui";
 import { JELZES_CIM_MAX, JELZES_SZOVEG_MAX } from "@erp/jelzes/constants";
 import { cimzettDbAction, koruzenetAction } from "../../actions";
 
@@ -26,11 +35,7 @@ function ValasztoLista({
 }) {
   const [kereses, setKereses] = useState("");
   const lathato = useMemo(() => {
-    const q = kereses.trim().toLowerCase();
-    if (!q) return opciok;
-    return opciok.filter(
-      (o) => o.label.toLowerCase().includes(q) || o.sub?.toLowerCase().includes(q),
-    );
+    return opciok.filter((o) => matchesSearch(`${o.label} ${o.sub ?? ""}`, kereses));
   }, [opciok, kereses]);
   const kij = new Set(kivalasztott);
   const valt = (v: string, be: boolean) =>

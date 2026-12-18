@@ -24,6 +24,8 @@ import {
   FormSection,
   NativeSelect,
 } from "@/app/(dashboard)/partner/_components/form-ui";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 const day = (iso?: string) => (iso ? iso.slice(0, 10) : "");
 
@@ -40,7 +42,7 @@ export function SzerzodesForm({
 }: {
   szerzodes?: SzerzodesDetail;
   sablonok: SzerzodesSablonDto[];
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
   /** Frozen template body of the edited contract (edit mode only). */
   sablonSzoveg?: string;
 }) {
@@ -101,13 +103,13 @@ export function SzerzodesForm({
           />
         </Field>
         <Field label="Partner" htmlFor="partnerId" required error={err("partnerId")}>
-          <NativeSelect
+          <PartnerValaszto
             id="partnerId"
             name="partnerId"
             value={partnerId}
             onChange={(e) => setPartnerId(e.target.value)}
-            placeholder="Válassz partnert"
-            options={partnerek.map((p) => ({ value: p.id, label: p.nev }))}
+            uresCimke="Válassz partnert"
+            partnerek={partnerek}
           />
         </Field>
         <Field label="Szerződés neve" htmlFor="nev" required error={err("nev")}>

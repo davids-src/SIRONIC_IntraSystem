@@ -1,4 +1,5 @@
 export { cn } from "@erp/lib";
+export { matchesSearch } from "./components/data-table/text-match";
 export { Container } from "./components/container";
 export { DataTable } from "./components/data-table/data-table";
 export { DataTableRoot } from "./components/data-table/data-table-root";

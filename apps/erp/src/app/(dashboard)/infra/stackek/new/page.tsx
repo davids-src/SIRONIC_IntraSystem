@@ -72,11 +72,9 @@ export default async function UjStackPage({
               {
                 name: "partnerId",
                 label: "Partner",
-                type: "select",
-                options: [
-                  { value: "", label: "— nincs —" },
-                  ...partnerek.map((p) => ({ value: p.id, label: p.nev })),
-                ],
+                type: "partner",
+                partnerek,
+                uresCimke: "— nincs —",
               },
               { name: "leiras", label: "Megjegyzés" },
             ],

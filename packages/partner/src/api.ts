@@ -26,6 +26,7 @@ import {
 } from "./columns";
 import { partnerNevKulcs } from "./text";
 import { partnerSchema, type ErdeklodoAdatok, type PartnerAdatok } from "./validation";
+import type { PartnerOpcio } from "./client";
 
 /** The user performing a write — names are snapshotted into activity entries. */
 export type Szereplo = { id: string; nev: string };
@@ -371,15 +372,26 @@ export const partnerApi = {
     return { data, total };
   },
 
-  /** Active partners as `{id, nev}`, alphabetical — feeds partner pickers of other modules. */
-  async listPartnerOptions(): Promise<Array<{ id: string; nev: string }>> {
+  /**
+   * Active partners, alphabetical — feeds partner pickers of other modules. Carries only what the
+   * picker shows and searches (no e-mail or phone: pickers are open to users without partner read).
+   */
+  async listPartnerOptions(): Promise<PartnerOpcio[]> {
     await connectDB();
     const items = await Partner.find({ archivalt: { $ne: true } })
-      .select("nev")
+      .select("nev rovidNev tipus partnerSzerep adoszam szekhely.varos")
       .lean()
       .exec();
     return items
-      .map((p) => ({ id: String(p._id), nev: p.nev }))
+      .map((p) => ({
+        id: String(p._id),
+        nev: p.nev,
+        rovidNev: p.rovidNev,
+        tipus: p.tipus,
+        partnerSzerep: p.partnerSzerep,
+        adoszam: p.adoszam,
+        varos: p.szekhely?.varos,
+      }))
       .sort((a, b) => a.nev.localeCompare(b.nev, "hu"));
   },
 

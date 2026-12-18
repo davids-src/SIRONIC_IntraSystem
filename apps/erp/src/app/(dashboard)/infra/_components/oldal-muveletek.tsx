@@ -15,6 +15,8 @@ import {
 } from "../actions";
 import { LepesLista, type StackValasztek } from "./oldal-urlap";
 import { useMuvelet } from "./muveletek";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 const IKON = { ok: "✓", figyelmeztetes: "!", hiba: "✗" } as const;
 const SZIN = {
@@ -104,7 +106,7 @@ export function OldalSzerkeszto({
     megjegyzes?: string;
   };
   stackek: StackValasztek[];
-  partnerek: Array<{ id: string; nev: string }>;
+  partnerek: PartnerOpcio[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -145,19 +147,14 @@ export function OldalSzerkeszto({
         <Input id="nev" name="nev" defaultValue={kezdo.nev} maxLength={120} />
       </Field>
       <Field label="Partner" htmlFor="partnerId">
-        <SearchSelect
+        <PartnerValaszto
           id="partnerId"
           name="partnerId"
           className={SELECT_CLASS}
           defaultValue={kezdo.partnerId ?? ""}
-        >
-          <option value="">— a stackétől örökölt / nincs —</option>
-          {partnerek.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nev}
-            </option>
-          ))}
-        </SearchSelect>
+          partnerek={partnerek}
+          uresCimke="— a stackétől örökölt / nincs —"
+        />
       </Field>
       <Field
         label="Hostnevek"

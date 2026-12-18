@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, Input, Label, Textarea } from "@erp/ui";
 import { createSecretAction, updateSecretAction, type SecretFormState } from "../actions";
+import { PartnerValaszto } from "@/components/partner-valaszto";
+import type { PartnerOpcio } from "@erp/partner/client";
 
 type Props = {
   mode: "create" | "edit";
+  partnerek: PartnerOpcio[];
   initial?: { id: string; name: string; description?: string; partnerId?: string };
 };
 
-export function SecretForm({ mode, initial }: Props) {
+export function SecretForm({ mode, initial, partnerek }: Props) {
   const router = useRouter();
   const bound =
     mode === "create" ? createSecretAction : updateSecretAction.bind(null, initial!.id);
@@ -79,8 +82,14 @@ export function SecretForm({ mode, initial }: Props) {
         )}
       </div>
       <div className="flex flex-col gap-2 sm:max-w-sm">
-        <Label htmlFor="partnerId">Partner azonosító (opcionális)</Label>
-        <Input id="partnerId" name="partnerId" defaultValue={initial?.partnerId} />
+        <Label htmlFor="partnerId">Partner (opcionális)</Label>
+        <PartnerValaszto
+          id="partnerId"
+          name="partnerId"
+          defaultValue={initial?.partnerId ?? ""}
+          partnerek={partnerek}
+          uresCimke="— nincs —"
+        />
       </div>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>
