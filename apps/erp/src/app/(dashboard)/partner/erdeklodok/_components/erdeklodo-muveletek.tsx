@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useTransition } from "react";
+import Link from "next/link";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, Input, Textarea } from "@erp/ui";
@@ -10,13 +11,16 @@ import {
   ERDEKLODO_KEZI_TEVEKENYSEG_TIPUSOK,
   ERDEKLODO_TEVEKENYSEG_LABELS,
   type ErdeklodoAllapot,
+  type PartnerOpcio,
 } from "@erp/partner/client";
+import { PartnerValaszto } from "@/components/partner-valaszto";
 import { NativeSelect } from "../../_components/form-ui";
 import {
   addTevekenysegAction,
   assignErdeklodoAction,
   changeAllapotAction,
   convertErdeklodoAction,
+  linkErdeklodoPartnerAction,
   type ErdeklodoFormState,
 } from "../actions";
 
@@ -40,6 +44,8 @@ export function ErdeklodoMuveletek({
   vanFelelos,
   partnerId,
   canConvert,
+  canAjanlat,
+  partnerek,
 }: {
   id: string;
   allapot: ErdeklodoAllapot;
@@ -47,6 +53,9 @@ export function ErdeklodoMuveletek({
   vanFelelos: boolean;
   partnerId?: string;
   canConvert: boolean;
+  canAjanlat: boolean;
+  /** Existing partners the lead can be linked to; empty when it already has one. */
+  partnerek: PartnerOpcio[];
 }) {
   const router = useRouter();
   const [pendingAssign, startAssign] = useTransition();
@@ -75,6 +84,26 @@ export function ErdeklodoMuveletek({
         toast.success(r.message);
         router.refresh();
       } else toast.error(r.message ?? "Sikertelen művelet");
+    });
+
+  const [meglevo, setMeglevo] = useState("");
+  const ujAjanlatUrl = `/ertekesites/ajanlatok/new?erdeklodo=${id}`;
+
+  const kapcsol = () =>
+    startAssign(async () => {
+      const r = await linkErdeklodoPartnerAction(id, meglevo);
+      if (r.success) {
+        toast.success(r.message);
+        router.refresh();
+      } else toast.error(r.message ?? "Sikertelen művelet");
+    });
+
+  /** No partner yet: create it from the lead first, then open the offer wizard. */
+  const partnerEsAjanlat = () =>
+    startAssign(async () => {
+      const r = await convertErdeklodoAction(id, initial);
+      if (r.success) router.push(ujAjanlatUrl);
+      else toast.error(r.message ?? "Sikertelen művelet");
     });
 
   const stErr = !stState.success ? stState.fieldErrors : undefined;
@@ -141,7 +170,7 @@ export function ErdeklodoMuveletek({
       </form>
 
       <div className="bg-card flex flex-col gap-3 rounded-xl border p-5 shadow-sm lg:col-span-2">
-        <h2 className="text-base font-semibold">Felelős és partnerré alakítás</h2>
+        <h2 className="text-base font-semibold">Felelős, partner és ajánlat</h2>
         <div className="flex flex-wrap gap-2">
           {!felelosVagyok && (
             <Button
@@ -172,7 +201,46 @@ export function ErdeklodoMuveletek({
               </Button>
             </form>
           )}
+          {canAjanlat && partnerId && (
+            <Button asChild size="sm">
+              <Link href={ujAjanlatUrl}>Ajánlat készítése</Link>
+            </Button>
+          )}
+          {canAjanlat && canConvert && !partnerId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pendingAssign || convPending}
+              onClick={partnerEsAjanlat}
+            >
+              Partner felvétele és ajánlat készítése
+            </Button>
+          )}
         </div>
+        {!partnerId && partnerek.length > 0 && (
+          <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center">
+            <span className="text-muted-foreground text-sm">Már ügyfelünk?</span>
+            <div className="min-w-0 flex-1">
+              <PartnerValaszto
+                fajta="vevo"
+                aria-label="Meglévő partner"
+                partnerek={partnerek}
+                value={meglevo}
+                onChange={(e) => setMeglevo(e.target.value)}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!meglevo || pendingAssign}
+              onClick={kapcsol}
+            >
+              Partnerhez kapcsolás
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

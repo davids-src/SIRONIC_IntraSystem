@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./validation": "./src/validation.ts",
-    "./migration": "./src/migration.ts"
+    "./migration": "./src/migration.ts",
+    "./web-leads": "./src/web-leads.ts"
   },
   "scripts": {
     "lint": "eslint src/",

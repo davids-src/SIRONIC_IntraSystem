@@ -13,7 +13,7 @@ permissions:
 
 ## Mit látsz
 
-A lista az érdeklődőket mutatja azonosítóval (pl. `E-000007`), cégnévvel, kapcsolattartóval, **állapottal**, felelőssel, becsült értékkel és a következő lépéssel. A táblázat a megszokott módon szűrhető és rendezhető; az archivált érdeklődők az **Archiváltak mutatása** gombbal jelennek meg.
+A lista az érdeklődőket mutatja azonosítóval (pl. `E-000007`), cégnévvel, kapcsolattartóval, **állapottal**, felelőssel, **forrással**, üzletággal, becsült értékkel és a következő lépéssel. A táblázat a megszokott módon szűrhető és rendezhető; az archivált érdeklődők az **Archiváltak mutatása** gombbal jelennek meg.
 
 ## Állapotok
 
@@ -30,14 +30,18 @@ Az **Új érdeklődő** gombhoz és a szerkesztéshez **Érdeklődők kezelése*
 - **Én leszek a felelős** / **Felelős törlése**.
 - **Partnerré alakítás** — létrehoz egy partnert az érdeklődő adataiból, összekapcsolja vele, és az érdeklődőt „Megnyert” állapotba teszi. Ehhez a **Partnerek kezelése** jogosultság is kell. Ha már át van alakítva, a gomb nem jelenik meg.
 
+- **Partnerhez kapcsolás** — ha a cég vagy személy már partner, a **Már ügyfelünk?** mezőben választhatod ki, új partner nem jön létre. Ehhez látnod kell a partnereket.
+- **Ajánlat készítése** — megnyitja az új ajánlat űrlapját kitöltött partnerrel; a mentett ajánlat az érdeklődőhöz kapcsolódik (az adatlap tetején az **Ajánlat** link a legutóbbit nyitja meg). Partner nélküli érdeklődőnél a gomb neve **Partner felvétele és ajánlat készítése**. Ehhez **Ajánlatok szerkesztése** jogosultság kell.
+
 ## Archiválás
 
 Az érdeklődő nem törölhető, csak archiválható (ok megadásával), és visszaállítható. Ehhez **Érdeklődők archiválása** (`partner:erdeklodo:delete`) jogosultság kell.
 
 ## Kapcsolódó fejezetek
 
+- [Webes érdeklődők](/help/erdeklodok-weboldal)
 - [Partnerek — lista](/help/partner-lista)
 - [Partner adatlapja](/help/partner-adatlap)
 - [Feladatok — teendőim](/help/feladatok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

@@ -158,6 +158,21 @@ export async function convertErdeklodoAction(
   return { success: true, message: "Partner létrehozva.", id: result.partnerId };
 }
 
+export async function linkErdeklodoPartnerAction(
+  id: string,
+  partnerId: string,
+): Promise<ErdeklodoFormState> {
+  const user = await requirePermission(PARTNER_PERMISSIONS.erdeklodoWrite);
+  await requirePermission(PARTNER_PERMISSIONS.partnerRead);
+  const result = await partnerApi.linkErdeklodoPartner(id, partnerId, {
+    id: user.id,
+    nev: user.name,
+  });
+  if (!result.ok) return { success: false, message: result.message };
+  refresh(id);
+  return { success: true, message: "Partnerhez kapcsolva.", id };
+}
+
 export async function archiveErdeklodoAction(
   id: string,
   _prev: ErdeklodoFormState,

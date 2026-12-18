@@ -98,6 +98,8 @@ export type ErdeklodoListItem = {
   kapcsolattartoNev?: string;
   allapot: string;
   felelosNev?: string;
+  forras?: string;
+  uzletiEgyseg?: string;
   becsultErtek?: number;
   kovetkezoLepes?: string;
   kovetkezoLepesIdopont?: Date;
@@ -145,6 +147,22 @@ export const ERDEKLODO_LIST_COLUMNS: Array<ColumnDef<ErdeklodoListItem>> = [
     label: "Következő lépés ideje",
     type: "date",
     sortable: true,
+  },
+  {
+    key: "forras",
+    label: "Forrás",
+    type: "string",
+    sortable: true,
+    searchable: true,
+    filterable: true,
+  },
+  {
+    key: "uzletiEgyseg",
+    label: "Üzletág",
+    type: "string",
+    sortable: true,
+    searchable: true,
+    filterable: true,
   },
   {
     key: "createdAt",

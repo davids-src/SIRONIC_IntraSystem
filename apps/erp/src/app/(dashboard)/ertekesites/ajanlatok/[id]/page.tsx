@@ -5,6 +5,8 @@ import { hasPermission, requirePermission } from "@erp/auth";
 import { Badge, Button, Container } from "@erp/ui";
 import { ertekesitesApi, ertekesitesCashflowApi } from "@erp/ertekesites";
 import { projektKapcsolatApi } from "@erp/projekt";
+import { partnerApi } from "@erp/partner";
+import { PARTNER_PERMISSIONS } from "@erp/partner/client";
 import { PROJEKT_PERMISSIONS } from "@erp/projekt/client";
 import { ProjektKapcsolo } from "@/components/penzugy/projekt-kapcsolo";
 import { UtemezesForm } from "@/components/penzugy/utemezes-form";
@@ -57,6 +59,9 @@ export default async function AjanlatPage({
     hasPermission(PROJEKT_PERMISSIONS.projektRead),
     hasPermission(PROJEKT_PERMISSIONS.projektWrite),
   ]);
+  const lead = user.permissions.includes(PARTNER_PERMISSIONS.erdeklodoRead)
+    ? await partnerApi.getErdeklodoByAjanlat(a.id)
+    : null;
   const kapcsoltak = await betoltKapcsoltTetelek(a.sorok, user.permissions);
   const szerkesztheto = canWrite && a.allapot === "piszkozat" && !a.archivalt;
   const lehetosegek: AllapotLehetoseg[] = a.archivalt
@@ -79,6 +84,12 @@ export default async function AjanlatPage({
           <>
             <Badge variant="secondary">{AJANLAT_ALLAPOT_LABELS[a.allapot]}</Badge>
             {a.archivalt && <Badge variant="outline">Archivált</Badge>}
+            {lead && (
+              <Link href={`/partner/erdeklodok/${lead.id}`} className="text-sm underline">
+                Érdeklődő {lead.azonosito}
+                {lead.forras ? ` (${lead.forras})` : ""}
+              </Link>
+            )}
           </>
         }
         actions={

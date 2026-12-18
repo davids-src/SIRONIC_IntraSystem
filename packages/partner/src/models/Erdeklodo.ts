@@ -55,6 +55,14 @@ export interface IErdeklodo extends Document, StatusTrackingFields {
   regiId?: string;
   regiAzonosito?: string;
 
+  /** Web lead idempotency key (`siteId` + `externalId`, unique) — set only for leads from the website webhook. */
+  externalId?: string;
+  siteId?: string;
+  /** Full webhook payload as received (contract v1), for audit and re-mapping. */
+  webPayload?: Record<string, unknown>;
+  /** utm_* / gclid / fbclid / landingPage / referrer of the visit. */
+  attribution?: Record<string, string>;
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -97,12 +105,28 @@ const ErdeklodoSchema = withStatusTracking(
       archivaltaId: { type: Schema.Types.ObjectId, ref: "User" },
       regiId: { type: String, unique: true, sparse: true },
       regiAzonosito: String,
+      externalId: String,
+      siteId: String,
+      webPayload: Schema.Types.Mixed,
+      attribution: Schema.Types.Mixed,
     },
     { timestamps: true, collection: "erdeklodok" },
   ),
 );
 
 ErdeklodoSchema.index({ "status.key": 1 });
+// Idempotency of the web-lead webhook; partial so the existing (migrated/manual) leads without these fields are unaffected.
+ErdeklodoSchema.index(
+  { siteId: 1, externalId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      siteId: { $type: "string" },
+      externalId: { $type: "string" },
+    },
+  },
+);
+ErdeklodoSchema.index({ ajanlatId: 1 }, { sparse: true });
 ErdeklodoSchema.index({ "assignee.userId": 1 });
 
 export const Erdeklodo =

@@ -73,12 +73,15 @@ export function AjanlatForm({
   partnerek,
   arlista,
   kapcsoltak = {},
+  erdeklodo,
 }: {
   ajanlat?: AjanlatDetail;
   partnerek: PartnerOpcio[];
   arlista: ArlistaElem[];
   /** The items the saved lines are linked to (they may no longer be pickable). */
   kapcsoltak?: Record<string, KapcsoltTetelInfo>;
+  /** The lead the offer is being made from (new offers only). */
+  erdeklodo?: { id: string; partnerId: string; uzletiEgyseg?: string };
 }) {
   const router = useRouter();
   const action = ajanlat
@@ -89,7 +92,9 @@ export function AjanlatForm({
   } as ErtekesitesFormState);
   const [, startTransition] = useTransition();
 
-  const [partnerId, setPartnerId] = useState(ajanlat?.partnerId ?? "");
+  const [partnerId, setPartnerId] = useState(
+    ajanlat?.partnerId ?? erdeklodo?.partnerId ?? "",
+  );
   const [globKedv, setGlobKedv] = useState(
     ajanlat?.osszegek.globalisKedvezmenySzazalek ?? 0,
   );
@@ -215,6 +220,7 @@ export function AjanlatForm({
   return (
     <form action={formAction} className="flex flex-col gap-4 md:gap-5">
       <input type="hidden" name="sorok" value={JSON.stringify(kuldendoSorok)} />
+      {erdeklodo && <input type="hidden" name="erdeklodoId" value={erdeklodo.id} />}
       {state.success === false && state.message && (
         <p className="text-destructive text-sm">{state.message}</p>
       )}
@@ -267,7 +273,7 @@ export function AjanlatForm({
           <Input
             id="uzletiEgyseg"
             name="uzletiEgyseg"
-            defaultValue={ajanlat?.uzletiEgyseg}
+            defaultValue={ajanlat?.uzletiEgyseg ?? erdeklodo?.uzletiEgyseg}
           />
         </Field>
         <Field

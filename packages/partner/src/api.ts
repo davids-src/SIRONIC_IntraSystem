@@ -284,8 +284,10 @@ function erdeklodoMezok(input: ErdeklodoAdatok) {
 
 /** Partner fields a lead can seed when it is converted. */
 function partnerFromErdeklodo(e: IErdeklodo): PartnerAdatok {
+  // The web form puts the visitor's own name in `cegNev` when no company was given.
+  const maganszemely = Boolean(e.siteId) && e.cegNev === e.kapcsolattartoNev;
   return partnerSchema.parse({
-    tipus: "ceg",
+    tipus: maganszemely ? "magansemely" : "ceg",
     nev: e.cegNev,
     email: e.email,
     telefon: e.telefon,
@@ -505,6 +507,8 @@ export const partnerApi = {
       kapcsolattartoNev: e.kapcsolattartoNev,
       allapot: e.status?.key ?? ERDEKLODO_KEZDO_ALLAPOT,
       felelosNev: e.felelosNev,
+      forras: e.forras,
+      uzletiEgyseg: e.uzletiEgyseg,
       becsultErtek: e.becsultErtek,
       kovetkezoLepes: e.kovetkezoLepes,
       kovetkezoLepesIdopont: e.kovetkezoLepesIdopont,
@@ -628,6 +632,86 @@ export const partnerApi = {
     );
     await doc.save();
     return { ok: true, partnerId: created.id };
+  },
+
+  /** Links a lead to an already existing partner (a returning customer) instead of creating one. */
+  async linkErdeklodoPartner(
+    id: string,
+    partnerId: string,
+    szereplo: Szereplo,
+  ): Promise<Eredmeny> {
+    if (!validId(id)) return { ok: false, message: "Az érdeklődő nem található" };
+    if (!validId(partnerId)) return { ok: false, message: "A partner nem található" };
+    await connectDB();
+    const partner = await Partner.findOne({
+      _id: oid(partnerId),
+      archivalt: { $ne: true },
+    })
+      .select("nev")
+      .lean()
+      .exec();
+    if (!partner) return { ok: false, message: "A partner nem található" };
+    const doc = await Erdeklodo.findById(id).exec();
+    if (!doc) return { ok: false, message: "Az érdeklődő nem található" };
+    if (doc.archivalt)
+      return { ok: false, message: "Archivált érdeklődő nem kapcsolható partnerhez" };
+    if (doc.partnerId)
+      return { ok: false, message: "Az érdeklődő már partnerhez van kapcsolva" };
+    doc.partnerId = oid(partnerId);
+    doc.tevekenysegek.push(
+      tevekenyseg("jegyzet", `Partnerhez kapcsolva: ${partner.nev}`, szereplo, {
+        tipus: "partner",
+        id: partnerId,
+      }),
+    );
+    await doc.save();
+    return { ok: true };
+  },
+
+  /** Records an offer made from a lead. `ajanlatId` holds the latest one, the log keeps all. */
+  async linkErdeklodoAjanlat(
+    id: string,
+    ajanlat: { id: string; partnerId: string },
+    szereplo: Szereplo,
+  ): Promise<Eredmeny> {
+    if (!validId(id)) return { ok: false, message: "Az érdeklődő nem található" };
+    await connectDB();
+    const res = await Erdeklodo.updateOne(
+      { _id: oid(id), partnerId: oid(ajanlat.partnerId), archivalt: { $ne: true } },
+      {
+        $set: { ajanlatId: ajanlat.id },
+        $push: {
+          tevekenysegek: tevekenyseg("jegyzet", "Ajánlat készült", szereplo, {
+            tipus: "ajanlat",
+            id: ajanlat.id,
+          }),
+        },
+      },
+    ).exec();
+    if (res.matchedCount === 0)
+      return { ok: false, message: "Az érdeklődő nem ehhez a partnerhez tartozik" };
+    return { ok: true };
+  },
+
+  /** The lead an offer came from (also an earlier offer of a lead: looked up in the log). */
+  async getErdeklodoByAjanlat(
+    ajanlatId: string,
+  ): Promise<{ id: string; azonosito: string; forras?: string } | null> {
+    await connectDB();
+    const e = await Erdeklodo.findOne({
+      $or: [
+        { ajanlatId },
+        {
+          tevekenysegek: {
+            $elemMatch: { entitasTipus: "ajanlat", entitasId: ajanlatId },
+          },
+        },
+      ],
+    })
+      .select("azonosito forras")
+      .lean()
+      .exec();
+    return e ? { id: String(e._id), azonosito: e.azonosito, forras: e.forras } : null;
   },
 
   async archiveErdeklodo(id: string, ok: string, szereplo: Szereplo): Promise<Eredmeny> {

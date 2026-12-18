@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@erp/auth";
 import { ertekesitesApi } from "@erp/ertekesites";
+import { partnerApi } from "@erp/partner";
+import { PARTNER_PERMISSIONS } from "@erp/partner/client";
 import { ERTEKESITES_PERMISSIONS as P, type Szereplo } from "@erp/ertekesites/client";
 import {
   ajanlatAllapotSchema,
@@ -91,6 +93,16 @@ export async function createAjanlatAction(
   if (!partner)
     return { success: false, fieldErrors: { partnerId: ["A partner nem található"] } };
   const r = await ertekesitesApi.createAjanlat(parsed.data, partner, szereploOf(user));
+  const erdeklodoId = szoveg(fd, "erdeklodoId");
+  if (erdeklodoId && user.permissions.includes(PARTNER_PERMISSIONS.erdeklodoWrite)) {
+    // The offer is saved either way; a lead of another partner is simply not linked.
+    await partnerApi.linkErdeklodoAjanlat(
+      erdeklodoId,
+      { id: r.id, partnerId: parsed.data.partnerId },
+      szereploOf(user),
+    );
+    revalidatePath(`/partner/erdeklodok/${erdeklodoId}`);
+  }
   revalidatePath("/ertekesites/ajanlatok");
   return { success: true, id: r.id, message: "Ajánlat felvéve." };
 }

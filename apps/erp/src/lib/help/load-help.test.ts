@@ -28,6 +28,8 @@ describe("load-help integration", () => {
     );
     expect(slugs(["partner:partner:read"])).not.toContain("erdeklodok");
     expect(slugs(["partner:erdeklodo:read"])).toContain("erdeklodok");
+    expect(slugs(["partner:erdeklodo:read"])).toContain("erdeklodok-weboldal");
+    expect(slugs(["partner:partner:read"])).not.toContain("erdeklodok-weboldal");
     expect(slugs([])).not.toContain("partner-lista");
   });
 

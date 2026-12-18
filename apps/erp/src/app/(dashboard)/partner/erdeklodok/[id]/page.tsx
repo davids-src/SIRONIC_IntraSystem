@@ -9,6 +9,7 @@ import {
   ERDEKLODO_TEVEKENYSEG_LABELS,
   PARTNER_PERMISSIONS,
 } from "@erp/partner/client";
+import { ERTEKESITES_PERMISSIONS } from "@erp/ertekesites/client";
 import { ArchiveControls } from "../../_components/archive-controls";
 import { Facts, PageHeader, Section } from "../../_components/form-ui";
 import { archiveErdeklodoAction, restoreErdeklodoAction } from "../actions";
@@ -27,11 +28,18 @@ export default async function ErdeklodoDetailPage({
   const user = await requirePermission(PARTNER_PERMISSIONS.erdeklodoRead);
   const e = await partnerApi.getErdeklodo(id);
   if (!e) notFound();
-  const [canWrite, canDelete, canCreatePartner] = await Promise.all([
-    hasPermission(PARTNER_PERMISSIONS.erdeklodoWrite),
-    hasPermission(PARTNER_PERMISSIONS.erdeklodoDelete),
-    hasPermission(PARTNER_PERMISSIONS.partnerWrite),
-  ]);
+  const [canWrite, canDelete, canCreatePartner, canAjanlat, canPartnerRead] =
+    await Promise.all([
+      hasPermission(PARTNER_PERMISSIONS.erdeklodoWrite),
+      hasPermission(PARTNER_PERMISSIONS.erdeklodoDelete),
+      hasPermission(PARTNER_PERMISSIONS.partnerWrite),
+      hasPermission(ERTEKESITES_PERMISSIONS.ajanlatWrite),
+      hasPermission(PARTNER_PERMISSIONS.partnerRead),
+    ]);
+  const partnerek =
+    canWrite && canPartnerRead && !e.partnerId && !e.archivalt
+      ? await partnerApi.listPartnerOptions()
+      : [];
 
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-5">
@@ -45,6 +53,14 @@ export default async function ErdeklodoDetailPage({
             {e.partnerId && (
               <Link href={`/partner/${e.partnerId}`} className="text-sm underline">
                 Partner adatlap
+              </Link>
+            )}
+            {e.ajanlatId && (
+              <Link
+                href={`/ertekesites/ajanlatok/${e.ajanlatId}`}
+                className="text-sm underline"
+              >
+                Ajánlat
               </Link>
             )}
           </>
@@ -104,6 +120,8 @@ export default async function ErdeklodoDetailPage({
           vanFelelos={Boolean(e.felelosId)}
           partnerId={e.partnerId}
           canConvert={canCreatePartner}
+          canAjanlat={canAjanlat}
+          partnerek={partnerek}
         />
       )}
 

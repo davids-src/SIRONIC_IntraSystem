@@ -154,7 +154,7 @@ export function keszletAlacsonyFigyelo(d: FigyeloFuggosegek) {
   };
 }
 
-async function felhasznalokJoggal(kulcs: string): Promise<Szereplo[]> {
+export async function felhasznalokJoggal(kulcs: string): Promise<Szereplo[]> {
   await connectDB();
   const perm = await Permission.findOne({ key: kulcs }).select("_id").lean().exec();
   const roleIds = perm
