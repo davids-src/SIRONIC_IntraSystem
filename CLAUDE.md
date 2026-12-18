@@ -30,3 +30,17 @@ látsz` / workflow sections describing what the user can actually do, in plain t
 
 `docs/ARCHITECTURE.md` §8 has the full per-module chapter plan (topics to cover per module) —
 check it before writing so coverage matches what was actually scoped, not more or less.
+
+## tCrm template: check before and after development
+
+This project is built on the tCrm engine. The template is in
+`/Users/tomko/programing/tCrm-templete`; its `CONSUMERS.md` row for this project records the
+version we are on.
+
+- **Before any feature work or engine change**, compare the template's `VERSION` with that row. If
+  the template is newer, read the newer `CHANGELOG.md` sections and tell the user what is missing
+  here before you start, so you don't rebuild something the template already has. Importing it is
+  its own task (`tCrm template update: …` in `.tcon/tasks/`): update the existing one, don't widen
+  the current task.
+- **After adding or changing a core engine feature**, use the `tcrm-template-sync` skill.
+- **After porting template changes**, update this project's row in `CONSUMERS.md`.
