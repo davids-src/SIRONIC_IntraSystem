@@ -7,6 +7,7 @@ import { attekintesApi } from "./attekintes-api";
 import { esemenyApi } from "./esemeny";
 import { integracioApi } from "./integracio-api";
 import { oldalApi } from "./oldal-api";
+import { regiApi } from "./regi-api";
 import { sablonApi } from "./sablon-api";
 import { webhelyApi } from "./webhely-api";
 import { stackApi } from "./stack-api";
@@ -19,6 +20,7 @@ export const infraApi = {
   ...sablonApi,
   ...webhelyApi,
   ...esemenyApi,
+  ...regiApi,
 };
 
 export type { InfraResult } from "./shared";

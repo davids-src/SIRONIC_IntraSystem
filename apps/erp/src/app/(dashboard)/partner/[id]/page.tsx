@@ -4,6 +4,7 @@ import { PencilIcon } from "lucide-react";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { Badge, Button, Container } from "@erp/ui";
 import { partnerApi } from "@erp/partner";
+import { infraApi } from "@erp/infra";
 import {
   ALVALLALKOZOI_JELENLET_LABELS,
   ALVALLALKOZOI_MUNKATERULET_LABELS,
@@ -16,6 +17,7 @@ import {
 } from "@erp/partner/client";
 import { archivePartnerAction, restorePartnerAction } from "../actions";
 import { ArchiveControls } from "../_components/archive-controls";
+import { RegiTelepitesLista } from "../../infra/_components/regi-lista";
 import { Facts, PageHeader, Section, formatCim } from "../_components/form-ui";
 
 const datum = (iso?: string) =>
@@ -30,10 +32,14 @@ export default async function PartnerDetailPage({
   await requirePermission(PARTNER_PERMISSIONS.partnerRead);
   const p = await partnerApi.getPartner(id);
   if (!p) notFound();
-  const [canWrite, canDelete] = await Promise.all([
+  const [canWrite, canDelete, infraOlvas] = await Promise.all([
     hasPermission(PARTNER_PERMISSIONS.partnerWrite),
     hasPermission(PARTNER_PERMISSIONS.partnerDelete),
+    hasPermission("infra:stack:read"),
   ]);
+  const regiTelepitesek = infraOlvas
+    ? await infraApi.listRegiTelepitesek({ partnerId: id })
+    : [];
 
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-5">
@@ -80,6 +86,15 @@ export default async function PartnerDetailPage({
           />
           {p.megjegyzes && <p className="text-sm whitespace-pre-line">{p.megjegyzes}</p>}
         </Section>
+
+        {regiTelepitesek.length > 0 && (
+          <Section
+            title="Korábbi telepítések"
+            description="A régi Telepítések modulból átvett előzmények."
+          >
+            <RegiTelepitesLista rows={regiTelepitesek} />
+          </Section>
+        )}
 
         <Section title="Kapcsolattartók">
           {p.kapcsolattartok.length === 0 ? (

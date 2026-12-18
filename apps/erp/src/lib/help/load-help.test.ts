@@ -157,6 +157,8 @@ describe("load-help integration", () => {
     expect(slugs(["infra:webhely:read"])).toContain("infra-webhelyek");
     expect(slugs(["infra:stack:read"])).not.toContain("infra-webhelyek");
     expect(slugs(["infra:sablon:read"])).toContain("infra-sablonok");
+    expect(slugs(["infra:stack:read"])).toContain("infra-elozmenyek");
+    expect(slugs(["infra:oldal:read"])).not.toContain("infra-elozmenyek");
     const sections = groupHelpArticlesBySection(
       getHelpArticlesForUser(["infra:stack:read"]),
     );

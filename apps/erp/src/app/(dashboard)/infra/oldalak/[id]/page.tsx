@@ -12,6 +12,7 @@ import {
   Section,
 } from "../../../eszkoz/_components/detail/detail-layout";
 import { datum } from "../../_components/megjelenites";
+import { RegiTelepitesLista } from "../../_components/regi-lista";
 import {
   OldalEllenorzes,
   OldalSzerkeszto,
@@ -35,9 +36,10 @@ export default async function OldalAdatlapPage({
   const nevek = new Map(partnerek.map((p) => [p.id, p.nev]));
   const o = await infraApi.getOldal(id, { partnerNevek: nevek });
   if (!o) notFound();
-  const [stackek, esemenyek] = await Promise.all([
+  const [stackek, esemenyek, regiek] = await Promise.all([
     irhat ? infraApi.listStackSzolgaltatasok().catch(() => []) : Promise.resolve([]),
     infraApi.listEsemenyek({ celTipus: "oldal", celId: id, limit: 20 }),
+    stackOlvas ? infraApi.listRegiTelepitesek({ oldalId: id }) : Promise.resolve([]),
   ]);
 
   return (
@@ -182,6 +184,12 @@ export default async function OldalAdatlapPage({
           </ul>
         )}
       </Section>
+
+      {regiek.length > 0 && (
+        <Section id="regi" title="Korábbi telepítések" mode="log">
+          <RegiTelepitesLista rows={regiek} />
+        </Section>
+      )}
 
       {torolhet && (
         <DangerZone>

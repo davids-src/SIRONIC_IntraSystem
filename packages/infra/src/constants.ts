@@ -221,3 +221,68 @@ export const INFRA_PERMISSIONS = {
   /** Reveals a stored password (every reveal is audited). */
   hozzaferesTitkos: "infra:hozzaferes:titkos",
 } as const;
+
+// ── Korábbi (régi Telepítések modulból átvett) előzmények ───────────────────────
+
+export const REGI_ALLAPOTOK = [
+  "draft",
+  "provisioning",
+  "live",
+  "degraded",
+  "suspended",
+  "archived",
+] as const;
+export type RegiAllapot = (typeof REGI_ALLAPOTOK)[number];
+export const REGI_ALLAPOT_LABELS: Record<RegiAllapot, string> = {
+  draft: "Piszkozat",
+  provisioning: "Folyamatban",
+  live: "Élő",
+  degraded: "Hibás",
+  suspended: "Felfüggesztve",
+  archived: "Archivált",
+};
+export const REGI_ALLAPOT_TONES: Record<
+  RegiAllapot,
+  "neutral" | "info" | "success" | "danger" | "warning"
+> = {
+  draft: "neutral",
+  provisioning: "info",
+  live: "success",
+  degraded: "danger",
+  suspended: "warning",
+  archived: "neutral",
+};
+
+export const REGI_LEPES_LABELS: Record<string, string> = {
+  cloudflare_zone: "Cloudflare zóna",
+  ns_delegation: "Névszerver átirányítás",
+  dns_records: "DNS rekordok",
+  ssl_certificate: "SSL tanúsítvány",
+  proxy_host: "Proxy host",
+  image_build: "Image build",
+  stack_create: "Stack létrehozása",
+  stack_deploy: "Stack telepítése",
+};
+export const REGI_LEPES_ALLAPOT_LABELS: Record<string, string> = {
+  pending: "Várakozik",
+  running: "Fut",
+  done: "Kész",
+  failed: "Hibás",
+  skipped: "Kihagyva",
+  adopted: "Átvett",
+  manual_required: "Kézi teendő",
+};
+export const REGI_ESEMENY_LABELS: Record<string, string> = {
+  step_plan: "Lépés tervezése",
+  step_execute_start: "Lépés indítása",
+  step_execute_ok: "Lépés sikeres",
+  step_execute_fail: "Lépés sikertelen",
+  step_adopt: "Meglévő átvétele",
+  step_skip: "Lépés kihagyva",
+  step_verify: "Lépés ellenőrzése",
+  redeploy: "Újratelepítés",
+  billing: "Számlázás",
+  import: "Importálás",
+  admin_sync: "Admin szinkron",
+  note: "Megjegyzés",
+};

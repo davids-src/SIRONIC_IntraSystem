@@ -13,6 +13,7 @@ import {
   SectionNav,
 } from "../../../eszkoz/_components/detail/detail-layout";
 import { AllapotBadge, datum } from "../../_components/megjelenites";
+import { RegiTelepitesLista } from "../../_components/regi-lista";
 import { KonteinerekTabla, StackOldalakTabla } from "../../_components/tablak";
 import {
   NaploNezo,
@@ -39,11 +40,12 @@ export default async function StackAdatlapPage({
   const nevek = new Map(partnerek.map((p) => [p.id, p.nev]));
   const s = await infraApi.getStack(id, { partnerNevek: nevek });
   if (!s) notFound();
-  const [fajl, esemenyek] = await Promise.all([
+  const [fajl, esemenyek, regiek] = await Promise.all([
     irhat && s.allapot !== "elveszett"
       ? infraApi.getStackFajl(id).catch(() => null)
       : Promise.resolve(null),
     infraApi.listEsemenyek({ celTipus: "stack", celId: id, limit: 20 }),
+    infraApi.listRegiTelepitesek({ stackId: id }),
   ]);
 
   return (
@@ -79,6 +81,7 @@ export default async function StackAdatlapPage({
           { id: "naplo", label: "Konténer napló" },
           ...(irhat ? [{ id: "adatok", label: "Adatok" }] : []),
           { id: "esemenyek", label: "Előzmények" },
+          ...(regiek.length > 0 ? [{ id: "regi", label: "Korábbi telepítések" }] : []),
         ]}
       />
 
@@ -213,6 +216,12 @@ export default async function StackAdatlapPage({
           </ul>
         )}
       </Section>
+
+      {regiek.length > 0 && (
+        <Section id="regi" title="Korábbi telepítések" mode="log">
+          <RegiTelepitesLista rows={regiek} />
+        </Section>
+      )}
 
       {torolhet && (
         <DangerZone>

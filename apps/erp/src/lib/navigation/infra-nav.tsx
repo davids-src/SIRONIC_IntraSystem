@@ -2,6 +2,7 @@ import {
   FileCodeIcon,
   GaugeIcon,
   GlobeIcon,
+  HistoryIcon,
   LayersIcon,
   PlugIcon,
   ServerIcon,
@@ -52,6 +53,14 @@ export const infraNav: ModuleNavGroup = {
         href: "/infra/sablonok",
         label: "Sablonok",
         icon: <FileCodeIcon className="size-4" />,
+      },
+    },
+    {
+      permission: P.stackRead,
+      item: {
+        href: "/infra/elozmenyek",
+        label: "Korábbi telepítések",
+        icon: <HistoryIcon className="size-4" />,
       },
     },
     {

@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { DataTable, type ColumnDef, type DataTableQuery } from "@erp/ui";
 import {
+  REGI_ALLAPOTOK,
+  REGI_ALLAPOT_LABELS,
+  REGI_ALLAPOT_TONES,
   STACK_ALLAPOTOK,
   STACK_ALLAPOT_LABELS,
   STACK_ALLAPOT_TONES,
@@ -456,6 +459,76 @@ export function WebhelyekTabla({ rows }: { rows: WebhelyTablaSor[] }) {
       basePath="/infra/webhelyek"
       rowHref={(r) => `/infra/webhelyek/${r.id}`}
       emptyMessage="Még nincs webhely. Vedd fel a WordPress és FTP-s oldalakat, hogy egy helyen legyenek a belépéseikkel."
+    />
+  );
+}
+
+// ── Korábbi telepítések ─────────────────────────────────────────────────────────
+
+export type RegiTablaSor = {
+  id: string;
+  azonosito: string;
+  domain: string;
+  allapot: string;
+  stack: string;
+  oldal: string;
+  partner: string;
+  letrehozva: string;
+};
+
+const REGI_OSZLOPOK: Array<ColumnDef<RegiTablaSor>> = [
+  {
+    key: "azonosito",
+    label: "Azonosító",
+    type: "string",
+    sortable: true,
+    searchable: true,
+  },
+  { key: "domain", label: "Domain", type: "string", sortable: true, searchable: true },
+  {
+    key: "allapot",
+    label: "Akkori állapot",
+    type: "enum",
+    enumValues: REGI_ALLAPOTOK.map((v) => ({
+      value: v,
+      label: REGI_ALLAPOT_LABELS[v],
+    })),
+    badgeTones: REGI_ALLAPOT_TONES,
+    filterable: true,
+    sortable: true,
+  },
+  {
+    key: "stack",
+    label: "Élő stack",
+    type: "string",
+    sortable: true,
+    searchable: true,
+  },
+  { key: "oldal", label: "Élő oldal", type: "string", searchable: true },
+  {
+    key: "partner",
+    label: "Partner",
+    type: "string",
+    sortable: true,
+    filterable: true,
+    filterVariant: "select",
+    searchable: true,
+  },
+  { key: "letrehozva", label: "Rögzítve", type: "string", sortable: true },
+];
+
+export function RegiTelepitesekTabla({ rows }: { rows: RegiTablaSor[] }) {
+  return (
+    <DataTable<RegiTablaSor>
+      mode="client"
+      tableId="infra-regi-telepitesek"
+      data={rows}
+      columns={REGI_OSZLOPOK}
+      query={alap}
+      total={rows.length}
+      basePath="/infra/elozmenyek"
+      rowHref={(r) => `/infra/elozmenyek/${r.id}`}
+      emptyMessage="Nincs korábbi telepítés."
     />
   );
 }

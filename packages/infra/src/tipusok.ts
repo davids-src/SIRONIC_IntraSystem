@@ -3,6 +3,7 @@ import type {
   DnsTipus,
   HozzaferesTipus,
   OldalSema,
+  RegiAllapot,
   StackAllapot,
   StackTipus,
   WebhelyTipus,
@@ -174,4 +175,51 @@ export type WebhelySor = {
 export type WebhelyDetail = WebhelySor & {
   megjegyzes?: string;
   hozzaferesek: HozzaferesSor[];
+};
+
+/** A record of the former Telepítések module. Never carries env values or compose text. */
+export type RegiTelepitesSor = {
+  id: string;
+  azonosito: string;
+  nev: string;
+  domain?: string;
+  allapot: RegiAllapot;
+  stackId?: string;
+  stackNev?: string;
+  /** Stack name as recorded back then (shown when no live stack matches). */
+  regiStackNev?: string;
+  oldalId?: string;
+  oldalHost?: string;
+  partnerId?: string;
+  partnerNev?: string;
+  letrehozva?: string;
+};
+
+export type RegiTelepitesDetail = RegiTelepitesSor & {
+  megjegyzes?: string;
+  dns?: string;
+  proxy?: string;
+  image?: string;
+  sablonNev?: string;
+  /** Names only; the values come from `getRegiTelepitesTitkok`. */
+  envNevek: string[];
+  vanCompose: boolean;
+  lepesek: Array<{ kulcs: string; allapot: string; uzenet?: string; befejezve?: string }>;
+  esemenyek: Array<{
+    id: string;
+    fajta: string;
+    lepes?: string;
+    uzenet?: string;
+    idopont?: string;
+  }>;
+};
+
+export type RegiSablonSor = {
+  id: string;
+  nev: string;
+  leiras?: string;
+  halozatok: string[];
+  valtozok: Array<{ kulcs: string; cimke: string; kotelezo: boolean; titkos: boolean }>;
+  /** Only when asked with `titkok` (compose text may hold credentials). */
+  compose?: string;
 };

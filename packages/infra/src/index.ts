@@ -21,6 +21,9 @@ export type {
   EllenorzesTetel,
   LepesEredmeny,
   SzinkronEredmeny,
+  RegiTelepitesSor,
+  RegiTelepitesDetail,
+  RegiSablonSor,
 } from "./api";
 export { infraPermissions } from "./permissions";
 export { kliensGyarBeallit, kliensCacheTorol } from "./kontextus";
