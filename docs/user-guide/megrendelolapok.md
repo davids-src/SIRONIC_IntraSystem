@@ -19,6 +19,8 @@ Táblázat a megrendelőlapokról: azonosító (`MR-000042`), beszállító, ál
 
 Az **Új megrendelőlap** gombbal (**Megrendelőlapok kezelése**, `ertekesites:megrendelo:write`) válassz beszállítót (a partnerek közül), add meg a várható szállítást, majd vedd fel a tételeket: kereshetsz a termék árlistában, vagy kézi tételt adhatsz hozzá. A nettó, ÁFA és bruttó összeget a rendszer mentéskor újraszámolja.
 
+A tétel sora alatt látszik a kapcsolt árlista-termék (linkként), és a választóval beállítható, cserélhető vagy megszüntethető. Kézi sorhoz kapcsolva a beírt adatok megmaradnak, cserénél a sor az új termék nevét, egységét és árát kapja. Csak a kapcsolt termék kerül a teljesítéskor a készletbe.
+
 ## Állapotok
 
 Piszkozat → Elküldve → Teljesítve; Törölt (külön jogosultság: **Megrendelőlap törlése**, `ertekesites:megrendelo:delete`). A tételek és a beszállító **csak Piszkozat állapotban** módosíthatók.
@@ -35,4 +37,4 @@ A megrendelőlap nem törölhető, csak archiválható az ok megadásával; az a
 - [Ajánlatok — lista és állapotok](/help/ajanlatok)
 - [Partner adatlapja](/help/partner-adatlap)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

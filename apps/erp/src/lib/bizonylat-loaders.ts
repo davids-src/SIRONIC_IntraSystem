@@ -167,6 +167,7 @@ export async function betoltImportAdat(
               nettoEgysegar: Math.round(s.nettoEgysegar * (1 - kedv / 100) * 100) / 100,
               afaKulcs: s.afaKulcs,
               arSnapshot: s.arSnapshot,
+              arlistaTetelId: s.arlistaTetelId,
               beszerzesiEgysegar: s.beszerzesiEgysegar,
             };
           }),

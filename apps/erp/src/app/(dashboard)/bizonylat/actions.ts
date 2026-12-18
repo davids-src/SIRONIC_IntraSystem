@@ -26,6 +26,7 @@ import {
   keszletKiadasPort,
   type ImportBetoltes,
 } from "@/lib/bizonylat-loaders";
+import { arSnapshotPartnerhez } from "@/lib/ertekesites-loaders";
 
 export type BizonylatFormState =
   | { success: false; fieldErrors?: Record<string, string[]>; message?: string }
@@ -215,6 +216,11 @@ function igazolasBemenet(fd: FormData) {
 }
 
 /** Loads the plain import data of an offer / project for the form's source picker. */
+export async function igazolasArSnapshotAction(tetelId: string, partnerId: string) {
+  await requirePermission(P.igazolasWrite);
+  return arSnapshotPartnerhez(tetelId, partnerId);
+}
+
 export async function importForrasAction(
   kind: "ajanlat" | "projekt",
   id: string,

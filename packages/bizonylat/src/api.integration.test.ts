@@ -683,3 +683,20 @@ describe("Jótállási jegy", () => {
     expect((await bizonylatApi.restoreJotallas(id)).ok).toBe(true);
   });
 });
+
+describe("Árlista-tétel kapcsolat", () => {
+  it("az igazolás sora megtartja a kapcsolatot, és megjelenik a felhasználásban", async () => {
+    const sor = {
+      leiras: "Kamera",
+      mennyiseg: 1,
+      egyseg: "db",
+      nettoEgysegar: 1000,
+      arlistaTetelId: "tetel-1",
+    };
+    const id = await ujIg({ sorok: [sor] });
+    const d = await bizonylatApi.getIgazolas(id, staff);
+    expect(d?.sorok[0]?.arlistaTetelId).toBe("tetel-1");
+    const f = await bizonylatApi.tetelFelhasznalas("tetel-1");
+    expect(f.map((x) => x.id)).toEqual([id]);
+  });
+});

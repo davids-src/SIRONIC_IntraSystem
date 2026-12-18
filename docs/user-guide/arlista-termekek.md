@@ -33,6 +33,10 @@ Az adatlapon az **Archiválás** gombbal kivezethetsz egy tételt. Az **ok megad
 
 A beszerzési adatok (beszállító, beszerzési ár) csak **Beszerzési adatok megtekintése** (`arlista:beszerzes:read`) jogosultsággal láthatók, és csak **Beszerzési adatok kezelése** (`arlista:beszerzes:write`) jogosultsággal módosíthatók. E nélkül a rendszer ezeket az adatokat el sem küldi a böngészőnek. A legutóbbi beszerzés ára és beszállítója a rekordokból automatikusan számolódik.
 
+## Felhasználás
+
+A termék adatlapján a **Felhasználás** rész sorolja fel azokat az ajánlatokat, megrendelőlapokat és teljesítésigazolásokat, amelyeknek van ehhez a tételhez kapcsolt sora (dokumentumtípusonként a legutóbbi 50). Csak azt a típust látod, amelyhez megtekintési jogosultságod van.
+
 ## Kapcsolódó fejezetek
 
 - [Szolgáltatás árlista](/help/arlista-szolgaltatasok)

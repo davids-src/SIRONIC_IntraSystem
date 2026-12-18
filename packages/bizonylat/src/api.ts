@@ -304,7 +304,8 @@ function toIgazolasDetail(d: ITeljesitesigazolas, nezo: Nezo): IgazolasDetail {
       nettoEgysegar: s.nettoEgysegar,
       afaKulcs: s.afaKulcs,
     };
-    if (s.arlistaTetelId) o.arlistaTetelId = s.arlistaTetelId;
+    const tetelId = s.arlistaTetelId ?? s.arSnapshot?.tetelId;
+    if (tetelId) o.arlistaTetelId = tetelId;
     if (belso) {
       if (s.arSnapshot) o.arSnapshot = s.arSnapshot;
       if (s.beszerzesiEgysegar !== undefined) o.beszerzesiEgysegar = s.beszerzesiEgysegar;
@@ -805,6 +806,27 @@ export const bizonylatApi = {
       $and: [{ _id: oid(id) }, igazolasNezoSzuro(nezo)],
     }).exec();
     return d ? toIgazolasDetail(d, nezo) : null;
+  },
+
+  /** Certificates with a line linked to this árlista item, newest first. */
+  async tetelFelhasznalas(tetelId: string) {
+    await connectDB();
+    const rows = await Teljesitesigazolas.find({
+      archivalt: { $ne: true },
+      $or: [{ "sorok.arlistaTetelId": tetelId }, { "sorok.arSnapshot.tetelId": tetelId }],
+    })
+      .select("azonosito partnerNev status createdAt")
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean<ITeljesitesigazolas[]>()
+      .exec();
+    return rows.map((d) => ({
+      id: String(d._id),
+      azonosito: d.azonosito,
+      partnerNev: d.partnerNev,
+      allapot: d.status.key as IgazolasAllapot,
+      createdAt: d.createdAt.toISOString(),
+    }));
   },
 
   /**

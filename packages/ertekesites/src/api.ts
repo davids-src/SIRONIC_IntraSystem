@@ -116,6 +116,9 @@ function toAjanlatDetail(d: IAjanlat, viewer: ErtekesitesViewer): AjanlatDetail 
   const plain = d.toObject() as { sorok: AjanlatSor[] };
   const sorok: AjanlatSor[] = plain.sorok.map((s) => {
     const o: AjanlatSor = { ...s };
+    // Lines saved before the link was written still name their item in the price snapshot.
+    const tetelId = s.arlistaTetelId ?? s.arSnapshot?.tetelId;
+    if (tetelId) o.arlistaTetelId = tetelId;
     if (!lathatjaKoltseg) {
       // Sensitive cut: internal cost never reaches viewers without the write permission.
       delete o.beszerzesiEgysegar;
@@ -274,6 +277,16 @@ async function lapozottLista<D, R>(
 }
 
 // ── Facade ─────────────────────────────────────────────────────────────────────
+
+const FELHASZNALAS_LIMIT = 50;
+
+export type TetelFelhasznalas<Allapot extends string = string> = {
+  id: string;
+  azonosito: string;
+  partnerNev: string;
+  allapot: Allapot;
+  createdAt: string;
+};
 
 export const ertekesitesApi = {
   // ── Ajánlat ──────────────────────────────────────────────────────────────────
@@ -1007,6 +1020,49 @@ export const ertekesitesApi = {
       return fail("Csak elküldött megrendelőlap teljesíthető", "ervenytelen_atmenet");
     if (port) return ertekesitesApi.ujraBevetelezMegrendelo(id, port);
     return { ok: true };
+  },
+
+  /** Offers and purchase orders with a line linked to this árlista item, newest first. */
+  async tetelFelhasznalas(
+    tetelId: string,
+  ): Promise<{ ajanlatok: TetelFelhasznalas[]; megrendelok: TetelFelhasznalas[] }> {
+    await connectDB();
+    const [ajanlatok, megrendelok] = await Promise.all([
+      Ajanlat.find({
+        archivalt: { $ne: true },
+        $or: [
+          { "sorok.arlistaTetelId": tetelId },
+          { "sorok.arSnapshot.tetelId": tetelId },
+        ],
+      })
+        .select("azonosito partnerNev status createdAt")
+        .sort({ createdAt: -1 })
+        .limit(FELHASZNALAS_LIMIT)
+        .lean<IAjanlat[]>()
+        .exec(),
+      Megrendelolap.find({ archivalt: { $ne: true }, "sorok.arlistaTetelId": tetelId })
+        .select("azonosito beszallitoNev status createdAt")
+        .sort({ createdAt: -1 })
+        .limit(FELHASZNALAS_LIMIT)
+        .lean<IMegrendelolap[]>()
+        .exec(),
+    ]);
+    return {
+      ajanlatok: ajanlatok.map((d) => ({
+        id: String(d._id),
+        azonosito: d.azonosito,
+        partnerNev: d.partnerNev,
+        allapot: d.status.key as AjanlatAllapot,
+        createdAt: d.createdAt.toISOString(),
+      })),
+      megrendelok: megrendelok.map((d) => ({
+        id: String(d._id),
+        azonosito: d.azonosito,
+        partnerNev: d.beszallitoNev,
+        allapot: d.status.key as MegrendeloAllapot,
+        createdAt: d.createdAt.toISOString(),
+      })),
+    };
   },
 
   /** Calls the stock port for a fulfilled order whose receipt has not succeeded yet. */

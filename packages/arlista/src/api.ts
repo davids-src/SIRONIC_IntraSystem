@@ -151,6 +151,13 @@ export type PriceSnapshotInput = {
   egysegDb?: number;
 };
 
+export type KapcsoltTetel = {
+  id: string;
+  kod: string;
+  nev: string;
+  forras: "termek" | "szolgaltatas";
+};
+
 // ── Mapping ────────────────────────────────────────────────────────────────────
 
 function toTermekList(d: IArlistaTetel, viewer: ArlistaViewer): TermekListItem {
@@ -340,6 +347,40 @@ export const arlistaApi = {
     if (!isObjectId(id)) return null;
     const d = await ArlistaTetel.findById(id).lean<IArlistaTetel>().exec();
     return d ? toTermekDetail(d, viewer) : null;
+  },
+
+  /**
+   * Resolves the item links stored on document lines: an id may point to a product or a service.
+   * Archived items resolve too, so an old line still names what it was made from. No prices.
+   */
+  async kapcsoltTetelek(ids: string[]): Promise<KapcsoltTetel[]> {
+    const jo = [...new Set(ids)].filter(isObjectId);
+    if (jo.length === 0) return [];
+    await connectDB();
+    const [termekek, szolgaltatasok] = await Promise.all([
+      ArlistaTetel.find({ _id: { $in: jo } })
+        .select("kod nev")
+        .lean<IArlistaTetel[]>()
+        .exec(),
+      SzolgaltatasTetel.find({ _id: { $in: jo } })
+        .select("kod nev")
+        .lean<ISzolgaltatasTetel[]>()
+        .exec(),
+    ]);
+    return [
+      ...termekek.map((t) => ({
+        id: String(t._id),
+        kod: t.kod,
+        nev: t.nev,
+        forras: "termek" as const,
+      })),
+      ...szolgaltatasok.map((t) => ({
+        id: String(t._id),
+        kod: t.kod,
+        nev: t.nev,
+        forras: "szolgaltatas" as const,
+      })),
+    ];
   },
 
   async createTermek(input: CreateTermekInput): Promise<Result> {

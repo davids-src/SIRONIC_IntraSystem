@@ -6,6 +6,7 @@ import { ERTEKESITES_PERMISSIONS as P } from "@erp/ertekesites/client";
 import { PageHeader } from "@/app/(dashboard)/partner/_components/form-ui";
 import { betoltArlistaValasztok, betoltPartnerOpciok } from "@/lib/ertekesites-loaders";
 import { AjanlatForm } from "../../../_components/ajanlat-form";
+import { betoltKapcsoltTetelek } from "@/lib/tetel-kapcsolat";
 
 export default async function AjanlatSzerkesztesPage({
   params,
@@ -27,10 +28,16 @@ export default async function AjanlatSzerkesztesPage({
       szolgaltatas: user.permissions.includes("arlista:szolgaltatas:read"),
     }),
   ]);
+  const kapcsoltak = await betoltKapcsoltTetelek(ajanlat.sorok, user.permissions);
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-6">
       <PageHeader title={`${ajanlat.azonosito} szerkesztése`} />
-      <AjanlatForm ajanlat={ajanlat} partnerek={partnerek} arlista={arlista} />
+      <AjanlatForm
+        ajanlat={ajanlat}
+        partnerek={partnerek}
+        arlista={arlista}
+        kapcsoltak={kapcsoltak}
+      />
     </Container>
   );
 }

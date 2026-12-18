@@ -27,6 +27,14 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TetelKapcsolo } from "@/components/arlista/tetel-kapcsolo";
+import { KapcsoltTetel } from "@/components/arlista/kapcsolt-tetel";
+import type { KapcsoltTetelInfo } from "@/lib/tetel-kapcsolat";
+import {
+  kapcsolatNelkul,
+  kapcsolatValtas,
+  koltsegNelkul,
+} from "@/lib/tetel-kapcsolat-szabalyok";
 
 type ArlistaElem = {
   id: string;
@@ -37,7 +45,7 @@ type ArlistaElem = {
   nettoAr?: number;
 };
 
-type SorAllapot = AjanlatSor & { key: string; tetelId?: string };
+type SorAllapot = AjanlatSor & { key: string };
 
 let seq = 0;
 const kulcs = () => `s${seq++}`;
@@ -64,10 +72,13 @@ export function AjanlatForm({
   ajanlat,
   partnerek,
   arlista,
+  kapcsoltak = {},
 }: {
   ajanlat?: AjanlatDetail;
   partnerek: PartnerOpcio[];
   arlista: ArlistaElem[];
+  /** The items the saved lines are linked to (they may no longer be pickable). */
+  kapcsoltak?: Record<string, KapcsoltTetelInfo>;
 }) {
   const router = useRouter();
   const action = ajanlat
@@ -83,12 +94,7 @@ export function AjanlatForm({
     ajanlat?.osszegek.globalisKedvezmenySzazalek ?? 0,
   );
   const [sorok, setSorok] = useState<SorAllapot[]>(
-    () =>
-      ajanlat?.sorok.map((s) => ({
-        ...s,
-        key: kulcs(),
-        tetelId: s.arSnapshot?.tetelId,
-      })) ?? [],
+    () => ajanlat?.sorok.map((s) => ({ ...s, key: kulcs() })) ?? [],
   );
   const [kereses, setKereses] = useState("");
   const [foglalt, setFoglalt] = useState(false);
@@ -124,49 +130,66 @@ export function AjanlatForm({
   const frissit = (key: string, mezok: Partial<SorAllapot>) =>
     setSorok((l) => l.map((s) => (s.key === key ? { ...s, ...mezok } : s)));
 
-  async function arlistabol(elem: ArlistaElem) {
+  /** The frozen line data of an item priced for the chosen partner. */
+  async function arlistaAdat(tetelId: string) {
     if (!partnerId) {
       toast.error(
         "Előbb válassz partnert — az árak az ő árazási profilja szerint számolódnak.",
       );
-      return;
+      return null;
     }
     setFoglalt(true);
-    const r = await arSnapshotAction(elem.id, partnerId);
+    const r = await arSnapshotAction(tetelId, partnerId);
     setFoglalt(false);
     if (!r.ok) {
       toast.error(r.message);
-      return;
+      return null;
     }
     const snap = r.snapshot;
-    setSorok((l) => [
-      ...l,
-      {
-        key: kulcs(),
-        tetelId: elem.id,
-        forras: snap.forras,
-        sorTipus: snap.forras === "termek" ? "termek" : "szolgaltatas",
-        leiras: snap.nev,
-        mennyiseg: 1,
-        egyseg: snap.egyseg,
-        nettoEgysegar: snap.vegAr,
-        afaKulcs: snap.afaKulcs,
-        arSnapshot: snap,
-      },
-    ]);
+    return {
+      arlistaTetelId: tetelId,
+      forras: snap.forras,
+      sorTipus:
+        snap.forras === "termek" ? ("termek" as const) : ("szolgaltatas" as const),
+      leiras: snap.nev,
+      egyseg: snap.egyseg,
+      nettoEgysegar: snap.vegAr,
+      afaKulcs: snap.afaKulcs,
+      arSnapshot: snap,
+    };
+  }
+
+  async function arlistabol(elem: ArlistaElem) {
+    const adat = await arlistaAdat(elem.id);
+    if (!adat) return;
+    setSorok((l) => [...l, { key: kulcs(), mennyiseg: 1, ...adat }]);
     setKereses("");
+  }
+
+  async function tetelValtas(sor: SorAllapot, id: string) {
+    const fajta = kapcsolatValtas(sor, id);
+    if (fajta === "bontas")
+      setSorok((l) => l.map((s) => (s.key === sor.key ? kapcsolatNelkul(s) : s)));
+    else if (fajta === "kapcsolas") frissit(sor.key, { arlistaTetelId: id });
+    else if (fajta === "csere") {
+      const adat = await arlistaAdat(id);
+      if (adat)
+        setSorok((l) =>
+          l.map((s) => (s.key === sor.key ? { ...koltsegNelkul(s), ...adat } : s)),
+        );
+    }
   }
 
   /** The partner decides the price multiplier: changing it re-freezes every árlistás line. */
   function partnerValtas(uj: string) {
     setPartnerId(uj);
-    const erintett = sorok.filter((s) => s.arSnapshot && s.tetelId);
+    const erintett = sorok.filter((s) => s.arSnapshot);
     if (!uj || erintett.length === 0) return;
     startTransition(async () => {
       setFoglalt(true);
       for (const s of erintett) {
         const r = await arSnapshotAction(
-          s.tetelId!,
+          s.arSnapshot!.tetelId,
           uj,
           s.arSnapshot?.egysegDb ?? undefined,
         );
@@ -186,7 +209,6 @@ export function AjanlatForm({
   const kuldendoSorok = sorok.map((s) => {
     const rest = { ...s } as Partial<SorAllapot>;
     delete rest.key;
-    delete rest.tetelId;
     return rest;
   });
 
@@ -353,6 +375,14 @@ export function AjanlatForm({
                             {day(s.arSnapshot.keszult)})
                           </p>
                         )}
+                        <TetelKapcsolo
+                          value={s.arlistaTetelId}
+                          tetelek={arlista}
+                          kapcsolt={kapcsoltak[s.arlistaTetelId ?? ""]}
+                          disabled={foglalt}
+                          onValueChange={(id) => tetelValtas(s, id)}
+                        />
+                        <KapcsoltTetel tetel={kapcsoltak[s.arlistaTetelId ?? ""]} />
                       </td>
                       <td className="p-1">
                         <NativeSelect

@@ -178,6 +178,8 @@ export function sorokNormalizalasa(sorok: AjanlatSor[]): AjanlatSor[] {
     if (!snap) return s;
     return {
       ...s,
+      // A priced line always carries its item link (material list, stock and usage read it).
+      arlistaTetelId: s.arlistaTetelId ?? snap.tetelId,
       nettoEgysegar: snap.egyedi ? s.nettoEgysegar : snap.vegAr,
       afaKulcs: snap.afaKulcs,
       sorTipus: s.forras === "termek" ? "termek" : s.sorTipus,

@@ -23,6 +23,8 @@ import {
 } from "../../actions";
 import { AkcioGomb } from "@/app/(dashboard)/szerviz/_components/akcio-gomb";
 import { AllapotPanel, type AllapotLehetoseg } from "../../_components/allapot-panel";
+import { KapcsoltTetel } from "@/components/arlista/kapcsolt-tetel";
+import { betoltKapcsoltTetelek } from "@/lib/tetel-kapcsolat";
 
 const FT = new Intl.NumberFormat("hu-HU");
 const datum = (iso?: string) =>
@@ -34,13 +36,14 @@ export default async function MegrendeloPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requirePermission(P.megrendeloRead);
+  const user = await requirePermission(P.megrendeloRead);
   const m = await ertekesitesApi.getMegrendelo(id);
   if (!m) notFound();
   const [canWrite, canDelete] = await Promise.all([
     hasPermission(P.megrendeloWrite),
     hasPermission(P.megrendeloDelete),
   ]);
+  const kapcsoltak = await betoltKapcsoltTetelek(m.sorok, user.permissions);
   const lehetosegek: AllapotLehetoseg[] = m.archivalt
     ? []
     : MEGRENDELO_ATMENETEK[m.allapot]
@@ -115,7 +118,10 @@ export default async function MegrendeloPage({
             <tbody>
               {m.sorok.map((s, i) => (
                 <tr key={i} className="border-t">
-                  <td className="p-1">{s.leiras}</td>
+                  <td className="p-1">
+                    {s.leiras}
+                    <KapcsoltTetel tetel={kapcsoltak[s.arlistaTetelId ?? ""]} />
+                  </td>
                   <td className="p-1 text-right">
                     {FT.format(s.mennyiseg)} {s.egyseg}
                   </td>

@@ -531,3 +531,17 @@ describe("getPublikusAjanlatTokennel", () => {
     },
   );
 });
+
+describe("Árlista-tétel kapcsolat", () => {
+  it("az árazott sor megkapja a tétel azonosítóját, és megjelenik a felhasználásban", async () => {
+    const id = await ujAjanlat();
+    const a = await ertekesitesApi.getAjanlat(iro, id);
+    expect(a?.sorok.map((s) => s.arlistaTetelId)).toEqual(["abc", undefined]);
+    expect((await Ajanlat.findById(id))?.sorok[0]?.arlistaTetelId).toBe("abc");
+
+    const f = await ertekesitesApi.tetelFelhasznalas("abc");
+    expect(f.ajanlatok.map((x) => x.id)).toContain(id);
+    expect(f.megrendelok).toEqual([]);
+    expect((await ertekesitesApi.tetelFelhasznalas("nincs")).ajanlatok).toEqual([]);
+  });
+});

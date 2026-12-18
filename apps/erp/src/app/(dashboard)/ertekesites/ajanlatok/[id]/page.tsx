@@ -28,6 +28,8 @@ import {
 } from "../../actions";
 import { AllapotPanel, type AllapotLehetoseg } from "../../_components/allapot-panel";
 import { UtankovetesForm } from "../../_components/utankovetes-form";
+import { KapcsoltTetel } from "@/components/arlista/kapcsolt-tetel";
+import { betoltKapcsoltTetelek } from "@/lib/tetel-kapcsolat";
 
 const FT = new Intl.NumberFormat("hu-HU");
 const datum = (iso?: string) =>
@@ -55,6 +57,7 @@ export default async function AjanlatPage({
     hasPermission(PROJEKT_PERMISSIONS.projektRead),
     hasPermission(PROJEKT_PERMISSIONS.projektWrite),
   ]);
+  const kapcsoltak = await betoltKapcsoltTetelek(a.sorok, user.permissions);
   const szerkesztheto = canWrite && a.allapot === "piszkozat" && !a.archivalt;
   const lehetosegek: AllapotLehetoseg[] = a.archivalt
     ? []
@@ -154,6 +157,7 @@ export default async function AjanlatPage({
                       {SOR_FORRAS_LABELS[s.forras]}
                       {s.arSnapshot ? ` · ${s.arSnapshot.kod}` : ""}
                     </span>
+                    <KapcsoltTetel tetel={kapcsoltak[s.arlistaTetelId ?? ""]} />
                   </td>
                   <td className="p-1 text-right">
                     {FT.format(s.mennyiseg)} {s.egyseg}

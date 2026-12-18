@@ -24,6 +24,10 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TetelKapcsolo } from "@/components/arlista/tetel-kapcsolo";
+import { KapcsoltTetel } from "@/components/arlista/kapcsolt-tetel";
+import type { KapcsoltTetelInfo } from "@/lib/tetel-kapcsolat";
+import { kapcsolatNelkul, kapcsolatValtas } from "@/lib/tetel-kapcsolat-szabalyok";
 
 type Termek = { id: string; kod: string; nev: string; egyseg: string; nettoAr?: number };
 type SorAllapot = MegrendeloSor & { key: string };
@@ -36,10 +40,13 @@ export function MegrendeloForm({
   megrendelo,
   partnerek,
   termekek,
+  kapcsoltak = {},
 }: {
   megrendelo?: MegrendeloDetail;
   partnerek: PartnerOpcio[];
   termekek: Termek[];
+  /** The items the saved lines are linked to (they may no longer be pickable). */
+  kapcsoltak?: Record<string, KapcsoltTetelInfo>;
 }) {
   const router = useRouter();
   const action = megrendelo
@@ -83,6 +90,22 @@ export function MegrendeloForm({
         ...m,
       },
     ]);
+
+  const termekAdat = (t: Termek) => ({
+    arlistaTetelId: t.id,
+    leiras: t.nev,
+    egyseg: t.egyseg,
+    nettoEgysegar: t.nettoAr ?? 0,
+  });
+
+  function tetelValtas(sor: SorAllapot, id: string) {
+    const fajta = kapcsolatValtas(sor, id);
+    const t = termekek.find((x) => x.id === id);
+    if (fajta === "bontas")
+      setSorok((l) => l.map((s) => (s.key === sor.key ? kapcsolatNelkul(s) : s)));
+    else if (fajta === "kapcsolas") frissit(sor.key, { arlistaTetelId: id });
+    else if (fajta === "csere" && t) frissit(sor.key, termekAdat(t));
+  }
 
   const kuldendo = sorok.map((s) => {
     const r = { ...s } as Partial<SorAllapot>;
@@ -159,12 +182,7 @@ export function MegrendeloForm({
                     type="button"
                     className="hover:bg-muted w-full px-3 py-2 text-left"
                     onClick={() => {
-                      uj({
-                        arlistaTetelId: t.id,
-                        leiras: t.nev,
-                        egyseg: t.egyseg,
-                        nettoEgysegar: t.nettoAr ?? 0,
-                      });
+                      uj(termekAdat(t));
                       setKereses("");
                     }}
                   >
@@ -209,6 +227,13 @@ export function MegrendeloForm({
                         value={s.leiras}
                         onChange={(e) => frissit(s.key, { leiras: e.target.value })}
                       />
+                      <TetelKapcsolo
+                        value={s.arlistaTetelId}
+                        tetelek={termekek}
+                        kapcsolt={kapcsoltak[s.arlistaTetelId ?? ""]}
+                        onValueChange={(id) => tetelValtas(s, id)}
+                      />
+                      <KapcsoltTetel tetel={kapcsoltak[s.arlistaTetelId ?? ""]} />
                     </td>
                     <td className="w-20 p-1">
                       <Input

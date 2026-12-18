@@ -5,6 +5,7 @@ import { arlistaApi, ARLISTA_PERMISSIONS as P } from "@erp/arlista";
 import { TermekForm } from "../_components/termek-form";
 import { BeszerzesPanel } from "../_components/beszerzes-panel";
 import { ArchivalasKezelo } from "./archivalas-kezelo";
+import { TetelFelhasznalas } from "@/components/arlista/tetel-felhasznalas";
 
 export const dynamic = "force-dynamic";
 
@@ -40,8 +41,12 @@ export default async function TermekAdatlapPage({
         )}
       </div>
 
-      {canWrite && !termek.archivalt && <TermekForm termek={termek} kategoriak={kategoria.map((k) => k.value)} />}
+      {canWrite && !termek.archivalt && (
+        <TermekForm termek={termek} kategoriak={kategoria.map((k) => k.value)} />
+      )}
       {canWrite && <ArchivalasKezelo id={termek._id} archivalt={termek.archivalt} />}
+
+      <TetelFelhasznalas tetelId={termek._id} permissions={user.permissions} />
 
       {termek.beszerzes && (
         <section className="flex flex-col gap-3">

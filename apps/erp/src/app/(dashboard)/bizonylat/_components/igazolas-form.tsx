@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState, useTransition } from "rea
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { Button, Input, Label, Textarea } from "@erp/ui";
+import { Button, Input, Label, Textarea, matchesSearch } from "@erp/ui";
 import {
   AFA_KULCSOK,
   PENZNEMEK,
@@ -15,6 +15,7 @@ import {
 } from "@erp/bizonylat/client";
 import {
   createIgazolasAction,
+  igazolasArSnapshotAction,
   importForrasAction,
   updateIgazolasAction,
   type BizonylatFormState,
@@ -26,12 +27,21 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { PartnerValaszto } from "@/components/partner-valaszto";
 import type { PartnerOpcio } from "@erp/partner/client";
+import { TetelKapcsolo } from "@/components/arlista/tetel-kapcsolo";
+import { KapcsoltTetel } from "@/components/arlista/kapcsolt-tetel";
+import type { KapcsoltTetelInfo } from "@/lib/tetel-kapcsolat";
+import {
+  kapcsolatNelkul,
+  kapcsolatValtas,
+  koltsegNelkul,
+} from "@/lib/tetel-kapcsolat-szabalyok";
 
 type SorAllapot = IgazolasSor & { key: string };
 export type ImportOpcio = { kind: "ajanlat" | "projekt"; id: string; label: string };
 
 let seq = 0;
 const FT = new Intl.NumberFormat("hu-HU");
+type ArlistaElem = { id: string; kod: string; nev: string };
 const day = (iso?: string) => (iso ? iso.slice(0, 10) : "");
 
 export function IgazolasForm({
@@ -39,12 +49,17 @@ export function IgazolasForm({
   partnerek,
   forrasok,
   belsoLathato,
+  arlista,
+  kapcsoltak = {},
 }: {
   igazolas?: IgazolasDetail;
   partnerek: PartnerOpcio[];
   forrasok: ImportOpcio[];
   /** Internal purchase price / note fields only for staff with the write permission. */
   belsoLathato: boolean;
+  arlista: ArlistaElem[];
+  /** The items the saved lines are linked to (they may no longer be pickable). */
+  kapcsoltak?: Record<string, KapcsoltTetelInfo>;
 }) {
   const router = useRouter();
   const action = igazolas
@@ -67,6 +82,8 @@ export function IgazolasForm({
   const [penznem, setPenznem] = useState(igazolas?.penznem ?? "HUF");
   const [valasztott, setValasztott] = useState("");
   const [betoltes, indit] = useTransition();
+  const [kereses, setKereses] = useState("");
+  const [arazas, setArazas] = useState(false);
 
   useEffect(() => {
     if (state.success) {
@@ -91,6 +108,60 @@ export function IgazolasForm({
         afaKulcs: 27,
       },
     ]);
+  const talalatok = useMemo(() => {
+    const q = kereses.trim();
+    return q
+      ? arlista.filter((a) => matchesSearch(`${a.kod} ${a.nev}`, q)).slice(0, 12)
+      : [];
+  }, [kereses, arlista]);
+
+  /** The frozen line data of an item priced for the chosen partner. */
+  async function arlistaAdat(tetelId: string) {
+    if (!partnerId) {
+      toast.error(
+        "Előbb válassz partnert — az árak az ő árazási profilja szerint számolódnak.",
+      );
+      return null;
+    }
+    setArazas(true);
+    const r = await igazolasArSnapshotAction(tetelId, partnerId);
+    setArazas(false);
+    if (!r.ok) {
+      toast.error(r.message);
+      return null;
+    }
+    const snap = r.snapshot;
+    return {
+      arlistaTetelId: tetelId,
+      leiras: snap.nev,
+      egyseg: snap.egyseg,
+      nettoEgysegar: snap.vegAr,
+      afaKulcs: snap.afaKulcs,
+      arSnapshot: snap,
+    };
+  }
+
+  async function arlistabol(tetelId: string) {
+    const adat = await arlistaAdat(tetelId);
+    if (!adat) return;
+    setSorok((l) => [...l, { key: `i${seq++}`, mennyiseg: 1, ...adat }]);
+    setKereses("");
+  }
+
+  async function tetelValtas(sor: SorAllapot, id: string) {
+    const fajta = kapcsolatValtas(sor, id);
+    if (fajta === "bontas")
+      setSorok((l) => l.map((s) => (s.key === sor.key ? kapcsolatNelkul(s) : s)));
+    else if (fajta === "kapcsolas") frissit(sor.key, { arlistaTetelId: id });
+    else if (fajta === "csere") {
+      const adat = await arlistaAdat(id);
+      if (adat)
+        setSorok((l) =>
+          l.map((s) => (s.key === sor.key ? { ...koltsegNelkul(s), ...adat } : s)),
+        );
+    }
+  }
+
   const kuldendo = sorok.map((s) => {
     const r = { ...s } as Partial<SorAllapot>;
     delete r.key;
@@ -278,11 +349,46 @@ export function IgazolasForm({
       </FormSection>
 
       <FormSection title="Tételek">
-        <div>
-          <Button type="button" variant="outline" size="sm" onClick={uj}>
-            <PlusIcon className="mr-1 size-4" />
-            Tétel
-          </Button>
+        <div className="flex flex-col gap-2">
+          {arlista.length > 0 && (
+            <>
+              <Label htmlFor="arlista-kereses">
+                Keresés az árlistában (termék, szolgáltatás)
+              </Label>
+              <Input
+                id="arlista-kereses"
+                value={kereses}
+                onChange={(e) => setKereses(e.target.value)}
+                placeholder="Kód vagy név…"
+                autoComplete="off"
+              />
+            </>
+          )}
+          {talalatok.length > 0 && (
+            <ul className="bg-card divide-y rounded-md border text-sm">
+              {talalatok.map((a) => (
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    disabled={arazas}
+                    onClick={() => arlistabol(a.id)}
+                    className="hover:bg-muted w-full px-3 py-2 text-left"
+                  >
+                    <span className="text-muted-foreground mr-2 font-mono text-xs">
+                      {a.kod}
+                    </span>
+                    {a.nev}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div>
+            <Button type="button" variant="outline" size="sm" onClick={uj}>
+              <PlusIcon className="mr-1 size-4" />
+              Kézi tétel
+            </Button>
+          </div>
         </div>
         {err("sorok") && <p className="text-destructive text-sm">{err("sorok")}</p>}
         {sorok.length === 0 ? (
@@ -309,6 +415,14 @@ export function IgazolasForm({
                         value={s.leiras}
                         onChange={(e) => frissit(s.key, { leiras: e.target.value })}
                       />
+                      <TetelKapcsolo
+                        value={s.arlistaTetelId}
+                        tetelek={arlista}
+                        kapcsolt={kapcsoltak[s.arlistaTetelId ?? ""]}
+                        disabled={arazas}
+                        onValueChange={(id) => tetelValtas(s, id)}
+                      />
+                      <KapcsoltTetel tetel={kapcsoltak[s.arlistaTetelId ?? ""]} />
                     </td>
                     <td className="w-20 p-1">
                       <Input
@@ -379,7 +493,7 @@ export function IgazolasForm({
       </FormSection>
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || arazas}>
           {igazolas ? "Igazolás mentése" : "Igazolás létrehozása"}
         </Button>
         <Button type="button" variant="outline" onClick={() => router.back()}>

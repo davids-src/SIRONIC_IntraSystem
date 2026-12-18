@@ -19,6 +19,9 @@ permissions:
    - **Kézi tétel**: üres sor, megnevezés, mennyiség, egység, nettó egységár és ÁFA kitöltésével.
      Minden sorhoz megadhatsz soronkénti kedvezményt (%). Ha az árlistás tételek után partnert váltasz, a rendszer újraszámolja az árakat az új partner profilja szerint.
    A sor **Opcionális** jelölőnégyzetével a tétel (termék vagy szolgáltatás) külön kérhető extraként kerül az ajánlatra: nem számít bele a végösszegbe, az összege külön jelenik meg.
+
+   **Kapcsolt árlista-tétel:** minden sor alatt van egy választó, és a kapcsolt tétel kódja, neve linkként is látszik. Ha kézi sorhoz választasz tételt, a sor csak összekapcsolódik vele, a beírt szöveg és ár megmarad. Ha egy kapcsolt tételt másikra cserélsz, a sor az új tétel nevét és a partner szerinti árát veszi át. A **Nincs árlista-tétel** választásával a kapcsolat megszűnik, a sor kézi tétel lesz. A kapcsolt termékek alapján készül a projekt anyagigénye, és a termék adatlapján látszik a felhasználás.
+
 3. **Kedvezmény és végösszeg** — a globális kedvezmény az összes tételre vonatkozik. Az előnézet tájékoztató: mentéskor a szerver újraszámolja a nettó, ÁFA és bruttó összegeket.
 
 A mentés Piszkozat állapotú ajánlatot hoz létre. Ha a mentés nem sikerül, az űrlap tetején felsorolva látod a hibákat; a tételekre vonatkozóaknál a tétel sorszámát is.

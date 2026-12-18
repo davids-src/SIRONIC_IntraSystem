@@ -292,3 +292,12 @@ describe("szolgáltatások és árképzés", () => {
     expect(r.ok && r.snapshot).toMatchObject({ egyedi: true, vegAr: 0 });
   });
 });
+
+describe("kapcsolt tételek feloldása", () => {
+  it("ár nélkül adja a tételt, archiváltan is; ismeretlen azonosítót kihagy", async () => {
+    const id = await letrehoz();
+    await expect(arlistaApi.kapcsoltTetelek([id, id, "nem-id"])).resolves.toEqual([
+      { id, kod: "HW-0001", nev: "Switch 24 port", forras: "termek" },
+    ]);
+  });
+});

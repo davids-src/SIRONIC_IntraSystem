@@ -21,6 +21,8 @@ import {
   visszaallitIgazolasAction,
 } from "../../actions";
 import { AkcioForm } from "../../_components/akcio-form";
+import { KapcsoltTetel } from "@/components/arlista/kapcsolt-tetel";
+import { betoltKapcsoltTetelek } from "@/lib/tetel-kapcsolat";
 
 const FT = new Intl.NumberFormat("hu-HU");
 const datum = (iso?: string) => (iso ? new Date(iso).toLocaleString("hu-HU") : undefined);
@@ -46,6 +48,7 @@ export default async function IgazolasPage({
     hasPermission(P.igazolasDelete),
     hasPermission(P.szamlaWrite),
   ]);
+  const kapcsoltak = await betoltKapcsoltTetelek(d.sorok, user.permissions);
   const nyitott = d.allapot === "piszkozat" || d.allapot === "elkuldve";
 
   return (
@@ -108,7 +111,10 @@ export default async function IgazolasPage({
             <tbody>
               {d.sorok.map((s, i) => (
                 <tr key={i} className="border-t">
-                  <td className="p-1">{s.leiras}</td>
+                  <td className="p-1">
+                    {s.leiras}
+                    <KapcsoltTetel tetel={kapcsoltak[s.arlistaTetelId ?? ""]} />
+                  </td>
                   <td className="p-1 text-right">
                     {FT.format(s.mennyiseg)} {s.egyseg}
                   </td>
