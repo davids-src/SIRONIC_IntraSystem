@@ -81,6 +81,9 @@ All wiring lives in `apps/erp/src/lib/` (domain packages still import neither ea
 - Staff-side management (T-16): ERP `/partner/portal` and the partner page, permission `partner:portal:manage`;
   the ERP needs `PORTAL_URL`. **Open**: shared-store rate limiter and OIDC
   login for the portal. `docker build -f apps/portal/Dockerfile .` was not run locally.
+- Live routing (T-22): `https://portal.sironic.eu` -> Cloudflare -> Nginx Proxy Manager proxy host 19 ->
+  `http://sironic-partner-portal:3001` over `nginxproxy_default` (3001 is the container port; 8088 is only the host
+  mapping), certificate 48 (`*.sironic.eu`). `www.portal.sironic.eu` is on the host entry but has no DNS record.
 
 ## 2c. Data migration runner (legacy `crm` -> `sironic_erp`) — done, executed 2026-11-26
 
