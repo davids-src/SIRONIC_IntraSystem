@@ -175,20 +175,6 @@ export const ERDEKLODO_LIST_COLUMNS: Array<ColumnDef<ErdeklodoListItem>> = [
     searchable: true,
   },
   {
-    key: "becsultErtek",
-    label: "Becsült érték",
-    type: "number",
-    sortable: true,
-    align: "right",
-  },
-  { key: "kovetkezoLepes", label: "Következő lépés", type: "string", searchable: true },
-  {
-    key: "kovetkezoLepesIdopont",
-    label: "Következő lépés ideje",
-    type: "date",
-    sortable: true,
-  },
-  {
     key: "forras",
     label: "Forrás",
     type: "string",
@@ -203,6 +189,20 @@ export const ERDEKLODO_LIST_COLUMNS: Array<ColumnDef<ErdeklodoListItem>> = [
     sortable: true,
     searchable: true,
     filterable: true,
+  },
+  {
+    key: "becsultErtek",
+    label: "Becsült érték",
+    type: "number",
+    sortable: true,
+    align: "right",
+  },
+  { key: "kovetkezoLepes", label: "Következő lépés", type: "string", searchable: true },
+  {
+    key: "kovetkezoLepesIdopont",
+    label: "Következő lépés ideje",
+    type: "date",
+    sortable: true,
   },
   {
     key: "createdAt",

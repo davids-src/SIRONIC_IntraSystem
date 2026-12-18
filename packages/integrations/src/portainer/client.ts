@@ -33,6 +33,25 @@ export function demuxDockerLog(raw: Uint8Array): string {
   return out.join("");
 }
 
+/** Registry host of an image reference (`ghcr.io/a/b` → `ghcr.io`; `nginx` → `docker.io`). */
+export function imageRegistryHost(ref: string): string {
+  const first = ref.split("/")[0]!;
+  const isHost =
+    ref.includes("/") &&
+    (first.includes(".") || first.includes(":") || first === "localhost");
+  return isHost ? first.toLowerCase() : "docker.io";
+}
+
+/** Normalises a Portainer registry URL (`https://ghcr.io/` → `ghcr.io`). */
+export function registryHost(url: string): string {
+  const h = url
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .split("/")[0]!
+    .toLowerCase();
+  return h === "index.docker.io" || h === "registry-1.docker.io" ? "docker.io" : h;
+}
+
 export class PortainerClient {
   constructor(private readonly config: PortainerClientConfig) {}
 
@@ -174,7 +193,23 @@ export class PortainerClient {
     return zPortainerImageList.parse(res.json);
   }
 
-  /** `docker pull`: downloads `repo[:tag]` on the endpoint (Portainer injects registry credentials). */
+  /** Registries configured in Portainer (credentials stay in Portainer; only id + host). */
+  async listRegistries(): Promise<Array<{ id: number; url: string }>> {
+    const res = await this.request("/api/registries", { headers: this.headers() });
+    const list = Array.isArray(res.json)
+      ? (res.json as Array<{ Id?: unknown; URL?: unknown }>)
+      : [];
+    return list
+      .filter((r) => typeof r.Id === "number" && typeof r.URL === "string")
+      .map((r) => ({ id: r.Id as number, url: r.URL as string }));
+  }
+
+  /**
+   * `docker pull`: downloads `repo[:tag]` on the endpoint. Portainer only injects the stored
+   * registry credentials when the request names the registry via `X-Registry-Auth:
+   * base64({"registryId": N})` (what its own UI sends) — without it a private image
+   * (e.g. ghcr.io) fails with "error from registry: unauthorized".
+   */
   async pullImage(image: string): Promise<void> {
     const at = image.lastIndexOf("@");
     const [ref, tag] =
@@ -188,9 +223,19 @@ export class PortainerClient {
           })();
     const q = new URLSearchParams({ fromImage: ref! });
     if (tag) q.set("tag", tag);
+    const host = imageRegistryHost(ref!);
+    const registry = (await this.listRegistries().catch(() => [])).find(
+      (r) => registryHost(r.url) === host,
+    );
+    const headers = this.headers();
+    if (registry) {
+      headers["X-Registry-Auth"] = Buffer.from(
+        JSON.stringify({ registryId: registry.id }),
+      ).toString("base64");
+    }
     await this.request(this.docker(`/images/create?${q.toString()}`), {
       method: "POST",
-      headers: this.headers(),
+      headers,
       retry: false,
       timeoutMs: 10 * 60_000,
     });
