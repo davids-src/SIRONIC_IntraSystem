@@ -75,6 +75,14 @@ export const ertekesitesPermissions: PermissionModule = {
       description: "Megrendelőlap törlése / archiválása — önálló jogosultság",
       isSystem: true,
     },
+    {
+      key: P.cashflowRead,
+      label: "Cash flow megtekintése",
+      group: "ertekesites",
+      description:
+        "13 hetes cash flow: várható bevételek és fedezet ajánlatonként (belső adat)",
+      isSystem: true,
+    },
   ],
   roleTemplates: [
     {
@@ -97,6 +105,7 @@ export const ertekesitesPermissions: PermissionModule = {
         P.szerzodesWrite,
         P.megrendeloRead,
         P.megrendeloWrite,
+        P.cashflowRead,
       ],
       isSystem: false,
     },

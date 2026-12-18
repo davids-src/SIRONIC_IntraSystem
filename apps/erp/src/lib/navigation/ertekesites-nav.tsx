@@ -1,4 +1,9 @@
-import { FileSignatureIcon, FileTextIcon, ShoppingCartIcon } from "lucide-react";
+import {
+  FileSignatureIcon,
+  FileTextIcon,
+  ShoppingCartIcon,
+  TrendingUpIcon,
+} from "lucide-react";
 import type { ModuleNavGroup } from "./modules";
 
 /** Sidebar group of the Értékesítés module (each link gated by its own key). */
@@ -6,6 +11,14 @@ export const ertekesitesNav: ModuleNavGroup = {
   label: "Értékesítés",
   tourId: "nav-ertekesites",
   items: [
+    {
+      permission: "ertekesites:cashflow:read",
+      item: {
+        href: "/penzugy/cashflow",
+        label: "Cash flow (13 hét)",
+        icon: <TrendingUpIcon className="h-4 w-4" />,
+      },
+    },
     {
       permission: "ertekesites:ajanlat:read",
       item: {

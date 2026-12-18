@@ -70,6 +70,12 @@ describe("load-help integration", () => {
     );
   });
 
+  it("gates the cash flow article on its permission", () => {
+    const slugs = (perms: string[]) => getHelpArticlesForUser(perms).map((a) => a.slug);
+    expect(slugs(["ertekesites:ajanlat:read"])).not.toContain("cash-flow");
+    expect(slugs(["ertekesites:cashflow:read"])).toContain("cash-flow");
+  });
+
   it("gates the Értékesítés articles on their page permissions and orders the section after Árlista", () => {
     const slugs = (perms: string[]) => getHelpArticlesForUser(perms).map((a) => a.slug);
     expect(slugs([])).not.toContain("ajanlatok");

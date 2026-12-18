@@ -34,6 +34,7 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 | Feladatok               | Minden rád váró tétel egy listában, a legsürgősebb elöl; saját feladat felvétele, kiadás kollégának vagy csoportnak, feladat-folyamat, csevegés.                                                         |
 | Árlista                 | Termék- és szolgáltatás-árlista, ügyfélkategóriánkénti ármátrix, árbontás, árképzési beállítások.                                                                                                        |
 | Értékesítés             | Árajánlatok (varázsló, befagyasztott árak, kiküldés, utánkövetés, PDF), szerződések és sablonok, beszállítói megrendelőlapok.                                                                            |
+| Cash flow               | 13 hetes várható bevétel és fedezet ajánlatonként, fizetési ütemtervek, ajánlat–projekt kapcsolat, Excel export.                                                                                         |
 | Szerviz                 | Hibajegyek (belső megjegyzésekkel), munkalapok aláírással és készletkiadással, karbantartási tervek lusta esedékességgel.                                                                                |
 | Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok.                           |
 | Értesítési központ      | A fejléc csengője: feladat- és rendszerjelzések, asztali értesítés, e-mail értesítés (saját döntés).                                                                                                     |
@@ -54,6 +55,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Vezérlőpult (kezdőoldal)](/help/vezerlopult)
 - [Keresés az egész rendszerben](/help/kereses)
 - [Listák és táblázatok használata](/help/tablazatok)
+- [Cash flow — 13 hét](/help/cash-flow)
 - [Exportálás és nyomtatás](/help/exportalas-nyomtatas)
 - [Feladatok — teendőim, saját és csoportos feladatok](/help/feladatok)
 - [Feladat adatlapja](/help/feladatok-adatlap)

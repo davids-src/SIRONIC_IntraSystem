@@ -1,0 +1,122 @@
+/**
+ * Read side of the cash flow view plus the payment plans. No permission checks here (the app
+ * does that); the returned margin is internal data.
+ */
+import { connectDB } from "@erp/db-core";
+import { Ajanlat, type IAjanlat } from "./models/Ajanlat";
+import { FizetesiUtemezes, type IFizetesiUtemezes } from "./models/FizetesiUtemezes";
+import { ajanlatOsszesites } from "./szamitas";
+import type { AjanlatAllapot } from "./constants";
+import { utemezesSchema, type UtemezesForras, type UtemezesTetel } from "./utemezes";
+
+export type CashflowAjanlat = {
+  id: string;
+  azonosito: string;
+  cim: string;
+  partnerNev: string;
+  allapot: AjanlatAllapot;
+  penznem: string;
+  letrehozva: string;
+  elkuldve?: string;
+  elfogadva?: string;
+  /** Net after the global discount; optional lines are left out. */
+  netto: number;
+  brutto: number;
+  /** Net margin; `null` when no line carries cost data. */
+  fedezet: number | null;
+};
+
+export type Utemezes = {
+  forras: UtemezesForras;
+  forrasId: string;
+  tetelek: UtemezesTetel[];
+};
+
+const toUtemezes = (
+  d: Pick<IFizetesiUtemezes, "forras" | "forrasId" | "tetelek">,
+): Utemezes => ({
+  forras: d.forras,
+  forrasId: d.forrasId,
+  tetelek: d.tetelek.map((t) => ({
+    esedekes: t.esedekes.toISOString().slice(0, 10),
+    osszeg: t.osszeg,
+    megjegyzes: t.megjegyzes,
+  })),
+});
+
+export const ertekesitesCashflowApi = {
+  /** Every offer that was given out: sent, won or lost. */
+  async listAjanlatok(): Promise<CashflowAjanlat[]> {
+    await connectDB();
+    const rows = await Ajanlat.find({
+      archivalt: { $ne: true },
+      "status.key": { $in: ["elkuldve", "elfogadva", "elutasitva"] },
+    })
+      .sort({ createdAt: -1 })
+      .lean<IAjanlat[]>()
+      .exec();
+    return rows.map((d) => {
+      const o = ajanlatOsszesites(d.sorok, d.osszegek.globalisKedvezmenySzazalek);
+      return {
+        id: String(d._id),
+        azonosito: d.azonosito,
+        cim: d.cim,
+        partnerNev: d.partnerNev,
+        allapot: d.status.key as AjanlatAllapot,
+        penznem: d.penznem,
+        letrehozva: d.createdAt.toISOString(),
+        elkuldve: d.kuldveAt?.toISOString(),
+        elfogadva:
+          d.status.key === "elfogadva" ? d.status.changedAt?.toISOString() : undefined,
+        netto: o.kedvezmenyesNetto,
+        brutto: o.bruttoOsszeg,
+        fedezet: o.vanKoltsegAdat && d.sorok.length > 0 ? o.fedezet : null,
+      };
+    });
+  },
+
+  async listUtemezesek(): Promise<Utemezes[]> {
+    await connectDB();
+    const rows = await FizetesiUtemezes.find().lean<IFizetesiUtemezes[]>().exec();
+    return rows.map(toUtemezes);
+  },
+
+  async getUtemezes(forras: UtemezesForras, forrasId: string): Promise<UtemezesTetel[]> {
+    await connectDB();
+    const d = await FizetesiUtemezes.findOne({ forras, forrasId })
+      .lean<IFizetesiUtemezes>()
+      .exec();
+    return d ? toUtemezes(d).tetelek : [];
+  },
+
+  /** Replaces the plan of a source; an empty list removes it. */
+  async mentUtemezes(
+    forras: UtemezesForras,
+    forrasId: string,
+    tetelek: unknown,
+    userId: string,
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    const parsed = utemezesSchema.safeParse(tetelek);
+    if (!parsed.success)
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Hibás adat" };
+    await connectDB();
+    if (parsed.data.length === 0) {
+      await FizetesiUtemezes.deleteOne({ forras, forrasId }).exec();
+      return { ok: true };
+    }
+    const rendezett = [...parsed.data].sort((a, b) =>
+      a.esedekes.localeCompare(b.esedekes),
+    );
+    await FizetesiUtemezes.updateOne(
+      { forras, forrasId },
+      {
+        $set: {
+          tetelek: rendezett.map((t) => ({ ...t, esedekes: new Date(t.esedekes) })),
+          modositotta: userId,
+        },
+      },
+      { upsert: true },
+    ).exec();
+    return { ok: true };
+  },
+};

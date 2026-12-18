@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import { FileTextIcon, PencilIcon } from "lucide-react";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { Badge, Button, Container } from "@erp/ui";
-import { ertekesitesApi } from "@erp/ertekesites";
+import { ertekesitesApi, ertekesitesCashflowApi } from "@erp/ertekesites";
+import { projektKapcsolatApi } from "@erp/projekt";
+import { PROJEKT_PERMISSIONS } from "@erp/projekt/client";
+import { ProjektKapcsolo } from "@/components/penzugy/projekt-kapcsolo";
+import { UtemezesForm } from "@/components/penzugy/utemezes-form";
 import {
   AJANLAT_ALLAPOT_LABELS,
   AJANLAT_ATMENETEK,
@@ -44,6 +48,12 @@ export default async function AjanlatPage({
     hasPermission(P.ajanlatWrite),
     hasPermission(P.ajanlatKuld),
     hasPermission(P.ajanlatDelete),
+  ]);
+  const [utemterv, projektek, projektOlvas, projektIr] = await Promise.all([
+    ertekesitesCashflowApi.getUtemezes("ajanlat", a.id),
+    projektKapcsolatApi.list(),
+    hasPermission(PROJEKT_PERMISSIONS.projektRead),
+    hasPermission(PROJEKT_PERMISSIONS.projektWrite),
   ]);
   const szerkesztheto = canWrite && a.allapot === "piszkozat" && !a.archivalt;
   const lehetosegek: AllapotLehetoseg[] = a.archivalt
@@ -205,6 +215,33 @@ export default async function AjanlatPage({
           <AllapotPanel
             action={ajanlatAllapotAction.bind(null, a.id)}
             lehetosegek={lehetosegek}
+          />
+        </Section>
+      )}
+
+      {canWrite && !a.archivalt && a.allapot !== "elutasitva" && (
+        <Section
+          title="Fizetési ütemterv"
+          description="Mikor mennyi pénz érkezik — ebből épül a 13 hetes cash flow. A már kiszámlázott összeg a legkorábbi részletekből levonódik."
+        >
+          <UtemezesForm
+            forras="ajanlat"
+            forrasId={a.id}
+            tetelek={utemterv}
+            teljes={a.osszegek.bruttoOsszeg}
+            penznem={a.penznem}
+          />
+        </Section>
+      )}
+
+      {projektOlvas && !a.archivalt && (
+        <Section title="Projekt">
+          <ProjektKapcsolo
+            ajanlatId={a.id}
+            kapcsolt={projektek.filter((p) => p.ajanlatId === a.id)}
+            szabad={projektek.filter((p) => !p.ajanlatId && p.partnerId === a.partnerId)}
+            kezelheto={projektIr}
+            letrehozhato={a.allapot === "elfogadva"}
           />
         </Section>
       )}

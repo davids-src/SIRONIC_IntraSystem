@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { Badge, Button } from "@erp/ui";
-import { projektApi } from "@erp/projekt";
+import { projektApi, projektKapcsolatApi } from "@erp/projekt";
+import { ertekesitesCashflowApi } from "@erp/ertekesites";
+import { ERTEKESITES_PERMISSIONS } from "@erp/ertekesites/client";
+import { UtemezesForm } from "@/components/penzugy/utemezes-form";
 import {
   PROJEKT_ALLAPOT_LABELS,
   PROJEKT_ALLAPOT_TONES,
@@ -53,6 +56,17 @@ export default async function ProjektAdatlapPage({
     canSablon && canWrite ? projektApi.listAktivSablonok() : [],
   ]);
   const szerkeszthet = canWrite && !projekt.archivalt;
+  const ajanlatId = (await projektKapcsolatApi.list()).find(
+    (p) => p.id === id,
+  )?.ajanlatId;
+  const [latCashflow, latAjanlat] = await Promise.all([
+    hasPermission(ERTEKESITES_PERMISSIONS.cashflowRead),
+    hasPermission(ERTEKESITES_PERMISSIONS.ajanlatRead),
+  ]);
+  const utemterv =
+    latCashflow && !ajanlatId
+      ? await ertekesitesCashflowApi.getUtemezes("projekt", id)
+      : [];
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:gap-5 md:p-6">
@@ -98,6 +112,26 @@ export default async function ProjektAdatlapPage({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
+          {ajanlatId && latAjanlat && (
+            <Section title="Ajánlat" mode="readonly">
+              <Link
+                className="text-sm underline"
+                href={`/ertekesites/ajanlatok/${ajanlatId}`}
+              >
+                Ajánlat és fizetési ütemterv megnyitása
+              </Link>
+            </Section>
+          )}
+          {!ajanlatId && latCashflow && szerkeszthet && (
+            <Section title="Fizetési ütemterv" mode="editable">
+              <UtemezesForm
+                forras="projekt"
+                forrasId={id}
+                tetelek={utemterv}
+                penznem="HUF"
+              />
+            </Section>
+          )}
           <Section title="Fázisok" mode={szerkeszthet ? "editable" : "readonly"}>
             <FazisokPanel
               id={projekt.id}
