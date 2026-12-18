@@ -31,6 +31,12 @@ describe("load-help integration", () => {
     expect(slugs([])).not.toContain("partner-lista");
   });
 
+  it("gates the portal users article on the portal permission", () => {
+    const slugs = (keys: string[]) => getHelpArticlesForUser(keys).map((a) => a.slug);
+    expect(slugs(["partner:portal:manage"])).toContain("partner-portal-felhasznalok");
+    expect(slugs(["partner:partner:read"])).not.toContain("partner-portal-felhasznalok");
+  });
+
   it("gates the Titoktár articles on their permission keys", () => {
     const slugs = (keys: string[]) => getHelpArticlesForUser(keys).map((a) => a.slug);
     expect(slugs(["secrets:titok:read"])).toContain("titoktar");

@@ -18,6 +18,8 @@ permissions:
 - **Árazási profil** — a partner szerepe (ügyfél, alvállalkozó-megbízó, beszállító, vegyes), ügyfélkategória (magánszemély, kkv, nagyvállalat), árazási szerződéstípus (eseti, 6 hónapos, 1 éves, 2 éves), a szerződés kezdete és vége, valamint hány nappal a lejárat előtt kérsz emlékeztetőt. Az Árlista modul ezekből választja ki a partnerre érvényes árszorzót.
 - **Alvállalkozói adatok** — munkaterületek, jelenlét típusa és számlázási ciklus; csak akkor jelenik meg, ha kitöltötted.
 
+- **Portál felhasználók** — a partner fiókjai a partnerportálon; külön jogosultság kell hozzá, lásd [Portál felhasználók](/help/partner-portal-felhasznalok).
+
 ## Partner szerkesztése
 
 A **Szerkesztés** gombhoz **Partnerek kezelése** (`partner:partner:write`) jogosultság kell. A kapcsolattartókat soronként adhatod hozzá vagy törölheted; az **Elsődleges** választógombbal jelölöd ki a lista első emberét. A címkéket vesszővel elválasztva add meg. Ha a szerződés vége a kezdete előtt van, a mentés hibaüzenetet ad.

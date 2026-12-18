@@ -78,8 +78,8 @@ All wiring lives in `apps/erp/src/lib/` (domain packages still import neither ea
 
 - `apps/portal` (port 3001), `@erp/portal-auth`, guard `scripts/verify-portal-isolation.mjs` (in `preflight` + CI), guide in
   `docs/portal-guide/`, decision #20 in the plan. Docker: `apps/portal/Dockerfile`, compose + portainer services, docker-publish matrix.
-- **Open**: staff-side UI to invite the first partner admin (use `invitePortalUser` from `@erp/portal-auth` in `apps/erp`;
-  set `PORTAL_URL`); add `@erp/portal-auth` to `apps/erp` deps when doing so. Shared-store rate limiter and OIDC
+- Staff-side management (T-16): ERP `/partner/portal` and the partner page, permission `partner:portal:manage`;
+  the ERP needs `PORTAL_URL`. **Open**: shared-store rate limiter and OIDC
   login for the portal. `docker build -f apps/portal/Dockerfile .` was not run locally.
 
 ## 2c. Data migration runner (legacy `crm` -> `sironic_erp`) — done, executed 2026-11-26

@@ -24,6 +24,8 @@ services:
 
       AUTH_URL: "https://crm.src.co.hu"
       APP_URL: "https://crm.src.co.hu"
+      # A partnerportál meghívó leveleiben szereplő cím.
+      PORTAL_URL: "https://portal.sironic.eu"
       AUTH_SECRET: "<AUTH_SECRET>"
       ALLOW_PUBLIC_REGISTRATION: "false"
 

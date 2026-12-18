@@ -186,6 +186,9 @@ importers:
       '@erp/partner':
         specifier: workspace:*
         version: link:../../packages/partner
+      '@erp/portal-auth':
+        specifier: workspace:*
+        version: link:../../packages/portal-auth
       '@erp/projekt':
         specifier: workspace:*
         version: link:../../packages/projekt

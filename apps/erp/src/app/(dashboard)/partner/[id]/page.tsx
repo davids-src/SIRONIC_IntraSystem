@@ -19,6 +19,7 @@ import { archivePartnerAction, restorePartnerAction } from "../actions";
 import { ArchiveControls } from "../_components/archive-controls";
 import { RegiTelepitesLista } from "../../infra/_components/regi-lista";
 import { Facts, PageHeader, Section, formatCim } from "../_components/form-ui";
+import { PortalSzekcio } from "../_components/portal-szekcio";
 
 const datum = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString("hu-HU") : undefined;
@@ -190,6 +191,13 @@ export default async function PartnerDetailPage({
           </Section>
         )}
       </div>
+
+      <PortalSzekcio
+        partnerId={p.id}
+        partnerNev={p.nev}
+        email={p.email}
+        archivalt={p.archivalt}
+      />
 
       {canDelete && (
         <Section

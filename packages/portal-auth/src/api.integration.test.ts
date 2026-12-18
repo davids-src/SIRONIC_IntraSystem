@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import type { MongoMemoryServer } from "mongodb-memory-server";
 import { createTestMongo } from "@erp/test-utils/mongo-memory";
@@ -9,6 +10,10 @@ import {
   getPortalIdentity,
   invitePortalUser,
   listPortalColleagues,
+  listPortalUsers,
+  sendPortalAccessInvite,
+  setPortalUserActive,
+  setPortalUserRoles,
   portalLogin,
   requestPortalPasswordReset,
   resetPortalPassword,
@@ -161,5 +166,61 @@ describe("colleague management is scoped by the caller's partner", () => {
       true,
     );
     expect((await setPortalColleagueActive("p1", a.id, b.id, false)).ok).toBe(true);
+  });
+});
+
+describe("staff management", () => {
+  const carried = (passwordHash: string, email = "regi@acme.hu") =>
+    PortalUser.create({
+      email,
+      name: "Átvett",
+      partnerId: "p1",
+      partnerNev: "Acme Kft.",
+      rolak: ["partner-viewer"],
+      passwordHash,
+      isActive: false,
+    });
+
+  it("activates a carried-over account with its old password", async () => {
+    const u = await carried(await bcrypt.hash(PW, 4));
+    expect((await portalLogin("regi@acme.hu", PW)).ok).toBe(false);
+    expect(await setPortalUserActive("masik", String(u._id), true)).toMatchObject({
+      ok: false,
+    });
+    expect((await setPortalUserActive("p1", String(u._id), true)).ok).toBe(true);
+    expect((await portalLogin("regi@acme.hu", PW)).ok).toBe(true);
+  });
+
+  it("treats a legacy placeholder as no password: only the invitation opens it", async () => {
+    const u = await carried("PENDING_INVITE");
+    const id = String(u._id);
+    expect((await setPortalUserActive("p1", id, true)).ok).toBe(false);
+    expect((await sendPortalAccessInvite("masik", id, "Admin")).ok).toBe(false);
+    const r = await sendPortalAccessInvite("p1", id, "Admin");
+    if (!r.ok) throw new Error(r.message);
+    expect((await listPortalUsers("p1"))[0]).toMatchObject({
+      status: "meghivott",
+      hasPassword: false,
+      isActive: true,
+    });
+    const token = r.devLink?.split("token=")[1] ?? "";
+    expect((await acceptPortalInvitation(token, PW)).ok).toBe(true);
+  });
+
+  it("deactivating kills pending links", async () => {
+    const { id, token } = await invite("a@acme.hu");
+    expect((await setPortalUserActive("p1", id, true)).ok).toBe(false);
+    await PortalUser.updateOne({ _id: id }, { passwordHash: await bcrypt.hash(PW, 4) });
+    expect((await setPortalUserActive("p1", id, false)).ok).toBe(true);
+    await setPortalUserActive("p1", id, true);
+    expect((await acceptPortalInvitation(token, PW)).ok).toBe(false);
+  });
+
+  it("sets known roles only, within the partner", async () => {
+    const { id } = await invite("a@acme.hu");
+    expect((await setPortalUserRoles("p1", id, ["nincs"])).ok).toBe(false);
+    expect((await setPortalUserRoles("masik", id, ["partner-viewer"])).ok).toBe(false);
+    expect((await setPortalUserRoles("p1", id, ["partner-viewer"])).ok).toBe(true);
+    expect((await listPortalUsers())[0].rolak).toEqual(["partner-viewer"]);
   });
 });

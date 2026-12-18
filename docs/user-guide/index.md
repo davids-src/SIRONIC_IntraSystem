@@ -38,7 +38,7 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 | Szerviz                 | Hibajegyek (belső megjegyzésekkel), munkalapok aláírással és készletkiadással, karbantartási tervek lusta esedékességgel.                                                                                |
 | Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok; korábbi telepítések előzményei.                           |
 | Értesítési központ      | A fejléc csengője: feladat- és rendszerjelzések, asztali értesítés, e-mail értesítés (saját döntés).                                                                                                     |
-| Partnerek, Érdeklődők   | Ügyfelek, alvállalkozók, beszállítók és értékesítési érdeklődők nyilvántartása; árazási profil; archiválás.                                                                                              |
+| Partnerek, Érdeklődők   | Ügyfelek, alvállalkozók, beszállítók és értékesítési érdeklődők nyilvántartása; árazási profil; archiválás; portál felhasználók.                                                                                              |
 | Titoktár                | Jelszavak és hozzáférések titkosítva; érték csak kérésre jelenik meg (10 mp), naplózva; megosztás felhasználóval vagy szerepkörrel.                                                                      |
 | Listák és táblázatok    | Keresés, szűrés, rendezés, oszlopok és oldalméret minden lista-nézetben.                                                                                                                                 |
 | Exportálás és nyomtatás | Bármelyik lista vagy adatlap Excelbe, illetve PDF-be.                                                                                                                                                    |
@@ -107,6 +107,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Fogyasztásfigyelő](/help/gepeszet-fogyasztasfigyelo)
 - [Partnerek — lista](/help/partner-lista)
 - [Partner adatlapja](/help/partner-adatlap)
+- [Portál felhasználók](/help/partner-portal-felhasznalok)
 - [Érdeklődők](/help/erdeklodok)
 - [Partnerek](/help/vallalkozas-partnerek)
 - [Ajánlatkérések](/help/vallalkozas-ajanlatkeresek)

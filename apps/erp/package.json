@@ -39,6 +39,7 @@
     "@erp/mail": "workspace:*",
     "@erp/media": "workspace:*",
     "@erp/partner": "workspace:*",
+    "@erp/portal-auth": "workspace:*",
     "@erp/projekt": "workspace:*",
     "@erp/rbac": "workspace:*",
     "@erp/secrets": "workspace:*",

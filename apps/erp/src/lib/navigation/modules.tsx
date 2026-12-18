@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { ContactIcon, HandshakeIcon, KeyRoundIcon, WrenchIcon } from "lucide-react";
+import {
+  ContactIcon,
+  HandshakeIcon,
+  KeyRoundIcon,
+  UserCheckIcon,
+  WrenchIcon,
+} from "lucide-react";
 import { PARTNER_PERMISSIONS } from "@erp/partner/client";
 import type { SidebarNavItem } from "@/components/sidebar-nav-group";
 import { arlistaNav } from "./arlista-nav";
@@ -62,6 +68,14 @@ export const MODULE_NAV: ModuleNavGroup[] = [
           href: "/partner/erdeklodok",
           label: "Érdeklődők",
           icon: <ContactIcon className="h-4 w-4" />,
+        },
+      },
+      {
+        permission: PARTNER_PERMISSIONS.portalManage,
+        item: {
+          href: "/partner/portal",
+          label: "Portál felhasználók",
+          icon: <UserCheckIcon className="h-4 w-4" />,
         },
       },
     ],

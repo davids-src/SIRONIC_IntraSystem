@@ -7,6 +7,7 @@ export const PARTNER_PERMISSIONS = {
   erdeklodoRead: "partner:erdeklodo:read",
   erdeklodoWrite: "partner:erdeklodo:write",
   erdeklodoDelete: "partner:erdeklodo:delete",
+  portalManage: "partner:portal:manage",
 } as const;
 
 export const partnerPermissions: PermissionModule = {
@@ -52,6 +53,14 @@ export const partnerPermissions: PermissionModule = {
       label: "Érdeklődők archiválása",
       group: "partner",
       description: "Érdeklődő archiválása (indoklással) és visszaállítása",
+      isSystem: true,
+    },
+    {
+      key: PARTNER_PERMISSIONS.portalManage,
+      label: "Partnerportál felhasználók kezelése",
+      group: "partner",
+      description:
+        "Ügyfelek meghívása a partnerportálra, fiókok aktiválása és letiltása, portál szerepkörök",
       isSystem: true,
     },
   ],

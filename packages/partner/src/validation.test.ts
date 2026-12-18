@@ -76,7 +76,7 @@ describe("erdeklodoSchema / archivalasSchema", () => {
 });
 
 describe("partnerPermissions", () => {
-  it("registers the six documented keys", () => {
+  it("registers the seven documented keys", () => {
     expect(partnerPermissions.permissions.map((p) => p.key).sort()).toEqual([
       "partner:erdeklodo:delete",
       "partner:erdeklodo:read",
@@ -84,6 +84,7 @@ describe("partnerPermissions", () => {
       "partner:partner:delete",
       "partner:partner:read",
       "partner:partner:write",
+      "partner:portal:manage",
     ]);
   });
 });
