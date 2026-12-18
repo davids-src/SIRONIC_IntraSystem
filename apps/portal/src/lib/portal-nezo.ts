@@ -10,7 +10,9 @@ import {
   type PortalIdentity,
   type PortalPermission,
 } from "@erp/portal-auth";
-import { buildPortalNezo, can, type PortalNezo } from "./nezo";
+import { partnerApi } from "@erp/partner";
+import type { PortalMenu } from "@erp/partner/client";
+import { buildPortalNezo, can, lathato, type PortalNezo } from "./nezo";
 
 async function readIdentity(): Promise<PortalIdentity | null> {
   const jar = await cookies();
@@ -31,7 +33,15 @@ async function readIdentity(): Promise<PortalIdentity | null> {
 export async function getPortalNezo(): Promise<PortalNezo> {
   const identity = await readIdentity();
   if (!identity) redirect("/login");
-  return buildPortalNezo(identity);
+  const nezo = buildPortalNezo(identity);
+  return buildPortalNezo(identity, await partnerApi.portalTiltottMenuk(nezo));
+}
+
+/** Like `getPortalNezo`, but 404s when the menu is switched off for the partner. */
+export async function requirePortalMenu(menu: PortalMenu): Promise<PortalNezo> {
+  const nezo = await getPortalNezo();
+  if (!lathato(nezo, menu)) notFound();
+  return nezo;
 }
 
 /** Like `getPortalNezo`, but 404s unless the viewer holds the permission. */

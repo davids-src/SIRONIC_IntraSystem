@@ -219,3 +219,72 @@ describe("partnerApi — Érdeklődő", () => {
     expect((await partnerApi.listPartnerek(query)).total).toBe(1);
   });
 });
+
+describe("services, contract type and portal permissions", () => {
+  const adat = (o: Partial<PartnerInput> = {}) =>
+    partner({
+      nev: "Portálos Kft.",
+      aktivSzolgaltatasok: ["Webfejlesztés", "IT üzemeltetés"],
+      szerzodesTipus: "ongoing",
+      portalJogosultsagok: { hozzaferes: false, menuk: { menu_invoices: false } },
+      ...o,
+    });
+  const lista = (filters: Record<string, string | string[]>) =>
+    partnerApi.listPartnerek({ page: 1, pageSize: 25, filters });
+
+  it("are saved, listed and filtered", async () => {
+    const r = await partnerApi.createPartner(adat());
+    if (!r.ok) throw new Error(r.message);
+    await partnerApi.createPartner(partner({ nev: "Üres Bt." }));
+
+    const szurok: Array<Record<string, string>> = [
+      { aktivSzolgaltatasok: "Webfejlesztés" },
+      { szerzodesTipus: "ongoing" },
+      { portalHozzaferes: "false" },
+      { portalKikapcsolt: "menu_invoices" },
+    ];
+    for (const f of szurok) {
+      const { data } = await lista(f);
+      expect(data.map((p) => p.nev)).toEqual(["Portálos Kft."]);
+    }
+    expect((await lista({ portalKikapcsolt: "menu_team" })).total).toBe(0);
+    expect((await lista({ portalKikapcsolt: "x" })).total).toBe(2);
+
+    const [sor] = (await lista({ szerzodesTipus: "ongoing" })).data;
+    expect(sor).toMatchObject({
+      aktivSzolgaltatasok: "Webfejlesztés, IT üzemeltetés",
+      portalKikapcsolt: "Számlák",
+    });
+    expect(await partnerApi.portalTiltottMenuk({ partnerId: r.id })).toEqual([
+      "menu_invoices",
+    ]);
+  });
+
+  it("keep what an update does not carry, and mark portal access on invite", async () => {
+    const r = await partnerApi.createPartner(
+      adat({
+        portalJogosultsagok: { hozzaferes: false, menuk: { menu_offers: false } },
+      }),
+    );
+    if (!r.ok) throw new Error(r.message);
+    await partnerApi.updatePartner(r.id, partner({ nev: "Portálos Kft." }));
+    let d = await partnerApi.getPartner(r.id);
+    expect(d?.aktivSzolgaltatasok).toHaveLength(2);
+    expect(d?.szerzodesTipus).toBeUndefined();
+
+    await partnerApi.updatePartner(
+      r.id,
+      adat({
+        aktivSzolgaltatasok: [],
+        portalJogosultsagok: { hozzaferes: false, menuk: { menu_team: false } },
+      }),
+    );
+    await partnerApi.jelolPortalHozzaferes(r.id);
+    d = await partnerApi.getPartner(r.id);
+    expect(d?.aktivSzolgaltatasok).toEqual([]);
+    expect(d?.portalJogosultsagok).toEqual({
+      hozzaferes: true,
+      menuk: { menu_offers: false, menu_team: false },
+    });
+  });
+});

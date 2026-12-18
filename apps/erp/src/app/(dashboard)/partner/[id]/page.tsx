@@ -13,6 +13,10 @@ import {
   PARTNER_PERMISSIONS,
   PARTNER_SZEREP_LABELS,
   PARTNER_TIPUS_LABELS,
+  PORTAL_MENUK,
+  PORTAL_MENU_LABELS,
+  SZERZODES_TIPUS_LABELS,
+  kikapcsoltMenuk,
   UGYFEL_KATEGORIA_LABELS,
 } from "@erp/partner/client";
 import { archivePartnerAction, restorePartnerAction } from "../actions";
@@ -41,6 +45,10 @@ export default async function PartnerDetailPage({
   const regiTelepitesek = infraOlvas
     ? await infraApi.listRegiTelepitesek({ partnerId: id })
     : [];
+
+  const tiltott = kikapcsoltMenuk(p.portalJogosultsagok?.menuk);
+  const menuNevek = (kulcsok: readonly (typeof PORTAL_MENUK)[number][]) =>
+    kulcsok.map((k) => PORTAL_MENU_LABELS[k]).join(", ");
 
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-5">
@@ -156,6 +164,38 @@ export default async function PartnerDetailPage({
                 label: "Megújítási emlékeztető",
                 value: `${p.megujitasEmlekeztetoNap} nappal előtte`,
               },
+            ]}
+          />
+        </Section>
+
+        <Section title="Szolgáltatások és szerződés">
+          <Facts
+            items={[
+              {
+                label: "Aktív szolgáltatások",
+                value: p.aktivSzolgaltatasok?.join(", "),
+              },
+              {
+                label: "Szerződés típusa",
+                value: p.szerzodesTipus && SZERZODES_TIPUS_LABELS[p.szerzodesTipus],
+              },
+            ]}
+          />
+        </Section>
+
+        <Section title="Portál jogosultságok">
+          <Facts
+            items={[
+              {
+                label: "Portál hozzáférés",
+                value: p.portalJogosultsagok?.hozzaferes ? "Igen" : "Nem",
+              },
+              {
+                label: "Látható menük",
+                value:
+                  menuNevek(PORTAL_MENUK.filter((k) => !tiltott.includes(k))) || "—",
+              },
+              { label: "Kikapcsolt menük", value: menuNevek(tiltott) },
             ]}
           />
         </Section>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@erp/ui";
 import { PageHeader } from "@/components/page";
+import { lathato } from "@/lib/nezo";
 import { getPortalNezo } from "@/lib/portal-nezo";
 import { portalMuszerfal } from "@/lib/portal-api";
 
@@ -9,18 +10,23 @@ export const metadata = { title: "Műszerfal" };
 export default async function MuszerfalPage() {
   const nezo = await getPortalNezo();
   const d = await portalMuszerfal(nezo);
-  const csempek = [
-    { href: "/hibajegyek", cim: "Nyitott hibajegyek", ertek: d.nyitottHibajegy },
-    {
-      href: "/teljesitesigazolasok",
-      cim: "Aláírásra váró igazolások",
-      ertek: d.fuggoIgazolas,
-    },
-    { href: "/munkalapok", cim: "Lezárt munkalapok", ertek: d.munkalapDb },
-    { href: "/projektek", cim: "Folyamatban lévő projektek", ertek: d.nyitottProjekt },
-    { href: "/oldalak", cim: "Weboldalak", ertek: d.oldalDb },
-    { href: "/szamlak", cim: "Lejárt számlák", ertek: d.lejartSzamla },
-  ];
+  const csempek = (
+    [
+      ["menu_tickets", "/hibajegyek", "Nyitott hibajegyek", d.nyitottHibajegy],
+      [
+        "menu_completion_certificates",
+        "/teljesitesigazolasok",
+        "Aláírásra váró igazolások",
+        d.fuggoIgazolas,
+      ],
+      ["menu_worklogs", "/munkalapok", "Lezárt munkalapok", d.munkalapDb],
+      ["menu_projects", "/projektek", "Folyamatban lévő projektek", d.nyitottProjekt],
+      ["menu_deployments", "/oldalak", "Weboldalak", d.oldalDb],
+      ["menu_invoices", "/szamlak", "Lejárt számlák", d.lejartSzamla],
+    ] as const
+  )
+    .filter(([menu]) => lathato(nezo, menu))
+    .map(([, href, cim, ertek]) => ({ href, cim, ertek }));
   return (
     <>
       <PageHeader title="Műszerfal" description={`${nezo.partnerNev} — áttekintés`} />

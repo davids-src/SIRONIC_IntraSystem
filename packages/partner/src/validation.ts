@@ -9,6 +9,7 @@ import {
   ERDEKLODO_KEZI_TEVEKENYSEG_TIPUSOK,
   PARTNER_SZEREPEK,
   PARTNER_TIPUSOK,
+  SZERZODES_TIPUSOK,
   UGYFEL_KATEGORIAK,
 } from "./constants";
 
@@ -83,6 +84,12 @@ export const partnerSchema = z
     kapcsolattartok: z.array(kapcsolattartoSchema).max(30).default([]),
     cimkek: z.array(z.string().trim().min(1).max(40)).max(30).default([]),
     megjegyzes: optionalText(4000),
+    // Left out (not empty) = keep the stored value.
+    aktivSzolgaltatasok: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+    szerzodesTipus: optionalEnum(SZERZODES_TIPUSOK, "Érvénytelen szerződéstípus"),
+    portalJogosultsagok: z
+      .object({ hozzaferes: z.boolean(), menuk: z.record(z.string(), z.boolean()) })
+      .optional(),
     partnerSzerep: optionalEnum(PARTNER_SZEREPEK, "Érvénytelen szerep"),
     ugyfelKategoria: optionalEnum(UGYFEL_KATEGORIAK, "Érvénytelen ügyfélkategória"),
     arazasiSzerzodesTipus: optionalEnum(

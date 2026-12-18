@@ -13,6 +13,10 @@ import {
   ARAZASI_SZERZODES_TIPUS_LABELS,
   PARTNER_SZEREP_LABELS,
   PARTNER_TIPUS_LABELS,
+  AKTIV_SZOLGALTATASOK,
+  PORTAL_MENUK,
+  PORTAL_MENU_LABELS,
+  SZERZODES_TIPUS_LABELS,
   UGYFEL_KATEGORIA_LABELS,
   type PartnerSzerep,
   type PartnerDetail,
@@ -117,6 +121,13 @@ export function PartnerForm({
   }, [state, router]);
 
   const fe = !state.success ? state.fieldErrors : undefined;
+  // Stored services outside the offered list stay listed, so saving does not drop them.
+  const szolgaltatasok = [
+    ...new Set<string>([
+      ...AKTIV_SZOLGALTATASOK,
+      ...(partner?.aktivSzolgaltatasok ?? []),
+    ]),
+  ];
   const err = (key: string) => fe?.[key]?.[0];
   const patch = (key: string, p: Partial<Sor>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
@@ -398,6 +409,66 @@ export function PartnerForm({
       </FormSection>
 
       <FormSection title="Egyéb" columns={2}>
+      <FormSection title="Szolgáltatások és szerződés" columns={2}>
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <span className="text-sm font-medium">Aktív szolgáltatások</span>
+          <div className="flex flex-wrap gap-4">
+            {szolgaltatasok.map((sz) => (
+              <Label key={sz} className="flex items-center gap-2 text-sm font-normal">
+                <Checkbox
+                  name="aktivSzolgaltatasok"
+                  value={sz}
+                  defaultChecked={partner?.aktivSzolgaltatasok?.includes(sz)}
+                />
+                {sz}
+              </Label>
+            ))}
+          </div>
+        </div>
+        <Field
+          label="Szerződés típusa"
+          htmlFor="szerzodesTipus"
+          error={err("szerzodesTipus")}
+        >
+          <NativeSelect
+            id="szerzodesTipus"
+            name="szerzodesTipus"
+            placeholder="— nincs megadva —"
+            defaultValue={partner?.szerzodesTipus ?? ""}
+            options={opts(SZERZODES_TIPUS_LABELS)}
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection
+        title="Portál jogosultságok"
+        description="A kikapcsolt menüt a partner felhasználói nem látják a partnerportálon."
+      >
+        <Label className="flex items-center gap-2 text-sm font-normal">
+          <Checkbox
+            name="portalHozzaferes"
+            value="1"
+            defaultChecked={partner?.portalJogosultsagok?.hozzaferes}
+          />
+          Portál hozzáférés (nyilvántartási jelölő)
+        </Label>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">Látható menük</span>
+          <div className="flex flex-wrap gap-4">
+            {PORTAL_MENUK.map((m) => (
+              <Label key={m} className="flex items-center gap-2 text-sm font-normal">
+                <Checkbox
+                  name="portalMenuk"
+                  value={m}
+                  defaultChecked={partner?.portalJogosultsagok?.menuk[m] !== false}
+                />
+                {PORTAL_MENU_LABELS[m]}
+              </Label>
+            ))}
+          </div>
+        </div>
+      </FormSection>
+
         <Field label="Címkék" htmlFor="cimkek" className="sm:col-span-2">
           <Input
             id="cimkek"

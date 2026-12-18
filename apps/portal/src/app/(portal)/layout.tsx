@@ -1,21 +1,29 @@
 import { Button } from "@erp/ui";
+import type { PortalMenu } from "@erp/partner/client";
 import { PORTAL_PERMISSIONS } from "@erp/portal-auth/constants";
 import { TopNav, type NavItem } from "@/components/top-nav";
 import { logoutAction } from "@/lib/actions";
-import { can } from "@/lib/nezo";
+import { can, lathato } from "@/lib/nezo";
 import { getPortalNezo } from "@/lib/portal-nezo";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const nezo = await getPortalNezo();
+  const menu = (m: PortalMenu, href: string, label: string): NavItem[] =>
+    lathato(nezo, m) ? [{ href, label }] : [];
   const items: NavItem[] = [
     { href: "/", label: "Műszerfal" },
-    { href: "/hibajegyek", label: "Hibajegyek" },
-    { href: "/munkalapok", label: "Munkalapok" },
-    { href: "/teljesitesigazolasok", label: "Teljesítésigazolások" },
-    { href: "/projektek", label: "Projektek" },
-    { href: "/oldalak", label: "Weboldalak" },
-    { href: "/szamlak", label: "Számlák" },
+    ...menu("menu_tickets", "/hibajegyek", "Hibajegyek"),
+    ...menu("menu_worklogs", "/munkalapok", "Munkalapok"),
+    ...menu(
+      "menu_completion_certificates",
+      "/teljesitesigazolasok",
+      "Teljesítésigazolások",
+    ),
+    ...menu("menu_projects", "/projektek", "Projektek"),
+    ...menu("menu_deployments", "/oldalak", "Weboldalak"),
+    ...menu("menu_invoices", "/szamlak", "Számlák"),
     { href: "/jotallasok", label: "Jótállások" },
+    // `usersManage` is dropped from the viewer when the Csapat menu is switched off.
     ...(can(nezo, PORTAL_PERMISSIONS.usersManage)
       ? [{ href: "/csapat", label: "Csapat" }]
       : []),

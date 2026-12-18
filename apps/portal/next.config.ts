@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
     "@erp/lib",
     "@erp/mail",
     "@erp/media",
+    "@erp/partner",
     "@erp/portal-auth",
     "@erp/projekt",
     "@erp/rbac",

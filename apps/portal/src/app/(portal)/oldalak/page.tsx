@@ -1,11 +1,11 @@
 import { PageHeader, Tabla } from "@/components/page";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalOldalak } from "@/lib/portal-api";
 
 export const metadata = { title: "Weboldalak" };
 
 export default async function OldalakPage() {
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_deployments");
   const oldalak = await portalOldalak(nezo);
   return (
     <>

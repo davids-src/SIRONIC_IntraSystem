@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { SZAMLA_ALLAPOT_LABELS, SZAMLA_ALLAPOT_TONES } from "@erp/bizonylat/client";
 import { Adat, Allapot, PageHeader, Tabla } from "@/components/page";
 import { datum, huf } from "@/lib/format";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalSzamla } from "@/lib/portal-api";
 
 export const metadata = { title: "Számla" };
@@ -13,7 +13,7 @@ export default async function SzamlaPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_invoices");
   const s = await portalSzamla(nezo, id);
   if (!s) notFound();
   return (

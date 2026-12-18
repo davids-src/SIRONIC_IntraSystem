@@ -2,13 +2,13 @@ import { PROJEKT_ALLAPOT_LABELS, PROJEKT_ALLAPOT_TONES } from "@erp/projekt/clie
 import type { ProjektAllapot } from "@erp/projekt/client";
 import { Allapot, PageHeader, Tabla } from "@/components/page";
 import { datum } from "@/lib/format";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalProjektek } from "@/lib/portal-api";
 
 export const metadata = { title: "Projektek" };
 
 export default async function ProjektekPage() {
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_projects");
   const { data } = await portalProjektek(nezo);
   return (
     <>

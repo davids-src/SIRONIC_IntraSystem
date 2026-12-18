@@ -58,6 +58,7 @@ export async function invitePortalUserAction(
     inviterName: user.name ?? "SIRONIC",
   });
   if (!r.ok) return { success: false, message: r.message };
+  await partnerApi.jelolPortalHozzaferes(partner.id);
   frissit(partnerId);
   return levelEredmeny(r);
 }
@@ -73,6 +74,7 @@ export async function sendPortalInviteAction(
     return { success: false, message: "A partner nem található vagy archivált." };
   const r = await sendPortalAccessInvite(partnerId, userId, user.name ?? "SIRONIC");
   if (!r.ok) return { success: false, message: r.message };
+  await partnerApi.jelolPortalHozzaferes(partner.id);
   frissit(partnerId);
   return levelEredmeny(r);
 }

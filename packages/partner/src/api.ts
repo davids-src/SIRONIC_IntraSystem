@@ -17,6 +17,10 @@ import {
   ERDEKLODO_ALLAPOT_LABELS,
   ERDEKLODO_KEZDO_ALLAPOT,
   ERDEKLODO_LEZART_ALLAPOTOK,
+  PORTAL_MENUK,
+  PORTAL_MENU_LABELS,
+  kikapcsoltMenuk,
+  type PortalMenu,
   type ErdeklodoAllapot,
   type ErdeklodoTevekenysegTipus,
 } from "./constants";
@@ -94,6 +98,9 @@ function toPartnerFields(input: PartnerAdatok) {
     kapcsolattartok: normalizeKapcsolattartok(input.kapcsolattartok),
     cimkek: input.cimkek,
     megjegyzes: input.megjegyzes,
+    ...(input.aktivSzolgaltatasok && { aktivSzolgaltatasok: input.aktivSzolgaltatasok }),
+    szerzodesTipus: input.szerzodesTipus,
+    ...(input.portalJogosultsagok && { portalJogosultsagok: input.portalJogosultsagok }),
     partnerSzerep: input.partnerSzerep,
     ugyfelKategoria: input.ugyfelKategoria,
     arazasiSzerzodesTipus: input.arazasiSzerzodesTipus,
@@ -143,6 +150,12 @@ function toPartnerDetail(doc: IPartner): PartnerDetail {
     })),
     cimkek: doc.cimkek ?? [],
     megjegyzes: doc.megjegyzes,
+    aktivSzolgaltatasok: [...(doc.aktivSzolgaltatasok ?? [])],
+    szerzodesTipus: doc.szerzodesTipus as PartnerDetail["szerzodesTipus"],
+    portalJogosultsagok: doc.portalJogosultsagok && {
+      hozzaferes: Boolean(doc.portalJogosultsagok.hozzaferes),
+      menuk: { ...doc.portalJogosultsagok.menuk },
+    },
     partnerSzerep: doc.partnerSzerep,
     ugyfelKategoria: doc.ugyfelKategoria,
     arazasiSzerzodesTipus: doc.arazasiSzerzodesTipus,
@@ -177,6 +190,17 @@ function fajtaSzuro(filter: Record<string, unknown>, fajta?: PartnerFajta) {
   const partnerSzerep =
     fajta === "beszallito" ? { $in: BESZALLITO_SZEREPEK } : { $ne: "beszallito" };
   return { ...filter, $and: [...and, { partnerSzerep }] };
+}
+
+/** Partners that have any of the chosen portal menus switched off. */
+function menuSzuro(filter: Record<string, unknown>, raw?: string | string[]) {
+  const kulcsok = [raw ?? []]
+    .flat()
+    .filter((k): k is PortalMenu => (PORTAL_MENUK as readonly string[]).includes(k));
+  if (kulcsok.length === 0) return filter;
+  const and = Array.isArray(filter.$and) ? (filter.$and as unknown[]) : [];
+  const $or = kulcsok.map((k) => ({ [`portalJogosultsagok.menuk.${k}`]: false }));
+  return { ...filter, $and: [...and, { $or }] };
 }
 
 // ─── Érdeklődő ───────────────────────────────────────────────────────────────────────────────
@@ -341,6 +365,15 @@ export const partnerApi = {
       .lean()
       .exec();
     if (dup) return { ok: false, message: `Már van ilyen nevű partner: ${dup.nev}` };
+    // Menus the form does not offer (legacy ones) keep their stored value.
+    if (fields.portalJogosultsagok)
+      fields.portalJogosultsagok = {
+        ...fields.portalJogosultsagok,
+        menuk: {
+          ...doc.portalJogosultsagok?.menuk,
+          ...fields.portalJogosultsagok.menuk,
+        },
+      };
     // Undefined optional fields must clear the stored value, not be skipped.
     doc.set(fields);
     await doc.save();
@@ -359,9 +392,14 @@ export const partnerApi = {
     opciok: PartnerListaOpciok = {},
   ): Promise<{ data: PartnerListItem[]; total: number }> {
     await connectDB();
-    const built = buildDataTableMongoQuery(query, PARTNER_LIST_COLUMNS);
+    // "Switched-off menus" spans one field per menu, so it is not a plain column filter.
+    const { portalKikapcsolt, ...szurok } = query.filters ?? {};
+    const built = buildDataTableMongoQuery(
+      { ...query, filters: szurok },
+      PARTNER_LIST_COLUMNS,
+    );
     const filter = fajtaSzuro(
-      archivSzuro(built.filter, opciok.archivaltakkal),
+      archivSzuro(menuSzuro(built.filter, portalKikapcsolt), opciok.archivaltakkal),
       opciok.fajta,
     );
     const sort = Object.keys(built.sort).length > 0 ? built.sort : { nev: 1 as const };
@@ -383,10 +421,37 @@ export const partnerApi = {
         telefon: p.telefon ?? elso?.telefon,
         email: p.email ?? elso?.email,
         archivalt: Boolean(p.archivalt),
+        aktivSzolgaltatasok: p.aktivSzolgaltatasok?.join(", "),
+        szerzodesTipus: p.szerzodesTipus,
+        portalHozzaferes: p.portalJogosultsagok?.hozzaferes,
+        portalKikapcsolt: kikapcsoltMenuk(p.portalJogosultsagok?.menuk)
+          .map((k) => PORTAL_MENU_LABELS[k])
+          .join(", "),
         createdAt: p.createdAt,
       };
     });
     return { data, total };
+  },
+
+  /** Records that the partner was given portal access (set when staff send an invitation). */
+  async jelolPortalHozzaferes(id: string): Promise<void> {
+    if (!validId(id)) return;
+    await connectDB();
+    await Partner.updateOne(
+      { _id: id },
+      { $set: { "portalJogosultsagok.hozzaferes": true } },
+    ).exec();
+  },
+
+  /** Portal menus switched off for the viewer's own partner. */
+  async portalTiltottMenuk(nezo: { partnerId: string }): Promise<PortalMenu[]> {
+    if (!validId(nezo.partnerId)) return [];
+    await connectDB();
+    const doc = await Partner.findById(nezo.partnerId)
+      .select("portalJogosultsagok")
+      .lean()
+      .exec();
+    return kikapcsoltMenuk(doc?.portalJogosultsagok?.menuk);
   },
 
   /**

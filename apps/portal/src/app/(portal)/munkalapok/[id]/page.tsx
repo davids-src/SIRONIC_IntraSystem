@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { MUNKALAP_SOR_TIPUS_LABELS } from "@erp/szerviz/client";
 import { Adat, PageHeader, Tabla } from "@/components/page";
 import { datum, datumIdo } from "@/lib/format";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalMunkalap } from "@/lib/portal-api";
 
 export const metadata = { title: "Munkalap" };
@@ -13,7 +13,7 @@ export default async function MunkalapPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_worklogs");
   const m = await portalMunkalap(nezo, id);
   if (!m) notFound();
   return (

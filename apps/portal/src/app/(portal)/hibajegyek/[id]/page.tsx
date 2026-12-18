@@ -11,7 +11,7 @@ import { Adat, Allapot, PageHeader } from "@/components/page";
 import { commentTicketAction } from "@/lib/actions";
 import { datumIdo } from "@/lib/format";
 import { can } from "@/lib/nezo";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalHibajegy } from "@/lib/portal-api";
 
 export const metadata = { title: "Hibajegy" };
@@ -22,7 +22,7 @@ export default async function HibajegyPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_tickets");
   const h = await portalHibajegy(nezo, id);
   if (!h) notFound();
   const lezart = h.allapot === "lezart";

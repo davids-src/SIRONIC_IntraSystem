@@ -108,6 +108,53 @@ export const ALVALLALKOZOI_SZAMLAZASI_CIKLUS_LABELS: Record<
   string
 > = { heti: "Heti", havi: "Havi" };
 
+/** Services a partner can currently use (legacy `active_services`; the stored value is the label). */
+export const AKTIV_SZOLGALTATASOK = [
+  "IT üzemeltetés",
+  "Hálózatépítés",
+  "NIS2 megfelelőség",
+  "Webfejlesztés",
+  "Biztonságtechnika",
+] as const;
+
+/** Kind of the partner's contract (legacy `contract_type`) — not the pricing contract type. */
+export const SZERZODES_TIPUSOK = ["project", "ongoing", "mixed", "one_time"] as const;
+export type SzerzodesTipus = (typeof SZERZODES_TIPUSOK)[number];
+export const SZERZODES_TIPUS_LABELS: Record<SzerzodesTipus, string> = {
+  project: "Projekt alapú",
+  ongoing: "Folyamatos support",
+  mixed: "Vegyes",
+  one_time: "Egyszeri",
+};
+
+/**
+ * Partner-portal menus that can be switched off per partner. Keys are the legacy
+ * `portal_permissions` names; a menu is visible unless its value is `false`.
+ */
+export const PORTAL_MENUK = [
+  "menu_tickets",
+  "menu_worklogs",
+  "menu_completion_certificates",
+  "menu_projects",
+  "menu_deployments",
+  "menu_invoices",
+  "menu_team",
+] as const;
+export type PortalMenu = (typeof PORTAL_MENUK)[number];
+export const PORTAL_MENU_LABELS: Record<PortalMenu, string> = {
+  menu_tickets: "Hibajegyek",
+  menu_worklogs: "Munkalapok",
+  menu_completion_certificates: "Teljesítésigazolások",
+  menu_projects: "Projektek",
+  menu_deployments: "Weboldalak",
+  menu_invoices: "Számlák",
+  menu_team: "Csapat",
+};
+
+export function kikapcsoltMenuk(menuk?: Record<string, boolean>): PortalMenu[] {
+  return PORTAL_MENUK.filter((k) => menuk?.[k] === false);
+}
+
 /** Default number of days before the contract end when the renewal reminder is due (legacy: 30). */
 export const ALAPERTELMEZETT_MEGUJITAS_EMLEKEZTETO_NAP = 30;
 

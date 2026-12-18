@@ -5,7 +5,7 @@ import { IgazolasReszletek } from "@/components/igazolas-reszletek";
 import { PageHeader } from "@/components/page";
 import { acceptCertificateAction, rejectCertificateAction } from "@/lib/actions";
 import { can } from "@/lib/nezo";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalIgazolas } from "@/lib/portal-api";
 
 export const metadata = { title: "Teljesítésigazolás" };
@@ -16,7 +16,7 @@ export default async function IgazolasPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_completion_certificates");
   const d = await portalIgazolas(nezo, id);
   if (!d) notFound();
   return (

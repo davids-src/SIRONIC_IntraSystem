@@ -43,6 +43,10 @@ A **Letiltás** azonnal megszünteti a hozzáférést (a már bejelentkezett fel
 
 Partnerenként legalább egy adminisztrátort érdemes hagyni, különben a partner nem tudja maga kezelni a csapatát.
 
+## Melyik menüt látja a partner
+
+Azt, hogy a partner felhasználói melyik portál menüket látják, a partner adatlapjának **Portál jogosultságok** beállítása dönti el (lásd [Partner adatlapja](/help/partner-adatlap)).
+
 ## Kapcsolódó fejezetek
 
 - [Partner adatlapja](/help/partner-adatlap)

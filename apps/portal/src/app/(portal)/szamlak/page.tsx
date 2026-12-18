@@ -1,13 +1,13 @@
 import { SZAMLA_ALLAPOT_LABELS, SZAMLA_ALLAPOT_TONES } from "@erp/bizonylat/client";
 import { Allapot, PageHeader, Tabla } from "@/components/page";
 import { datum, huf } from "@/lib/format";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalSzamlak } from "@/lib/portal-api";
 
 export const metadata = { title: "Számlák" };
 
 export default async function SzamlakPage() {
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_invoices");
   const { data } = await portalSzamlak(nezo);
   return (
     <>

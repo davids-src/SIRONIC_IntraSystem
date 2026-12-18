@@ -382,6 +382,9 @@ importers:
       '@erp/media':
         specifier: workspace:*
         version: link:../../packages/media
+      '@erp/partner':
+        specifier: workspace:*
+        version: link:../../packages/partner
       '@erp/portal-auth':
         specifier: workspace:*
         version: link:../../packages/portal-auth

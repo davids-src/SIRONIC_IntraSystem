@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@erp/auth";
 import { partnerApi } from "@erp/partner";
-import { PARTNER_PERMISSIONS } from "@erp/partner/client";
+import { PARTNER_PERMISSIONS, PORTAL_MENUK } from "@erp/partner/client";
 import { archivalasSchema, partnerSchema } from "@erp/partner/validation";
 import { zodToFieldErrors, type FormState } from "./_components/form-errors";
 
@@ -19,6 +19,7 @@ const TEXT_FIELDS = [
   "email",
   "bankszamlaszam",
   "megjegyzes",
+  "szerzodesTipus",
   "partnerSzerep",
   "ugyfelKategoria",
   "arazasiSzerzodesTipus",
@@ -49,6 +50,12 @@ function parseForm(formData: FormData) {
   raw.alvallalkozoMunkateruletek = formData
     .getAll("alvallalkozoMunkateruletek")
     .map(String);
+  raw.aktivSzolgaltatasok = formData.getAll("aktivSzolgaltatasok").map(String);
+  const menuk = formData.getAll("portalMenuk").map(String);
+  raw.portalJogosultsagok = {
+    hozzaferes: formData.has("portalHozzaferes"),
+    menuk: Object.fromEntries(PORTAL_MENUK.map((k) => [k, menuk.includes(k)])),
+  };
   try {
     raw.kapcsolattartok = JSON.parse(String(formData.get("kapcsolattartok") ?? "[]"));
   } catch {

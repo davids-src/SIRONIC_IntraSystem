@@ -8,7 +8,7 @@ import {
 } from "@erp/projekt/client";
 import { Adat, Allapot, PageHeader, Tabla } from "@/components/page";
 import { datum } from "@/lib/format";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalProjekt } from "@/lib/portal-api";
 
 export const metadata = { title: "Projekt" };
@@ -19,7 +19,7 @@ export default async function ProjektPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_projects");
   const p = await portalProjekt(nezo, id);
   if (!p) notFound();
   return (

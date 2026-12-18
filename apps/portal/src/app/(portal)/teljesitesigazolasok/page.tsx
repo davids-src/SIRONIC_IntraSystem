@@ -1,13 +1,13 @@
 import { IGAZOLAS_ALLAPOT_LABELS, IGAZOLAS_ALLAPOT_TONES } from "@erp/bizonylat/client";
 import { Allapot, PageHeader, Tabla } from "@/components/page";
 import { datum, huf } from "@/lib/format";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalIgazolasok } from "@/lib/portal-api";
 
 export const metadata = { title: "Teljesítésigazolások" };
 
 export default async function IgazolasokPage() {
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_completion_certificates");
   const { data } = await portalIgazolasok(nezo);
   return (
     <>

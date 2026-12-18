@@ -9,13 +9,13 @@ import { PORTAL_PERMISSIONS } from "@erp/portal-auth/constants";
 import { Allapot, PageHeader, Tabla } from "@/components/page";
 import { datum } from "@/lib/format";
 import { can } from "@/lib/nezo";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalHibajegyek } from "@/lib/portal-api";
 
 export const metadata = { title: "Hibajegyek" };
 
 export default async function HibajegyekPage() {
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_tickets");
   const { data } = await portalHibajegyek(nezo);
   return (
     <>

@@ -1,12 +1,12 @@
 import { PageHeader, Tabla } from "@/components/page";
 import { datum } from "@/lib/format";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { requirePortalMenu } from "@/lib/portal-nezo";
 import { portalMunkalapok } from "@/lib/portal-api";
 
 export const metadata = { title: "Munkalapok" };
 
 export default async function MunkalapokPage() {
-  const nezo = await getPortalNezo();
+  const nezo = await requirePortalMenu("menu_worklogs");
   const { data } = await portalMunkalapok(nezo);
   return (
     <>

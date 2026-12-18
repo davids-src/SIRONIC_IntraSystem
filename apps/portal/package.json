@@ -18,6 +18,7 @@
     "@erp/lib": "workspace:*",
     "@erp/mail": "workspace:*",
     "@erp/media": "workspace:*",
+    "@erp/partner": "workspace:*",
     "@erp/portal-auth": "workspace:*",
     "@erp/projekt": "workspace:*",
     "@erp/szerviz": "workspace:*",

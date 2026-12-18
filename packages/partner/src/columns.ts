@@ -7,6 +7,11 @@ import {
   PARTNER_SZEREP_LABELS,
   PARTNER_TIPUSOK,
   PARTNER_TIPUS_LABELS,
+  PORTAL_MENUK,
+  PORTAL_MENU_LABELS,
+  AKTIV_SZOLGALTATASOK,
+  SZERZODES_TIPUSOK,
+  SZERZODES_TIPUS_LABELS,
 } from "./constants";
 
 export type PartnerListItem = {
@@ -20,6 +25,10 @@ export type PartnerListItem = {
   kapcsolattarto?: string;
   telefon?: string;
   email?: string;
+  aktivSzolgaltatasok?: string;
+  szerzodesTipus?: string;
+  portalHozzaferes?: boolean;
+  portalKikapcsolt?: string;
   archivalt: boolean;
   createdAt: Date;
 };
@@ -80,6 +89,37 @@ export const PARTNER_LIST_COLUMNS: Array<ColumnDef<PartnerListItem>> = [
     label: "E-mail",
     type: "string",
     searchable: true,
+    defaultVisible: false,
+  },
+  {
+    key: "aktivSzolgaltatasok",
+    label: "Aktív szolgáltatások",
+    type: "enum",
+    filterable: true,
+    enumValues: AKTIV_SZOLGALTATASOK.map((v) => ({ value: v, label: v })),
+  },
+  {
+    key: "szerzodesTipus",
+    label: "Szerződés típusa",
+    type: "enum",
+    filterable: true,
+    sortable: true,
+    enumValues: opts(SZERZODES_TIPUSOK, SZERZODES_TIPUS_LABELS),
+  },
+  {
+    key: "portalHozzaferes",
+    mongoKey: "portalJogosultsagok.hozzaferes",
+    label: "Portál hozzáférés",
+    type: "boolean",
+    filterable: true,
+    sortable: true,
+  },
+  {
+    key: "portalKikapcsolt",
+    label: "Kikapcsolt portál menük",
+    type: "enum",
+    filterable: true,
+    enumValues: opts(PORTAL_MENUK, PORTAL_MENU_LABELS),
     defaultVisible: false,
   },
   {

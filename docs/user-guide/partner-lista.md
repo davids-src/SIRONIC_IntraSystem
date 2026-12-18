@@ -13,7 +13,7 @@ permissions:
 
 ## Mit látsz
 
-Egyetlen lista minden üzleti partnerről: ügyfelekről, alvállalkozó-megbízókról és beszállítókról. Az oszlopok: azonosító (pl. `P-000042`), név, típus (cég, magánszemély, eseti), szerep, adószám és az elsődleges kapcsolattartó. A **Város**, **Telefon**, **E-mail** és **Felvéve** oszlopot az oszlopválasztóval kapcsolhatod be.
+Egyetlen lista minden üzleti partnerről: ügyfelekről, alvállalkozó-megbízókról és beszállítókról. Az oszlopok: azonosító (pl. `P-000042`), név, típus (cég, magánszemély, eseti), szerep, adószám és az elsődleges kapcsolattartó. Látszik még az **Aktív szolgáltatások**, a **Szerződés típusa** és a **Portál hozzáférés** is. A **Város**, **Telefon**, **E-mail**, **Kikapcsolt portál menük** és **Felvéve** oszlopot az oszlopválasztóval kapcsolhatod be.
 
 A táblázat használata (keresés, szűrés, rendezés, oldalméret) ugyanúgy működik, mint minden más listában — lásd [Listák és táblázatok használata](/help/tablazatok).
 
@@ -21,6 +21,8 @@ A táblázat használata (keresés, szűrés, rendezés, oldalméret) ugyanúgy 
 
 - A keresőmező a névben, azonosítóban, adószámban, városban, kapcsolattartóban, telefonban és e-mailben keres.
 - A **Típus** és a **Szerep** oszlopra egyszerre több értékre is szűrhetsz.
+- Szűrhetsz az **Aktív szolgáltatások** (bármelyik kiválasztott szolgáltatás), a **Szerződés típusa** és a **Portál hozzáférés** (igen/nem) szerint.
+- A **Kikapcsolt portál menük** szűrő azokat a partnereket mutatja, akiknél a kiválasztott menük valamelyike ki van kapcsolva. Az oszlopot előbb kapcsold be az oszlopválasztóval.
 - Az **Archiváltak mutatása** gombbal az archivált partnerek is megjelennek a listában; alapból el vannak rejtve.
 
 ## Új partner felvétele

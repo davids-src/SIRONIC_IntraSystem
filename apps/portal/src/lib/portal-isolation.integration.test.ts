@@ -14,7 +14,7 @@ import {
   PORTAL_PERMISSIONS,
   type PortalIdentity,
 } from "@erp/portal-auth";
-import { buildPortalNezo, type PortalNezo } from "./nezo";
+import { can, lathato, buildPortalNezo, type PortalNezo } from "./nezo";
 import * as api from "./portal-api";
 
 let mongo: MongoMemoryServer;
@@ -455,5 +455,18 @@ describe("an empty partner id matches nothing", () => {
     expect((await api.portalSzamlak(ghost)).total).toBe(0);
     expect((await api.portalJotallasok(ghost)).total).toBe(0);
     expect(await api.portalOldalak(ghost)).toEqual([]);
+  });
+});
+
+describe("menus switched off on the partner page", () => {
+  it("drop the permissions that belong to them, and only those", () => {
+    const n = buildPortalNezo(identity("p", "u", true), ["menu_tickets", "menu_team"]);
+    expect(lathato(n, "menu_tickets")).toBe(false);
+    expect(lathato(n, "menu_invoices")).toBe(true);
+    expect(can(n, PORTAL_PERMISSIONS.ticketCreate)).toBe(false);
+    expect(can(n, PORTAL_PERMISSIONS.ticketComment)).toBe(false);
+    expect(can(n, PORTAL_PERMISSIONS.usersManage)).toBe(false);
+    expect(can(n, PORTAL_PERMISSIONS.certificateDecide)).toBe(true);
+    expect(can(n, PORTAL_PERMISSIONS.view)).toBe(true);
   });
 });
