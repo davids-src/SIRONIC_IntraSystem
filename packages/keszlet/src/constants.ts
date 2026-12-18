@@ -97,6 +97,29 @@ export const REFERENCE_TIPUS_LABELS: Record<ReferenceTipus, string> = {
   projekt: "Projekt",
 };
 
+/** Values stored by the legacy system (`keszlet_regi_mozgasok`), display only. */
+export const REGI_MOZGAS_TIPUS_LABELS: Record<string, string> = {
+  in: "Bevételezés",
+  out: "Kiadás",
+  adjustment: "Korrekció",
+  transfer: "Átvezetés",
+};
+export const REGI_MOZGAS_TIPUS_TONES: Record<string, BadgeTone> = {
+  in: "success",
+  out: "info",
+  adjustment: "warning",
+  transfer: "neutral",
+};
+export const REGI_HIVATKOZAS_LABELS: Record<string, string> = {
+  manual: "Kézi",
+  delivery_note: "Szállítólevél",
+  worklog: "Munkalap",
+  offer: "Ajánlat",
+  invoice: "Számla",
+  purchase_order: "Beszerzési rendelés",
+  inventory_taking: "Leltár",
+};
+
 /** Idempotency scope of a batch: the same ref retried never applies twice. */
 export type KeszletRef = { referenceType: ReferenceTipus; referenceId: string };
 

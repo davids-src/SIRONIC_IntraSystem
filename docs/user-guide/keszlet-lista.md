@@ -19,6 +19,10 @@ A táblázat sorai egy termék egy raktárhelyen lévő készletét mutatják: *
 
 Az adatlapon a mennyiségek és a teljes **mozgásnapló** látszik (bevételezés, kiadás, korrekció, foglalás, feloldás — a hivatkozott bizonylat típusával). A napló csak bővül, a bejegyzések nem módosíthatók. A beszerzési árat csak a `keszlet:ertek:read` jogosultsággal rendelkezők látják.
 
+## Régi rendszer mozgásai
+
+Ha a termékhez a korábbi rendszerben rögzítettek készletmozgást, az adatlapon a mozgásnapló alatt **Régi rendszer mozgásai** szakasz is látszik: a mozgás fajtája (bevételezés, kiadás, korrekció, átvezetés), a mennyiség, a hivatkozás típusa, az időpont és a megjegyzés. A régi rendszer nem raktárhelyenként naplózott, ezért a termék minden raktárhelyének adatlapján ugyanaz a lista jelenik meg. Ez csak tájékoztató adat: nem módosítható, és a készlet, a foglalt és a szabad mennyiségbe nem számít bele.
+
 ## Foglalás és feloldás
 
 A **Foglalás** gombbal (`keszlet:foglalas:write`) mennyiséget kötsz le egy munkához. A rendszer **nem enged többet foglalni, mint a szabad készlet**: a kapott hibaüzenet megmutatja, mennyi a szabad. A **Foglalás feloldása** gomb visszaadja a lekötött mennyiséget; többet nem oldhatsz fel, mint amennyi foglalt. A foglalt mennyiség nem adható ki szabad kiadásként, csak a saját foglalásából.
@@ -33,4 +37,4 @@ A **Minimum beállítása** gombbal (`keszlet:keszlet:write`) megadhatod, mely s
 - [Bevételezés](/help/keszlet-bevetelezes)
 - [Leltár](/help/keszlet-leltar)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

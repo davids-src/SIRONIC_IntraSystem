@@ -20,6 +20,7 @@ import {
 } from "@erp/core";
 import { KeszletTetel, type IKeszletTetel } from "./models/KeszletTetel";
 import { KeszletMozgas } from "./models/KeszletMozgas";
+import { KeszletRegiMozgas, type IKeszletRegiMozgas } from "./models/KeszletRegiMozgas";
 import { Raktarhely } from "./models/Raktarhely";
 import { Leltar, type ILeltar } from "./models/Leltar";
 import { RmaUgy, type IRmaUgy } from "./models/RmaUgy";
@@ -113,6 +114,17 @@ export type KeszletDetail = Omit<KeszletListItem, "ertek"> & {
   ertek?: number;
   megjegyzes?: string;
   mozgasok: KeszletMozgasSor[];
+  regiMozgasok: KeszletRegiMozgasSor[];
+};
+
+/** A movement from the legacy system — shown only, never part of the stock figures. */
+export type KeszletRegiMozgasSor = {
+  id: string;
+  tipus: string;
+  mennyiseg: number;
+  hivatkozasTipus?: string;
+  jegyzet?: string;
+  idopont?: string;
 };
 
 export type KeszletDashboard = {
@@ -430,12 +442,26 @@ export const keszletApi = {
       .limit(100)
       .lean()
       .exec();
+    const regiMozgasok = await KeszletRegiMozgas.find({
+      arlistaTetelId: t.arlistaTermekId,
+    })
+      .sort({ idopont: -1 })
+      .lean<IKeszletRegiMozgas[]>()
+      .exec();
     const item = toListItem(t, viewer);
     return {
       ...item,
       utolsoBeszerzesiAr: canSeeErtek(viewer) ? t.utolsoBeszerzesiAr : undefined,
       megjegyzes: t.megjegyzes,
       mozgasok: mozgasok.map((m) => toMozgas(m, viewer)),
+      regiMozgasok: regiMozgasok.map((m) => ({
+        id: String(m._id),
+        tipus: m.tipus,
+        mennyiseg: m.mennyiseg,
+        hivatkozasTipus: m.hivatkozasTipus,
+        jegyzet: m.jegyzet,
+        idopont: m.idopont?.toISOString(),
+      })),
     };
   },
 

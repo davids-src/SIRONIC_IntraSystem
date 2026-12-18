@@ -7,6 +7,9 @@ import {
   MOZGAS_TIPUS_TONES,
   NINCS_HELY_LABEL,
   REFERENCE_TIPUS_LABELS,
+  REGI_HIVATKOZAS_LABELS,
+  REGI_MOZGAS_TIPUS_LABELS,
+  REGI_MOZGAS_TIPUS_TONES,
   keszletApi,
 } from "@erp/keszlet";
 import {
@@ -89,7 +92,7 @@ export default async function KeszletAdatlapPage({
             />
           </Section>
         </div>
-        <div className="lg:col-span-2">
+        <div className="flex flex-col gap-4 md:gap-5 lg:col-span-2">
           <Section title="Mozgásnapló" mode="log">
             {t.mozgasok.length === 0 ? (
               <EmptyNote>Még nem volt mozgás.</EmptyNote>
@@ -116,6 +119,43 @@ export default async function KeszletAdatlapPage({
               </ul>
             )}
           </Section>
+          {t.regiMozgasok.length > 0 && (
+            <Section title="Régi rendszer mozgásai" mode="log">
+              <p className="text-muted-foreground mb-3 text-xs">
+                A termék összes raktárhelyének korábbi mozgásai. Tájékoztató adat, a
+                mennyiségekbe nem számít bele.
+              </p>
+              <ul className="flex flex-col gap-2 text-sm">
+                {t.regiMozgasok.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-center gap-2">
+                    <Badge variant={REGI_MOZGAS_TIPUS_TONES[m.tipus] ?? "neutral"}>
+                      {REGI_MOZGAS_TIPUS_LABELS[m.tipus] ?? m.tipus}
+                    </Badge>
+                    <span className="font-medium">
+                      {m.tipus === "out"
+                        ? "−"
+                        : m.tipus === "in" ||
+                            (m.tipus === "adjustment" && m.mennyiseg > 0)
+                          ? "+"
+                          : ""}
+                      {FT.format(m.mennyiseg)} {t.egyseg}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {[
+                        m.hivatkozasTipus &&
+                          (REGI_HIVATKOZAS_LABELS[m.hivatkozasTipus] ??
+                            m.hivatkozasTipus),
+                        m.idopont && datum(m.idopont),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    {m.jegyzet && <span className="text-xs">{m.jegyzet}</span>}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
         </div>
       </div>
     </div>

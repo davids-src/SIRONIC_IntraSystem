@@ -4,6 +4,7 @@ export {
   type KeszletDashboard,
   type KeszletDetail,
   type KeszletMozgasSor,
+  type KeszletRegiMozgasSor,
   type PreflightSor,
   type RaktarhelyDto,
   type LeltarDetail,

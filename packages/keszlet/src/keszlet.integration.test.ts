@@ -7,6 +7,7 @@ import { clearDomainEventListenersForTests, onDomainEvent } from "@erp/core";
 import { keszletApi } from "./api";
 import { KeszletTetel } from "./models/KeszletTetel";
 import { KeszletMozgas } from "./models/KeszletMozgas";
+import { KeszletRegiMozgas } from "./models/KeszletRegiMozgas";
 import { KESZLET_PERMISSIONS } from "./constants";
 
 let mongo: MongoMemoryServer;
@@ -426,6 +427,31 @@ describe("viewer cuts", () => {
     expect(vagott?.mozgasok[0]?.beszerzesiAr).toBeUndefined();
     expect((await keszletApi.getDashboard(ADMIN)).osszErtek).toBe(3000);
     expect((await keszletApi.getDashboard(RAKTAROS)).osszErtek).toBeNull();
+  });
+});
+
+describe("régi rendszer mozgásai", () => {
+  it("lists the product's legacy history newest first without counting it", async () => {
+    await bevetel("1", 3);
+    await KeszletRegiMozgas.collection.insertMany([
+      {
+        arlistaTetelId: "1",
+        tipus: "in",
+        mennyiseg: 50,
+        idopont: new Date("2025-01-01"),
+      },
+      {
+        arlistaTetelId: "1",
+        tipus: "out",
+        mennyiseg: 7,
+        idopont: new Date("2025-02-01"),
+      },
+      { arlistaTetelId: "2", tipus: "in", mennyiseg: 9 },
+    ]);
+    const d = await keszletApi.getKeszlet(ADMIN, String((await sor("1"))._id));
+    expect(d?.regiMozgasok.map((m) => m.mennyiseg)).toEqual([7, 50]);
+    expect(d?.keszlet).toBe(3);
+    expect(d?.mozgasok).toHaveLength(1);
   });
 });
 
