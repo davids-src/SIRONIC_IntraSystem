@@ -18,7 +18,7 @@ permissions:
    - **Árlistából**: kezdj gépelni a keresőbe (kód vagy név), és kattints a találatra. A tétel ára a **partner árazási profilja** szerint számolódik, és a sorba **befagyasztva** kerül (a sor alatt látod a kódot és a dátumot). Ezt a nettó egységárat nem kell (és nem lehet) átírni; az egyedi árajánlatos szolgáltatásnál viszont kézzel adhatod meg az árat.
    - **Kézi tétel**: üres sor, megnevezés, mennyiség, egység, nettó egységár és ÁFA kitöltésével.
      Minden sorhoz megadhatsz soronkénti kedvezményt (%). Ha az árlistás tételek után partnert váltasz, a rendszer újraszámolja az árakat az új partner profilja szerint.
-   A sor **Opcionális** jelölőnégyzetével a tétel (termék vagy szolgáltatás) külön kérhető extraként kerül az ajánlatra: nem számít bele a végösszegbe, az összege külön jelenik meg.
+     A sor **Opcionális** jelölőnégyzetével a tétel (termék vagy szolgáltatás) külön kérhető extraként kerül az ajánlatra: nem számít bele a végösszegbe, az összege külön jelenik meg.
 
    **Kapcsolt árlista-tétel:** minden sor alatt van egy választó, és a kapcsolt tétel kódja, neve linkként is látszik. Ha kézi sorhoz választasz tételt, a sor csak összekapcsolódik vele, a beírt szöveg és ár megmarad. Ha egy kapcsolt tételt másikra cserélsz, a sor az új tétel nevét és a partner szerinti árát veszi át. A **Nincs árlista-tétel** választásával a kapcsolat megszűnik, a sor kézi tétel lesz. A kapcsolt termékek alapján készül a projekt anyagigénye, és a termék adatlapján látszik a felhasználás.
 

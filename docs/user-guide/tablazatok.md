@@ -117,13 +117,13 @@ A legördülő mezők megnyitása után elkezdhetsz gépelni: a lista azonnal le
 
 ## Színek jelentése
 
-| Szín | Jelentése |
-| --- | --- |
-| Piros | lejárt, hiba, kritikus |
-| Sárga | figyelmet kér; határidő előtt legfeljebb 3 nappal |
-| Zöld | kész, rendben |
-| Kék | folyamatban, nyitott |
-| Szürke | lezárt, tervezet |
+| Szín   | Jelentése                                         |
+| ------ | ------------------------------------------------- |
+| Piros  | lejárt, hiba, kritikus                            |
+| Sárga  | figyelmet kér; határidő előtt legfeljebb 3 nappal |
+| Zöld   | kész, rendben                                     |
+| Kék    | folyamatban, nyitott                              |
+| Szürke | lezárt, tervezet                                  |
 
 A tennivalót jelző sorok háttere színes, és figyelmeztető ikont kapnak (az egérmutatót rávíve látszik az ok). Lejárati jelzés van többek között a projektek, szerződések, ajánlatok, jótállási jegyek és karbantartási tervek listáján.
 

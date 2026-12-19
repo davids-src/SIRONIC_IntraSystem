@@ -48,4 +48,4 @@ Minden weboldalhoz egy **Titoktár** bejegyzés kell `web-leads:<oldal azonosít
 - [Titoktár](/help/titoktar)
 - [Ajánlatok](/help/ajanlatok)
 
-*Utolsó frissítés: 2026-12*
+_Utolsó frissítés: 2026-12_

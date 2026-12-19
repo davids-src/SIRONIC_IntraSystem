@@ -100,10 +100,13 @@ export function Egeszsegkep({ kep }: { kep: BetoltottEgeszsegkep }) {
             <ul className="flex flex-col gap-1 text-sm">
               <li>
                 {c.elsoHiany ? (
-                  <span className="text-danger">
+                  <Link
+                    className="text-danger underline"
+                    href={`/penzugy/naptar?honap=${c.elsoHiany.nap.slice(0, 7)}&nap=${c.elsoHiany.nap}${c.penznem === "HUF" ? "" : `&penznem=${c.penznem}`}`}
+                  >
                     Első várható fedezethiány: {c.elsoHiany.nap} (
                     {penz(c.elsoHiany.egyenleg, c.penznem)})
-                  </span>
+                  </Link>
                 ) : (
                   <span className="text-success">
                     A következő 12 hónapban nem várható negatív egyenleg.

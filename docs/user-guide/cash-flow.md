@@ -19,6 +19,7 @@ permissions:
 - **Ütemezendő összegek**: ami nem tehető napra. Ezek nincsenek benne az egyenlegben.
 - **Kiadott ajánlatok**: fedezet, projekt, számlázott és befolyt összeg.
 - **Excel**: heti és havi összesítő, tételek, ajánlatok.
+- Napi bontásban a [Cash flow naptár](/help/penzugy-naptar) mutatja ugyanezt.
 
 ## Honnan jönnek az összegek
 
@@ -61,6 +62,7 @@ A felosztás gombok (100, 50–50, 30–70, 30–40–30%) kitöltik az összege
 ## Kapcsolódó fejezetek
 
 - [Pénzügyi áttekintés](/help/penzugy-attekintes)
+- [Cash flow naptár](/help/penzugy-naptar)
 - [Kiadások és tételek](/help/penzugy-tetelek)
 - [Ajánlatok](/help/ajanlatok)
 - [Számlák](/help/szamlak)
