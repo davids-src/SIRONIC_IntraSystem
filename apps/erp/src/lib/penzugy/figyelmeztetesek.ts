@@ -37,6 +37,8 @@ function okok(tetelek: CashflowTetel[], tol: string, ig: string): string {
 export function figyelmeztetesek(
   c: Cashflow,
   biztonsagiMinimum: number,
+  /** Days after which a balance entry is stale; 0 = never. */
+  frissesseg = EGYENLEG_FRISSESSEG_NAP,
 ): Figyelmeztetes[] {
   const ki: Figyelmeztetes[] = [];
   const hatar = napHozzaad(c.indulas, ELORE_NAP);
@@ -50,7 +52,7 @@ export function figyelmeztetesek(
         szoveg: "Az előrejelzés nulláról indul, amíg meg nem adod a számla egyenlegét.",
         href: "/penzugy/egyenleg",
       });
-    } else if (p.alap.nap < napHozzaad(c.ma, -EGYENLEG_FRISSESSEG_NAP)) {
+    } else if (frissesseg > 0 && p.alap.nap < napHozzaad(c.ma, -frissesseg)) {
       ki.push({
         kulcs: `egyenleg:${p.penznem}:${p.alap.nap}`,
         tone: "warning",

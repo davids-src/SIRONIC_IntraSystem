@@ -329,6 +329,22 @@ function partnerFromErdeklodo(e: IErdeklodo): PartnerAdatok {
   });
 }
 
+/** Offers made from a lead: the linked one and those in its activity log. */
+function erdeklodoAjanlatai(
+  e: Pick<IErdeklodo, "ajanlatId" | "tevekenysegek">,
+): string[] {
+  return [
+    ...new Set(
+      [
+        e.ajanlatId,
+        ...(e.tevekenysegek ?? []).map((t) =>
+          t.entitasTipus === "ajanlat" ? t.entitasId : undefined,
+        ),
+      ].filter((x): x is string => Boolean(x)),
+    ),
+  ];
+}
+
 export const partnerApi = {
   // ── Partner ────────────────────────────────────────────────────────────────────────────────
 
@@ -779,6 +795,29 @@ export const partnerApi = {
     return e ? { id: String(e._id), azonosito: e.azonosito, forras: e.forras } : null;
   },
 
+  /** Every live lead as input of the health check (`/`). */
+  async listFigyeles() {
+    await connectDB();
+    const rows = await Erdeklodo.find({ archivalt: { $ne: true } })
+      .select(
+        "azonosito cegNev status assignee ajanlatId tevekenysegek kovetkezoLepes kovetkezoLepesIdopont createdAt",
+      )
+      .lean()
+      .exec();
+    return rows.map((e) => ({
+      id: String(e._id),
+      azonosito: e.azonosito,
+      cegNev: e.cegNev,
+      allapot: (e.status?.key ?? ERDEKLODO_KEZDO_ALLAPOT) as ErdeklodoAllapot,
+      allapotValtozas: (e.status?.changedAt ?? e.createdAt).toISOString(),
+      letrehozva: e.createdAt.toISOString(),
+      kovetkezoLepes: e.kovetkezoLepes,
+      kovetkezoLepesIdopont: e.kovetkezoLepesIdopont?.toISOString(),
+      felelosId: e.assignee?.userId ? String(e.assignee.userId) : undefined,
+      ajanlatIds: erdeklodoAjanlatai(e),
+    }));
+  },
+
   /** Every live lead with the offers made from it — input of the source report. */
   async listForrasAdatok() {
     await connectDB();
@@ -791,16 +830,7 @@ export const partnerApi = {
       allapot: e.status?.key ?? ERDEKLODO_KEZDO_ALLAPOT,
       letrehozva: e.createdAt.toISOString(),
       dontes: e.status?.changedAt?.toISOString(),
-      ajanlatIds: [
-        ...new Set(
-          [
-            e.ajanlatId,
-            ...(e.tevekenysegek ?? []).map((t) =>
-              t.entitasTipus === "ajanlat" ? t.entitasId : undefined,
-            ),
-          ].filter((x): x is string => Boolean(x)),
-        ),
-      ],
+      ajanlatIds: erdeklodoAjanlatai(e),
     }));
   },
 

@@ -88,6 +88,7 @@ export const BeallitasModel = modell<Beallitas & { kulcs: string }>(
       afaIdoszak: { type: String, enum: AFA_IDOSZAKOK, default: "havi" },
       afaNap: { type: Number, default: 20 },
       cimzettIds: [String],
+      figyeles: { type: Schema.Types.Mixed },
     },
     { timestamps: true, collection: "penzugy_beallitasok" },
   ),

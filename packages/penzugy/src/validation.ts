@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   AFA_IDOSZAKOK,
+  ALAP_FIGYELES,
+  FIGYELES_KULCSOK,
   BEVETEL_KATEGORIAK,
   GYAKORISAGOK,
   IRANYOK,
@@ -88,3 +90,15 @@ export const beallitasSchema = z.object({
   cimzettIds: z.array(z.string()).max(50).default([]),
 });
 export type BeallitasInput = z.input<typeof beallitasSchema>;
+
+const napSzam = z.coerce
+  .number({ error: "Adj meg egy számot" })
+  .int("Egész nap legyen")
+  .min(0, "Legalább 0")
+  .max(365, "Legfeljebb 365");
+export const figyelesSchema = z.object(
+  Object.fromEntries(
+    FIGYELES_KULCSOK.map((k) => [k, napSzam.default(ALAP_FIGYELES[k])]),
+  ) as Record<(typeof FIGYELES_KULCSOK)[number], z.ZodDefault<typeof napSzam>>,
+);
+export type FigyelesInput = z.input<typeof figyelesSchema>;

@@ -4,6 +4,8 @@ import { penzugyApi } from "@erp/penzugy";
 import {
   AFA_IDOSZAKOK,
   AFA_IDOSZAK_LABELS,
+  FIGYELES_KULCSOK,
+  FIGYELES_SZABALYOK,
   PENZUGY_PERMISSIONS as P,
 } from "@erp/penzugy/client";
 import {
@@ -14,7 +16,7 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { felhasznalokJoggal } from "@/lib/esemeny-figyelok";
 import { ActionForm } from "../_components/urlapok";
-import { beallitasAction } from "../actions";
+import { beallitasAction, figyelesAction } from "../actions";
 
 export default async function PenzugyBeallitasPage() {
   await requirePermission(P.settings);
@@ -75,6 +77,41 @@ export default async function PenzugyBeallitasPage() {
               </Label>
             ))}
           </fieldset>
+        </ActionForm>
+      </Section>
+      <Section
+        title="Figyelési határidők"
+        description="A vezérlőpult Egészségkép részének szabályai: hány nap után jelezzen. 0 = a szabály ki van kapcsolva. A „nap után” szabály a megadott napon már jelez, a többi akkor, ha ennél régebbi. Kétszeres idő után a jelzés piros, és a piros tételről egyszer értesítés megy a felelősnek (ha nincs, a fenti címzetteknek)."
+      >
+        <ActionForm action={figyelesAction} gomb="Mentés">
+          {[...new Set(FIGYELES_KULCSOK.map((k) => FIGYELES_SZABALYOK[k].csoport))].map(
+            (csoport) => (
+              <fieldset key={csoport} className="flex flex-col gap-2">
+                <legend className="mb-1 text-sm font-medium">{csoport}</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {FIGYELES_KULCSOK.filter(
+                    (k) => FIGYELES_SZABALYOK[k].csoport === csoport,
+                  ).map((k) => (
+                    <Field
+                      key={k}
+                      label={`${FIGYELES_SZABALYOK[k].cimke} (nap)`}
+                      htmlFor={k}
+                    >
+                      <Input
+                        id={k}
+                        name={k}
+                        type="number"
+                        min="0"
+                        max="365"
+                        step="1"
+                        defaultValue={b.figyeles[k]}
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </fieldset>
+            ),
+          )}
         </ActionForm>
       </Section>
     </Container>

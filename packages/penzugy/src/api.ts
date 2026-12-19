@@ -21,9 +21,11 @@ import {
   type KeziTetel,
   type KoltsegKapcsolat,
 } from "./types";
+import { ALAP_FIGYELES } from "./constants";
 import {
   beallitasSchema,
   egyenlegSchema,
+  figyelesSchema,
   kivetelSchema,
   szabalySchema,
   tetelSchema,
@@ -215,8 +217,23 @@ export const penzugyApi = {
           afaIdoszak: d.afaIdoszak,
           afaNap: d.afaNap,
           cimzettIds: [...(d.cimzettIds ?? [])],
+          // Rules added later fall back to their default.
+          figyeles: { ...ALAP_FIGYELES, ...(d.figyeles ?? {}) },
         }
       : ALAP_BEALLITAS;
+  },
+
+  /** Day counts of the health check; a missing one gets its default. */
+  async mentFigyeles(input: unknown): Promise<PenzugyResult> {
+    const p = olvas(figyelesSchema, input);
+    if (!p.ok) return p;
+    await connectDB();
+    await BeallitasModel.updateOne(
+      { kulcs: "alap" },
+      { $set: { figyeles: p.data } },
+      { upsert: true },
+    ).exec();
+    return { ok: true };
   },
 
   async mentBeallitas(input: unknown): Promise<PenzugyResult> {
@@ -262,9 +279,13 @@ export const penzugyApi = {
    * Returns the keys not announced yet and forgets the ones that are gone, so a problem that
    * comes back is announced again.
    */
-  async ujJelzesek(kulcsok: string[]): Promise<string[]> {
+  async ujJelzesek(kulcsok: string[], elotag?: string): Promise<string[]> {
     await connectDB();
-    await JelzettModel.deleteMany({ kulcs: { $nin: kulcsok } }).exec();
+    // Each sender forgets only its own keys: the health check uses the `eg:` prefix.
+    const sajat = elotag
+      ? { $regex: `^${elotag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}` }
+      : { $not: /^eg:/ };
+    await JelzettModel.deleteMany({ kulcs: { $nin: kulcsok, ...sajat } }).exec();
     const uj: string[] = [];
     for (const kulcs of new Set(kulcsok)) {
       const r = await JelzettModel.updateOne(

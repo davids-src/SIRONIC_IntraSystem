@@ -57,7 +57,11 @@ export async function betoltCashflow(most = new Date()): Promise<BetoltottCashfl
   });
   return {
     ...c,
-    figyelmeztetesek: figyelmeztetesek(c, beallitas.biztonsagiMinimum),
+    figyelmeztetesek: figyelmeztetesek(
+      c,
+      beallitas.biztonsagiMinimum,
+      beallitas.figyeles.egyenlegFrissesseg,
+    ),
     biztonsagiMinimum: beallitas.biztonsagiMinimum,
     hianyosBejovo: bejovo.hianyos,
     afaIdoszak: beallitas.afaIdoszak,

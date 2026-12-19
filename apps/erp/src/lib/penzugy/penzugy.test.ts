@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { Egyenleg, KeziTetel, Szabaly } from "@erp/penzugy/client";
+import {
+  ALAP_BEALLITAS,
+  type Egyenleg,
+  type KeziTetel,
+  type Szabaly,
+} from "@erp/penzugy/client";
 import { cashflowSzamitas, projektPenzek, type CashflowBemenet } from "./cashflow";
 import { figyelmeztetesek } from "./figyelmeztetesek";
 import { forrasKpi } from "./forras-kpi";
@@ -206,12 +211,7 @@ describe("double counting", () => {
 
   it("replaces a linked item and project expense with the supplier invoice", () => {
     const c = run({
-      beallitas: {
-        biztonsagiMinimum: 0,
-        afaIdoszak: "nincs",
-        afaNap: 20,
-        cimzettIds: [],
-      },
+      beallitas: { ...ALAP_BEALLITAS, afaIdoszak: "nincs" },
       bejovo: [bejovo],
       keziTetelek: [tetel({ bejovoSzamlaId: "n1" })],
       koltsegek: [koltseg],

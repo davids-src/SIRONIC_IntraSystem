@@ -28,6 +28,21 @@ export type CashflowAjanlat = {
   fedezet: number | null;
 };
 
+/** Every live offer as input of the health check. */
+export type FigyeltAjanlat = {
+  id: string;
+  azonosito: string;
+  cim: string;
+  partnerNev: string;
+  allapot: AjanlatAllapot;
+  /** ISO: when it got into its current status. */
+  allapotValtozas: string;
+  letrehozva: string;
+  elkuldve?: string;
+  utankovetes?: string;
+  felelosId?: string;
+};
+
 export type Utemezes = {
   forras: UtemezesForras;
   forrasId: string;
@@ -79,6 +94,26 @@ export const ertekesitesCashflowApi = {
         fedezet: o.vanKoltsegAdat && d.sorok.length > 0 ? o.fedezet : null,
       };
     });
+  },
+
+  async listFigyeles(): Promise<FigyeltAjanlat[]> {
+    await connectDB();
+    const rows = await Ajanlat.find({ archivalt: { $ne: true } })
+      .select("azonosito cim partnerNev status kuldveAt utankovetes assignee createdAt")
+      .lean<IAjanlat[]>()
+      .exec();
+    return rows.map((d) => ({
+      id: String(d._id),
+      azonosito: d.azonosito,
+      cim: d.cim,
+      partnerNev: d.partnerNev,
+      allapot: d.status.key as AjanlatAllapot,
+      allapotValtozas: (d.status.changedAt ?? d.createdAt).toISOString(),
+      letrehozva: d.createdAt.toISOString(),
+      elkuldve: d.kuldveAt?.toISOString(),
+      utankovetes: d.utankovetes?.toISOString(),
+      felelosId: d.assignee?.userId ? String(d.assignee.userId) : undefined,
+    }));
   },
 
   async listUtemezesek(): Promise<Utemezes[]> {

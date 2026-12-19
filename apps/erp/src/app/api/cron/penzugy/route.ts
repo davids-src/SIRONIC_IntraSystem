@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { ensureCoreBootstrapped } from "@/lib/core-bootstrap";
 import { ertesitPenzugy } from "@/lib/penzugy/ertesites";
+import { ertesitEgeszseg } from "@/lib/egeszsegkep/ertesites";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,5 +20,7 @@ export async function POST(req: Request) {
   if (!timingSafeEqual(hash(kapott), hash(`Bearer ${titok}`)))
     return NextResponse.json({ ok: false }, { status: 401 });
   ensureCoreBootstrapped();
-  return NextResponse.json({ ok: true, ...(await ertesitPenzugy()) });
+  const penzugy = await ertesitPenzugy();
+  const egeszsegkep = await ertesitEgeszseg();
+  return NextResponse.json({ ok: true, ...penzugy, egeszsegkep });
 }

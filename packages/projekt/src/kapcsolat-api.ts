@@ -2,7 +2,7 @@
 import { connectDB } from "@erp/db-core";
 import { Projekt } from "./models/Projekt";
 import { ProjektKoltseg } from "./models/ProjektKoltseg";
-import type { KoltsegTipus } from "./constants";
+import type { KoltsegTipus, ProjektAllapot } from "./constants";
 
 export type ProjektKapcsolat = {
   id: string;
@@ -15,6 +15,15 @@ export type ProjektKapcsolat = {
   hatarido?: string;
   lezarva?: string;
   fazisok?: Array<{ id: string; nev: string; hatarido?: string; befejezve?: string }>;
+  allapot?: ProjektAllapot;
+  /** ISO: when it got into its current status. */
+  allapotValtozas?: string;
+  /** ISO: last change of any kind (phases included). */
+  modositva?: string;
+  letrehozva?: string;
+  felelosId?: string;
+  /** Planned hours (for the planned-against-actual view). */
+  tervezettOrak?: number;
 };
 
 /** A recorded project expense (net amount). */
@@ -39,7 +48,7 @@ export const projektKapcsolatApi = {
     await connectDB();
     const rows = await Projekt.find({ archivalt: { $ne: true } })
       .select(
-        "azonosito nev partnerId partnerNev ajanlatId hatarido lezarasIdopont fazisok",
+        "azonosito nev partnerId partnerNev ajanlatId hatarido lezarasIdopont fazisok status assignee tervezettOrak createdAt updatedAt",
       )
       .sort({ createdAt: -1 })
       .lean()
@@ -59,6 +68,12 @@ export const projektKapcsolatApi = {
         hatarido: nap(f.hatarido),
         befejezve: nap(f.befejezve),
       })),
+      allapot: r.status?.key as ProjektAllapot | undefined,
+      allapotValtozas: r.status?.changedAt?.toISOString(),
+      modositva: r.updatedAt?.toISOString(),
+      letrehozva: r.createdAt?.toISOString(),
+      felelosId: r.assignee?.userId ? String(r.assignee.userId) : undefined,
+      tervezettOrak: r.tervezettOrak ?? undefined,
     }));
   },
 

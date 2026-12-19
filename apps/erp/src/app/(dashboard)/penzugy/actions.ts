@@ -181,3 +181,13 @@ export async function beallitasAction(
     }),
   );
 }
+
+export async function figyelesAction(
+  _e: PenzugyValasz | null,
+  f: FormData,
+): Promise<PenzugyValasz> {
+  await requirePermission(P.settings);
+  const r = valasz(await penzugyApi.mentFigyeles(mezok(f)));
+  if (r.success) revalidatePath("/");
+  return r;
+}

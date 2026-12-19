@@ -20,6 +20,8 @@ import { getSajatTaskRefs, csakTeendok } from "@/lib/teendo-feed";
 import { KpiTile } from "@/components/kpi-tile";
 import { Panel } from "@/components/panel";
 import { loadDashboard, type DashboardTile } from "@/lib/dashboard";
+import { betoltEgeszsegkep, EGESZSEG_JOGOK } from "@/lib/egeszsegkep/betolt";
+import { Egeszsegkep } from "@/components/egeszsegkep";
 
 const MODULE_LABELS: Record<string, string> = {
   feladat: "Feladatok",
@@ -67,7 +69,10 @@ export default async function DashboardPage() {
   const user = await requireAuth();
   const canUsers = user.permissions.includes("users:read");
 
-  const [refs, dash, userCounts] = await Promise.all([
+  const latEgeszseg = Object.values(EGESZSEG_JOGOK).some((k) =>
+    user.permissions.includes(k),
+  );
+  const [refs, dash, userCounts, egeszseg] = await Promise.all([
     getSajatTaskRefs(user.id),
     loadDashboard({ userId: user.id, permissions: user.permissions }),
     canUsers
@@ -76,6 +81,8 @@ export default async function DashboardPage() {
           inactive: await User.countDocuments({ isActive: false }).exec(),
         }))
       : null,
+    // A failing module must not take the dashboard down.
+    latEgeszseg ? betoltEgeszsegkep(user.permissions).catch(() => null) : null,
   ]);
   const tasks = csakTeendok(refs);
   const { activity, quickActions } = dash;
@@ -115,6 +122,24 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
+          {egeszseg && (
+            <Panel
+              title="Egészségkép"
+              description={
+                egeszseg.tetelek.length
+                  ? `${egeszseg.tetelek.length} elakadt vagy lejárt tétel — a határidőket a Pénzügyi beállításokban állíthatod.`
+                  : "Nincs elakadt vagy lejárt tétel."
+              }
+              href={
+                user.permissions.includes("penzugy:beallitas:write")
+                  ? "/penzugy/beallitasok"
+                  : undefined
+              }
+              hrefLabel="Határidők"
+            >
+              <Egeszsegkep kep={egeszseg} />
+            </Panel>
+          )}
           <Panel
             title="Figyelmet igényel"
             description={

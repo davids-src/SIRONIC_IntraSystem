@@ -13,6 +13,14 @@ section: Áttekintés
 
 Az oldal tartalma **a jogosultságaidtól függ**: csak azokat a modulokat látod, amelyekhez megtekintési joggal rendelkezel, így mindenki a saját munkájához releváns információt kapja. Ha egy modul nem tud válaszolni, a többi attól még megjelenik.
 
+- **Egészségkép** — egy pillantással látod, rendben van-e minden. Blokkonként csak az látszik, amelyik modulhoz megtekintési jogod van:
+  - **Cash flow** (Pénzügy megtekintése jog) — a következő 12 hónap egy-egy cellában: **zöld** = pozitív hónap, **sárga** = a hónap mínuszos vagy a biztonsági minimum alá megy, **piros** = negatív egyenleg várható. A cellára víve a nettó, a legalacsonyabb és a záró egyenleg látszik. Alatta az első várható fedezethiány napja, és figyelmeztetés, ha a banki egyenleg elavult.
+  - **Ajánlatok** — elküldött ajánlat, amire nem jött válasz; elmaradt utánkövetés; régóta piszkozat vagy kész, de el nem küldött ajánlat; elfogadott ajánlat projekt vagy fizetési ütemterv nélkül. Az elutasított és az archivált (visszavont) ajánlat soha nem jelenik meg.
+  - **Érdeklődők** — „Célpont” állapotú érdeklődő, akire nem reagáltunk (nincs ajánlat, vagy csak piszkozat); elmaradt következő lépés; régóta változatlan nyitott állapot. A megnyert, elveszett, nem releváns, „nincs válasz” és „később” állapotúak kimaradnak.
+  - **Projektek** — lejárt határidő; régóta nem módosult nyitott projekt; régóta felfüggesztett projekt; lezárt, de nem számlázott projekt; nyitott projekt fizetési ütemterv nélkül.
+
+  Minden sor a tétel adatlapjára visz, a blokk fejlécében lévő link az előszűrt listára. Hogy hány nap után jelezzen egy-egy szabály, azt a [Pénzügyi beállítások](/help/penzugy-beallitasok) **Figyelési határidők** részében lehet állítani. Kétszeres idő után (határidőnél és számlázatlan projektnél azonnal) a jelzés **piros**, és a piros tételről a rendszer egyszer értesítést küld a tétel felelősének — ha nincs felelős, a pénzügyi figyelmeztetések címzettjeinek.
+
 - **Figyelmet igényel** — mutatócsempék modulonként. A csempe ikonjának és jelölésének színe a súlyosságot mutatja (sárga = figyelmet kér, piros = sürgős); a csempére kattintva a hozzá tartozó lista nyílik. Jelenleg ilyenek:
   - **Partnerek** — a partnerek száma.
   - **Árlista** — az aktív árlistatételek száma.
@@ -47,5 +55,7 @@ Ezek a háttérben, a mentést nem akasztva fut; ha valamelyik nem sikerül, a m
 - [Feladatok — teendőim, saját és csoportos feladatok](/help/feladatok)
 - [Értesítési központ — jelzések](/help/jelzesek)
 - [Fiókod és jogosultságaid](/help/fiok)
+- [Pénzügyi beállítások](/help/penzugy-beallitasok)
+- [Cash flow táblázat](/help/cash-flow)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_
