@@ -62,6 +62,7 @@ const ajanlat = {
   netto: 2_000_000,
   brutto: 2_540_000,
   fedezet: 800_000,
+  munkadij: 0,
 };
 
 /** Balance 1 000 000, offer paid 30–40–30, salary on the 10th, a material advance. */

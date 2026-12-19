@@ -54,6 +54,7 @@ const c = cashflowSzamitas({
       netto: 1_000_000,
       brutto: 1_270_000,
       fedezet: null,
+      munkadij: 0,
     },
     {
       id: "a2",
@@ -67,6 +68,7 @@ const c = cashflowSzamitas({
       netto: 100_000,
       brutto: 127_000,
       fedezet: null,
+      munkadij: 0,
     },
   ],
   projektek: [],

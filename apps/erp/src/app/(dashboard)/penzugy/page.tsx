@@ -32,6 +32,9 @@ export default async function PenzugyAttekintesPage() {
             <Button asChild size="sm" variant="outline">
               <Link href="/penzugy/naptar">Naptár</Link>
             </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/penzugy/eredmeny">Eredmény</Link>
+            </Button>
             <Button asChild size="sm">
               <Link href="/penzugy/cashflow">Cash flow táblázat</Link>
             </Button>

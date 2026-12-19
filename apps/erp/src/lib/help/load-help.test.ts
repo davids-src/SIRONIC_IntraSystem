@@ -91,6 +91,7 @@ describe("load-help integration", () => {
       "penzugy-projektek",
       "penzugy-terv-teny",
       "penzugy-naptar",
+      "penzugy-eredmeny",
     ]) {
       expect(slugs(["penzugy:cashflow:read"])).toContain(s);
       expect(slugs(["ertekesites:ajanlat:read"])).not.toContain(s);

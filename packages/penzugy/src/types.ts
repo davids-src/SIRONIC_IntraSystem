@@ -32,6 +32,8 @@ export type KeziTetel = {
   projektId?: string;
   megjegyzes?: string;
   bejovoSzamlaId?: string;
+  /** VAT rate inside the gross amount, to net it for the profit report; none = no VAT. */
+  afaKulcs?: number;
 };
 
 export type Beallitas = {

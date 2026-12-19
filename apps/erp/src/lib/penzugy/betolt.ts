@@ -6,6 +6,7 @@ import { penzugyApi } from "@erp/penzugy";
 import type { Beallitas } from "@erp/penzugy/client";
 import { cashflowSzamitas, type Cashflow } from "./cashflow";
 import { figyelmeztetesek, type Figyelmeztetes } from "./figyelmeztetesek";
+import type { EredmenyBemenet } from "./eredmeny";
 
 export type BetoltottCashflow = Cashflow & {
   figyelmeztetesek: Figyelmeztetes[];
@@ -15,7 +16,7 @@ export type BetoltottCashflow = Cashflow & {
   afaIdoszak: Beallitas["afaIdoszak"];
 };
 
-export async function betoltCashflow(most = new Date()): Promise<BetoltottCashflow> {
+async function bemenet() {
   const [
     ajanlatok,
     utemezesek,
@@ -41,29 +42,62 @@ export async function betoltCashflow(most = new Date()): Promise<BetoltottCashfl
     penzugyApi.listKoltsegKapcsolatok(),
     penzugyApi.getBeallitas(),
   ]);
-  const c = cashflowSzamitas({
+  return {
     ajanlatok,
     utemezesek,
     projektek,
     koltsegek,
     szamlak,
-    bejovo: bejovo.szamlak,
+    bejovo,
     egyenlegek,
     keziTetelek,
     szabalyok,
     koltsegKapcsolatok,
     beallitas,
-    most,
-  });
+  };
+}
+
+function cashflowBol(
+  b: Awaited<ReturnType<typeof bemenet>>,
+  most: Date,
+): BetoltottCashflow {
+  const c = cashflowSzamitas({ ...b, bejovo: b.bejovo.szamlak, most });
   return {
     ...c,
     figyelmeztetesek: figyelmeztetesek(
       c,
-      beallitas.biztonsagiMinimum,
-      beallitas.figyeles.egyenlegFrissesseg,
+      b.beallitas.biztonsagiMinimum,
+      b.beallitas.figyeles.egyenlegFrissesseg,
     ),
-    biztonsagiMinimum: beallitas.biztonsagiMinimum,
-    hianyosBejovo: bejovo.hianyos,
-    afaIdoszak: beallitas.afaIdoszak,
+    biztonsagiMinimum: b.beallitas.biztonsagiMinimum,
+    hianyosBejovo: b.bejovo.hianyos,
+    afaIdoszak: b.beallitas.afaIdoszak,
+  };
+}
+
+export async function betoltCashflow(most = new Date()): Promise<BetoltottCashflow> {
+  return cashflowBol(await bemenet(), most);
+}
+
+/** Inputs of the profit report, with the cash flow for the money KPIs. */
+export async function betoltEredmeny(most = new Date()) {
+  const b = await bemenet();
+  const cashflow = cashflowBol(b, most);
+  const huf = cashflow.penznemek.find((p) => p.penznem === "HUF");
+  return {
+    cashflow,
+    adat: {
+      most,
+      szamlak: b.szamlak,
+      bejovo: b.bejovo.szamlak,
+      koltsegek: b.koltsegek,
+      koltsegKapcsolatok: b.koltsegKapcsolatok,
+      keziTetelek: b.keziTetelek,
+      szabalyok: b.szabalyok,
+      ajanlatok: b.ajanlatok,
+      projektek: b.projektek,
+    } satisfies EredmenyBemenet,
+    mozgasok: cashflow.mozgasok,
+    maiEgyenleg: huf?.alap ? huf.maiEgyenleg : null,
   };
 }

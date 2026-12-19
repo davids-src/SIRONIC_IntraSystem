@@ -4,6 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
   Legend,
   Line,
   LineChart,
@@ -13,6 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { chartExportProps } from "@erp/ui";
 
 export type DiagramPont = {
   cimke: string;
@@ -98,6 +100,49 @@ export function ForgalomDiagram({ adat }: { adat: DiagramPont[] }) {
           <Bar dataKey="be" name="Bevétel" fill="var(--success)" />
           <Bar dataKey="ki" name="Kiadás" fill="var(--destructive)" />
         </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export type EredmenyPont = {
+  cimke: string;
+  arbevetel: number;
+  kozvetlen: number;
+  rezsi: number;
+  uzemi: number;
+};
+
+/** Revenue and costs as bars, operating profit as a line (one axis, HUF). */
+export function EredmenyDiagram({ adat }: { adat: EredmenyPont[] }) {
+  return (
+    <div
+      className="h-72 w-full"
+      {...chartExportProps(
+        "Eredmény",
+        ["Időszak", "Árbevétel", "Közvetlen költség", "Rezsi", "Üzemi eredmény"],
+        adat.map((p) => [p.cimke, p.arbevetel, p.kozvetlen, p.rezsi, p.uzemi]),
+      )}
+    >
+      <ResponsiveContainer>
+        <ComposedChart data={adat} margin={{ left: 8, right: 8, top: 8 }}>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+          <XAxis dataKey="cimke" {...tengely} />
+          <YAxis tickFormatter={(v) => rovid.format(v)} {...tengely} />
+          <Tooltip {...buborek} />
+          <Legend />
+          <ReferenceLine y={0} stroke="var(--border)" />
+          <Bar dataKey="arbevetel" name="Árbevétel" fill="var(--chart-1)" />
+          <Bar dataKey="kozvetlen" name="Közvetlen költség" fill="var(--chart-2)" />
+          <Bar dataKey="rezsi" name="Rezsi" fill="var(--chart-3)" />
+          <Line
+            type="monotone"
+            dataKey="uzemi"
+            name="Üzemi eredmény"
+            stroke="var(--chart-4)"
+            strokeWidth={2}
+          />
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

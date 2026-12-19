@@ -17,6 +17,7 @@ const kozos = {
   partnerNev: String,
   projektId: String,
   megjegyzes: String,
+  afaKulcs: Number,
   modositotta: { type: String, required: true },
   archivalt: { type: Boolean, default: false },
 };

@@ -25,6 +25,8 @@ export type Szabaly = {
   /** Monthly only; a day past the end of a month means its last day. */
   napAHonapban?: number;
   projektId?: string;
+  /** VAT rate inside the gross amount, to net it for the profit report; none = no VAT. */
+  afaKulcs?: number;
   kivetelek: Kivetel[];
 };
 

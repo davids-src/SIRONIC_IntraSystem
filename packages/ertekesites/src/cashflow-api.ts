@@ -26,6 +26,10 @@ export type CashflowAjanlat = {
   brutto: number;
   /** Net margin; `null` when no line carries cost data. */
   fedezet: number | null;
+  /** Net of the labour lines, after the global discount. */
+  munkadij: number;
+  /** ISO: day of the decision (accepted or rejected). */
+  dontes?: string;
 };
 
 /** Every live offer as input of the health check. */
@@ -92,6 +96,16 @@ export const ertekesitesCashflowApi = {
         netto: o.kedvezmenyesNetto,
         brutto: o.bruttoOsszeg,
         fedezet: o.vanKoltsegAdat && d.sorok.length > 0 ? o.fedezet : null,
+        munkadij:
+          Math.round(
+            o.munkadijBevetel *
+              (1 - (d.osszegek.globalisKedvezmenySzazalek ?? 0) / 100) *
+              100,
+          ) / 100,
+        dontes:
+          d.status.key === "elfogadva" || d.status.key === "elutasitva"
+            ? d.status.changedAt?.toISOString()
+            : undefined,
       };
     });
   },

@@ -1,6 +1,7 @@
 import {
   CalendarDaysIcon,
   CalendarRangeIcon,
+  ChartColumnIcon,
   FolderKanbanIcon,
   GaugeIcon,
   LandmarkIcon,
@@ -33,6 +34,7 @@ export const penzugyNav: ModuleNavGroup = {
     elem("/penzugy/egyenleg", "Bankegyenleg", LandmarkIcon),
     elem("/penzugy/projektek", "Projektek pénzügye", FolderKanbanIcon),
     elem("/penzugy/terv-teny", "Terv és tény", ScaleIcon),
+    elem("/penzugy/eredmeny", "Eredmény és mutatók", ChartColumnIcon),
     elem("/penzugy/beallitasok", "Pénzügyi beállítások", SettingsIcon, P.settings),
   ],
 };

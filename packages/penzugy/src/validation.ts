@@ -51,6 +51,11 @@ const kozos = {
   partnerNev: szoveg(200),
   projektId: szoveg(60),
   megjegyzes: szoveg(500),
+  afaKulcs: ures(
+    z.coerce
+      .number()
+      .refine((v) => [27, 18, 5, 0].includes(v), { message: "Válassz ÁFA-kulcsot" }),
+  ),
 };
 
 export const tetelSchema = z

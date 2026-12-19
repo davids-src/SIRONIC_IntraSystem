@@ -69,7 +69,7 @@ function csere<T extends Record<string, unknown>>(
   return { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) };
 }
 
-const KOZOS_OPC = ["partnerNev", "projektId", "megjegyzes"] as const;
+const KOZOS_OPC = ["partnerNev", "projektId", "megjegyzes", "afaKulcs"] as const;
 
 export const penzugyApi = {
   async listEgyenlegek(): Promise<Egyenleg[]> {

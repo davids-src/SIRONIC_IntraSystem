@@ -15,6 +15,7 @@ const ajanlat = (o: Partial<CashflowBemenet["ajanlatok"][number]> = {}) => ({
   netto: 1000,
   brutto: 1270,
   fedezet: 400,
+  munkadij: 0,
   ...o,
 });
 const szamla = (o: Partial<CashflowBemenet["szamlak"][number]> = {}) => ({

@@ -17,6 +17,8 @@ A rögzítéshez „Pénzügyi tételek kezelése” jog kell.
 
 Bér, adók és járulékok, bérleti díj, előfizetés, törlesztés. Add meg a megnevezést, a kategóriát (ez dönti el, hogy bevétel vagy kiadás), **bruttó** összeget, a kezdetet, igény szerint a véget, és a gyakoriságot: minden N-edik héten vagy hónapban, a hónap adott napján. A hónap végén túli nap a hónap utolsó napja lesz; a hétvégére vagy ünnepnapra eső nap a következő munkanapra csúszik (a kormány által évente áthelyezett szombati munkanapokat a rendszer nem ismeri).
 
+A **Benne lévő ÁFA** mezőben add meg, mennyi ÁFA van a bruttó összegben (például bérleti díjnál 27 %). Bérnél, adónál, banki tételnél hagyd üresen. Ezzel nettósít az [Eredménykimutatás](/help/penzugy-eredmeny); a cash flow-t nem befolyásolja.
+
 A tételt lenyitva egy-egy alkalom **kihagyható**, más összegre **átírható**, **áttehető** vagy **fizetettnek** jelölhető.
 
 Az utolsó egyenleg napjáig esedékes alkalmakat a rendszer rendezettnek tekinti (benne vannak az egyenlegben).
@@ -42,5 +44,6 @@ Törlés helyett **Archiválás** van.
 - [Bankegyenleg](/help/penzugy-egyenleg)
 - [Bejövő számlák (NAV)](/help/bejovo-szamlak)
 - [Projektköltségek](/help/projekt-koltsegek)
+- [Eredménykimutatás és mutatók](/help/penzugy-eredmeny)
 
 _Utolsó frissítés: 2026-12_

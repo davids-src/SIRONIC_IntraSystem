@@ -55,6 +55,14 @@ export function TetelMezok({
           aria-label="Bruttó összeg"
         />
       </Field>
+      <Field label="Benne lévő ÁFA (bérnél, adónál: nincs)" htmlFor="afaKulcs">
+        <NativeSelect
+          name="afaKulcs"
+          defaultValue={ertek?.afaKulcs === undefined ? "" : String(ertek.afaKulcs)}
+          placeholder="Nincs ÁFA-tartalma"
+          options={[27, 18, 5, 0].map((k) => ({ value: String(k), label: `${k} %` }))}
+        />
+      </Field>
       <Field label="Pénznem" htmlFor="penznem">
         <NativeSelect
           name="penznem"
