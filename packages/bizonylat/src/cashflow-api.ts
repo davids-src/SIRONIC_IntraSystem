@@ -14,6 +14,8 @@ export type CashflowSzamla = {
   /** Net total and issue day, for the VAT estimate. */
   netto?: number;
   kiallitva?: string;
+  /** Performance day (`YYYY-MM-DD`): stored, else the certificate signature, else issue. */
+  teljesites?: string;
   piszkozat: boolean;
   esedekes?: string;
   kifizetve?: string;
@@ -30,7 +32,14 @@ export type CashflowBejovo = {
   /** Gross; negative for a crediting modification. */
   brutto: number;
   afa: number;
+  /** Net in the invoice currency. */
+  netto: number;
   kiallitas: string;
+  /** Performance day; the VAT period of the deduction. */
+  teljesites?: string;
+  projektId?: string;
+  afaNemLevonhato: boolean;
+  forditottAdozas: boolean;
   hatarido?: string;
   fizetve?: string;
   /** At least one line went to stock. */
@@ -71,7 +80,12 @@ export const bizonylatCashflowApi = {
                 penznem: r.penznem,
                 brutto: r.brutto,
                 afa: r.afa ?? 0,
+                netto: r.netto ?? r.brutto - (r.afa ?? 0),
                 kiallitas: r.kiallitas,
+                teljesites: r.teljesites || undefined,
+                projektId: r.projektId || undefined,
+                afaNemLevonhato: Boolean(r.afaNemLevonhato),
+                forditottAdozas: Boolean(r.forditottAdozas),
                 hatarido: r.fizetesiHatarido ?? undefined,
                 fizetve: r.fizetve ?? undefined,
                 keszlet: r.sorok.some((s) => s.allapot === "keszlet"),
@@ -94,7 +108,7 @@ export const bizonylatCashflowApi = {
     const igazolasok = new Map(
       (
         await Teljesitesigazolas.find({ _id: { $in: igazolasIds } })
-          .select("ajanlatId projektId")
+          .select("ajanlatId projektId alairas.alairtAt")
           .lean()
           .exec()
       ).map((i) => [String(i._id), i]),
@@ -111,6 +125,7 @@ export const bizonylatCashflowApi = {
           ? Math.round(r.sorok.reduce((o, s) => o + s.mennyiseg * s.nettoEgysegar, 0))
           : undefined,
         kiallitva: r.kiallitva?.toISOString(),
+        teljesites: (r.teljesites ?? ig?.alairas?.alairtAt ?? r.kiallitva)?.toISOString(),
         piszkozat: r.status.key === "piszkozat",
         esedekes: r.esedekes?.toISOString(),
         // A paid invoice without a payment date (imported data) falls back to its due date.

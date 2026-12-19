@@ -88,8 +88,11 @@ export type KoltsegListItem = {
   tipus: string;
   leiras?: string;
   osszeg: number;
+  /** Missing on older records: 27 % is assumed. */
+  afaKulcs?: number;
   penznem: string;
   datum: string;
+  fizetve?: string;
   rogzitoNev: string;
   bizonylatMediaId?: string;
   archivalt: boolean;

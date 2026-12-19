@@ -3,6 +3,7 @@ import { Button, Container } from "@erp/ui";
 import { PageHeader, Section } from "@/app/(dashboard)/partner/_components/form-ui";
 import { betoltCashflow } from "@/lib/penzugy/betolt";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
+import { afaIdoszakNev } from "@/lib/penzugy/cashflow";
 import { Csempek, Figyelmeztetesek, rovidNap } from "./_components/reszek";
 import { EgyenlegDiagram, ForgalomDiagram } from "./_components/diagramok";
 
@@ -89,13 +90,21 @@ export default async function PenzugyAttekintesPage() {
       {c.afa.length > 0 && (
         <Section
           title="Becsült ÁFA-pozíció"
-          description="A kimenő és a bejövő számlák ÁFA-jának különbsége időszakonként. Becslés: a pontos összeget a könyvelő adja."
+          description="Kimenő számlák ÁFA-ja (teljesítés napja szerint) mínusz a levonható bejövő ÁFA, a negatív egyenleg a következő időszakra átvíve. Becslés, bevallásra nem használható: a pontos összeget a könyvelő adja."
         >
           <ul className="flex flex-col gap-1 text-sm">
             {c.afa.slice(-4).map((a) => (
-              <li key={a.idoszak} className="flex justify-between gap-2 border-t pt-1">
+              <li
+                key={a.idoszak}
+                className="flex flex-wrap justify-between gap-2 border-t pt-1"
+              >
                 <span>
-                  {a.idoszak.slice(0, 7)} — fizetési határidő {a.esedekes}
+                  {afaIdoszakNev(a.idoszak, c.afaIdoszak)} — fizetési határidő{" "}
+                  {a.esedekes}
+                  <span className="text-muted-foreground block text-xs">
+                    fizetendő ÁFA {penz(a.fizetendoAfa)} · levonható {penz(a.levonhato)}
+                    {a.atvitel > 0 ? ` · átvitt követelés ${penz(a.atvitel)}` : ""}
+                  </span>
                 </span>
                 <span>{penz(a.fizetendo)}</span>
               </li>

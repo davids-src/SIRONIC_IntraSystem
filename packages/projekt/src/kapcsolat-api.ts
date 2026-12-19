@@ -2,6 +2,7 @@
 import { connectDB } from "@erp/db-core";
 import { Projekt } from "./models/Projekt";
 import { ProjektKoltseg } from "./models/ProjektKoltseg";
+import type { KoltsegTipus } from "./constants";
 
 export type ProjektKapcsolat = {
   id: string;
@@ -20,10 +21,15 @@ export type ProjektKapcsolat = {
 export type ProjektKoltsegSor = {
   id: string;
   projektId: string;
+  tipus: KoltsegTipus;
   leiras: string;
+  /** Net. */
   osszeg: number;
+  /** Missing on older records (27 % assumed, paid on `nap`). */
+  afaKulcs?: number;
   penznem: string;
   nap: string;
+  fizetve?: string;
 };
 
 const nap = (d?: Date) => d?.toISOString().slice(0, 10);
@@ -65,10 +71,13 @@ export const projektKapcsolatApi = {
     return rows.map((r) => ({
       id: String(r._id),
       projektId: r.projektId,
+      tipus: r.tipus,
       leiras: r.leiras || r.tipus,
       osszeg: r.osszeg,
+      afaKulcs: r.afaKulcs ?? undefined,
       penznem: r.penznem,
       nap: r.datum.toISOString().slice(0, 10),
+      fizetve: nap(r.fizetve),
     }));
   },
 

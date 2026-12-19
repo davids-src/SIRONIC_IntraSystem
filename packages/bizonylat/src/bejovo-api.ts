@@ -491,6 +491,27 @@ export const bejovoApi = {
    * Marks every unpaid invoice due before the day as paid on its due date — for the history
    * that was settled before payments were tracked here.
    */
+  /** Finance settings of one invoice: the project it is a cost of and its VAT treatment. */
+  async penzugyiAdatok(
+    id: string,
+    adat: { projektId?: string; afaNemLevonhato: boolean; forditottAdozas: boolean },
+  ): Promise<BejovoResult> {
+    if (!Types.ObjectId.isValid(id)) return hiba("A számla nem található.");
+    await connectDB();
+    const r = await BejovoSzamla.updateOne(
+      { _id: id },
+      {
+        $set: {
+          afaNemLevonhato: adat.afaNemLevonhato,
+          forditottAdozas: adat.forditottAdozas,
+          ...(adat.projektId ? { projektId: adat.projektId } : {}),
+        },
+        ...(adat.projektId ? {} : { $unset: { projektId: 1 } }),
+      },
+    );
+    return r.matchedCount ? { ok: true } : hiba("A számla nem található.");
+  },
+
   async fizetveElotte(
     nap: string,
   ): Promise<{ ok: true; db: number } | { ok: false; message: string }> {
@@ -622,6 +643,10 @@ export const bejovoApi = {
       penznem: d.penznem,
       netto: d.netto,
       nettoHuf: d.nettoHuf,
+      afa: d.afa ?? undefined,
+      projektId: d.projektId || undefined,
+      afaNemLevonhato: Boolean(d.afaNemLevonhato),
+      forditottAdozas: Boolean(d.forditottAdozas),
       sorok,
     };
   },

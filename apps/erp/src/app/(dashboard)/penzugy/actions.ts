@@ -126,6 +126,18 @@ export async function koltsegKapcsolasAction(
   return valasz(await penzugyApi.kapcsolKoltseg(koltseg, szamla), "Összekapcsolva.");
 }
 
+/** One click on a suggested pair. */
+export async function koltsegParositasAction(
+  projektKoltsegId: string,
+  bejovoSzamlaId: string,
+) {
+  await irando();
+  return valasz(
+    await penzugyApi.kapcsolKoltseg(projektKoltsegId, bejovoSzamlaId),
+    "Összekapcsolva.",
+  );
+}
+
 export async function koltsegLevalasztasAction(projektKoltsegId: string) {
   await irando();
   return valasz(await penzugyApi.kapcsolKoltseg(projektKoltsegId, null), "Leválasztva.");

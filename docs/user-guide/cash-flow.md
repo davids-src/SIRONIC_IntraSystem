@@ -26,13 +26,24 @@ permissions:
 2. **Fizetési ütemterv**: ami még nincs kiszámlázva. A kiszámlázott összeg a legkorábbi részletekből levonódik.
 3. **Becslés**: ütemterv nélkül a hátralék az elfogadás után 30 nappal.
 4. **Szállítói (NAV) számla**: a fizetési határidő napján (határidő nélkül kiállítás + 8 nap).
-5. **Projektköltség**: a költség napján (nettó összeg).
+5. **Projektköltség**: **bruttó** összeggel (nettó × a költségnél megadott ÁFA-kulcs). A kifizetett a fizetés napján, a még ki nem fizetett a költség napján. A típus adja a kategóriát: anyag → „Projekt anyag”, üzemanyag / parkolás / autópálya / szállás → „Utazás”, egyéb → „Egyéb kiadás”. A régebben, ÁFA-kulcs nélkül rögzített költségnél a rendszer 27 %-ot és a költség napján történt fizetést **feltételez** — ezt a költség szerkesztésével pontosíthatod.
 6. **Egyedi és ismétlődő tételek**: lásd [Kiadások és tételek](/help/penzugy-tetelek).
-7. **ÁFA becslés**: a kimenő és bejövő számlák ÁFA-különbsége, a beállított napon. Ha az adott hónapra kézzel is felviszel „ÁFA” kategóriájú tételt, az váltja ki a becslést.
+7. **ÁFA becslés**: lásd lent.
 
 Ami le van járva és nincs fizetettnek jelölve, az az első hétben marad, „Lejárt” jelzéssel.
 
 A **függő** (elküldött, meg nem válaszolt) ajánlatok pénze soha nincs benne az egyenlegben, külön soron látszik.
+
+## ÁFA becslés
+
+A becslés **nem bevallás**, a pontos összeget a könyvelő adja. Így számol:
+
+- **Fizetendő ÁFA**: a kimenő (Billingo) számlák ÁFA-ja a **teljesítés napja** szerinti időszakban. Ha a számlán nincs külön teljesítési nap, az aláírt teljesítésigazolás napja, ennek hiányában a kiállítás napja számít.
+- **Levonható ÁFA**: a NAV-ból letöltött szállítói számlák ÁFA-ja a teljesítésük napja szerint. Ami a számla adatlapján **„nem vonható le”** jelölést kapott, az kimarad; a **fordított adózású** számla ÁFÁ-ját (nettó × 27 %) a rendszer mindkét oldalra beírja, így levonható esetben nullát ad.
+- **Negatív egyenleg**: átkerül a következő időszakra (átvitt követelés), és csökkenti a következő fizetendőt. Visszaigénylést nem számol.
+- **Időszak**: havi, negyedéves vagy éves. Havi és negyedéves bevallásnál a fizetés a következő hónap beállított napján (alapból 20.), évesnél a következő év február 25-én esedékes. Ha a nap hétvégére vagy ünnepnapra esik, a következő munkanapra csúszik.
+- Ha az adott hónapra kézzel is felviszel „ÁFA” kategóriájú tételt, az váltja ki a becslést.
+- Csak a forintos számlák számítanak. A projektre kézzel rögzített költség ÁFÁ-ja nem levonható a becslésben: levonni csak a cég nevére szóló számla alapján lehet, az pedig a NAV-ból jön — kapcsold össze a kettőt.
 
 ## Fizetési ütemterv megadása
 

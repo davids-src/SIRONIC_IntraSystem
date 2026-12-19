@@ -90,6 +90,11 @@ export type BejovoSzamlaDetail = {
   penznem: string;
   netto?: number;
   nettoHuf?: number;
+  afa?: number;
+  /** The project the whole invoice is a cost of. */
+  projektId?: string;
+  afaNemLevonhato: boolean;
+  forditottAdozas: boolean;
   sorok: BejovoSorDto[];
 };
 

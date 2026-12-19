@@ -46,9 +46,55 @@ export function napHozzaad(nap: string, n: number): string {
   return szoveg(d);
 }
 
+/** Easter Sunday of a year (anonymous Gregorian algorithm). */
+function husvet(ev: number): string {
+  const a = ev % 19;
+  const b = Math.floor(ev / 100);
+  const c = ev % 100;
+  const h =
+    (19 * a +
+      b -
+      Math.floor(b / 4) -
+      Math.floor((b - Math.floor((8 * b + 13) / 25)) / 3) +
+      15) %
+    30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const honap = Math.floor((h + l - 7 * m + 114) / 31);
+  const nap = ((h + l - 7 * m + 114) % 31) + 1;
+  return szoveg(new Date(Date.UTC(ev, honap - 1, nap, 12)));
+}
+
+const FIX_UNNEPEK = [
+  "01-01",
+  "03-15",
+  "05-01",
+  "08-20",
+  "10-23",
+  "11-01",
+  "12-24",
+  "12-25",
+  "12-26",
+];
+
+/**
+ * Hungarian public holidays (Mt. 102. §): the fixed days plus Good Friday, Easter Monday and
+ * Whit Monday. Swapped working Saturdays (government decree, year by year) are not known here.
+ */
+export function unnepnap(nap: string): boolean {
+  if (FIX_UNNEPEK.includes(nap.slice(5))) return true;
+  const h = husvet(Number(nap.slice(0, 4)));
+  return [napHozzaad(h, -2), napHozzaad(h, 1), napHozzaad(h, 50)].includes(nap);
+}
+
+/** The day itself if it is a working day, else the next working day. */
 export function munkanap(nap: string): string {
-  const d = napbol(nap).getUTCDay();
-  return d === 6 ? napHozzaad(nap, 2) : d === 0 ? napHozzaad(nap, 1) : nap;
+  let n = nap;
+  for (;;) {
+    const d = napbol(n).getUTCDay();
+    if (d !== 0 && d !== 6 && !unnepnap(n)) return n;
+    n = napHozzaad(n, 1);
+  }
 }
 
 /** Day `n` of the month `honap` months after January of `ev`, clamped to the month end. */

@@ -90,8 +90,10 @@ function toKoltseg(d: IProjektKoltseg, projektNev?: string): KoltsegListItem {
     tipus: d.tipus,
     leiras: d.leiras,
     osszeg: d.osszeg,
+    afaKulcs: d.afaKulcs ?? undefined,
     penznem: d.penznem,
     datum: iso(d.datum) as string,
+    fizetve: iso(d.fizetve),
     rogzitoNev: d.rogzitoNev,
     bizonylatMediaId: d.bizonylatMediaId,
     archivalt: d.archivalt,
@@ -102,6 +104,7 @@ function koltsegMezok(d: ReturnType<typeof koltsegSchema.parse>) {
   const set: Record<string, unknown> = {
     tipus: d.tipus,
     osszeg: d.osszeg,
+    afaKulcs: d.afaKulcs,
     penznem: d.penznem,
     datum: nap(d.datum),
   };
@@ -110,6 +113,8 @@ function koltsegMezok(d: ReturnType<typeof koltsegSchema.parse>) {
     if (d[k] !== undefined) set[k] = d[k];
     else unset[k] = "";
   }
+  if (d.fizetve) set.fizetve = nap(d.fizetve);
+  else unset.fizetve = "";
   return { set, unset };
 }
 

@@ -187,13 +187,17 @@ describe("double counting", () => {
     penznem: "HUF",
     brutto: 127,
     afa: 27,
+    netto: 100,
     kiallitas: "2027-01-05",
     hatarido: "2027-01-20",
     keszlet: true,
+    afaNemLevonhato: false,
+    forditottAdozas: false,
   };
   const koltseg = {
     id: "k1",
     projektId: "p1",
+    tipus: "anyag" as const,
     leiras: "Kábel",
     osszeg: 100,
     penznem: "HUF",
@@ -234,7 +238,14 @@ describe("double counting", () => {
     ];
     const c = run({ szamlak, bejovo: [bejovo] });
     expect(c.afa).toEqual([
-      { idoszak: "2027-01-01", fizetendo: 243, esedekes: "2027-02-22" },
+      {
+        idoszak: "2027-01-01",
+        fizetendoAfa: 270,
+        levonhato: 27,
+        fizetendo: 243,
+        atvitel: 0,
+        esedekes: "2027-02-22",
+      },
     ]);
     expect(c.tetelek.filter((t) => t.fajta === "afa")).toHaveLength(1);
     const kezivel = run({

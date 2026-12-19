@@ -59,7 +59,13 @@ Kikapcsolni az érintett tétel kártyáján a **Kikapcsolás** gombbal lehet; a
 
 ## Fizetés és cash flow
 
-A letöltés a végösszeget, a fizetési határidőt és módot is eltárolja. A kifizetetlen számla a [Cash flow](/help/cash-flow) kiadásai között szerepel; fizetettnek a [Kiadások és tételek](/help/penzugy-tetelek) oldalon jelölheted. A sztornózott és a sztornó számla nem számít.
+A letöltés a végösszeget, a fizetési határidőt és módot is eltárolja. A kifizetetlen számla a [Cash flow](/help/cash-flow) kiadásai között szerepel; fizetettnek a [Kiadások és tételek](/help/penzugy-tetelek) oldalon jelölheted (a NAV a kifizetést nem tudja). A sztornózott és a sztornó számla nem számít.
+
+A számla adatlapján a **Pénzügy és ÁFA** résznél (`bizonylat:bejovo:write`):
+
+- **Projekt**: a teljes számla ennek a projektnek a költsége lesz (projektnézet, eredménykimutatás).
+- **Az ÁFA-ja nem vonható le**: a pénzügyi ÁFA-becslés nem vonja le (pl. személyautó üzemanyaga).
+- **Fordított adózású**: az ÁFÁ-t a becslés a nettó 27 %-ával mindkét oldalra beírja.
 
 ## Módosító és sztornó számlák
 

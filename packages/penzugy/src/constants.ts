@@ -25,6 +25,7 @@ export const BEVETEL_KATEGORIAK = {
 
 export const KIADAS_KATEGORIAK = {
   anyag: "Projekt anyag és alvállalkozó",
+  utazas: "Utazás (üzemanyag, parkolás, autópálya, szállás)",
   szallito: "Szállítói számlák",
   ber: "Bér",
   ado: "Adók és járulékok",
@@ -47,10 +48,16 @@ export const PENZNEMEK = ["HUF", "EUR", "USD"] as const;
 export const GYAKORISAGOK = ["heti", "havi"] as const;
 export type Gyakorisag = (typeof GYAKORISAGOK)[number];
 
-export const AFA_IDOSZAKOK = ["havi", "negyedeves", "nincs"] as const;
+export const AFA_IDOSZAKOK = ["havi", "negyedeves", "eves", "nincs"] as const;
 export type AfaIdoszak = (typeof AFA_IDOSZAKOK)[number];
 export const AFA_IDOSZAK_LABELS: Record<AfaIdoszak, string> = {
   havi: "Havi bevallás",
   negyedeves: "Negyedéves bevallás",
+  eves: "Éves bevallás (befizetés február 25.)",
   nincs: "Ne becsüljön ÁFÁ-t",
 };
+
+/** Hungarian VAT rates (Áfa tv. 82. §); 0 = exempt, outside the scope or reverse charge. */
+export const AFA_KULCSOK = [27, 18, 5, 0] as const;
+/** Rate assumed for a project expense recorded before the rate was asked. */
+export const ALAP_AFA_KULCS = 27;

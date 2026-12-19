@@ -381,8 +381,10 @@ function koltsegInput(fd: FormData) {
     tipus: fd.get("tipus") ?? "",
     leiras: fd.get("leiras") || undefined,
     osszeg: fd.get("osszeg") ?? "",
+    afaKulcs: fd.get("afaKulcs") ?? "27",
     penznem: fd.get("penznem") || "HUF",
     datum: fd.get("datum") ?? "",
+    fizetve: fd.get("fizetve") || undefined,
     bizonylatMediaId: fd.get("bizonylatMediaId") || undefined,
     munkalapId: fd.get("munkalapId") || undefined,
   };

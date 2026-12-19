@@ -101,6 +101,46 @@ export function KoltsegForm({
             required
           />
         </Field>
+        <Field
+          label="ÁFA-kulcs"
+          htmlFor="afaKulcs"
+          error={err?.afaKulcs?.[0]}
+          hint={
+            koltseg && koltseg.afaKulcs === undefined
+              ? "Régi rögzítés: eddig 27 %-ot feltételezett a rendszer."
+              : "A cash flow ezzel számolja a bruttó kifizetést."
+          }
+        >
+          <SearchSelect
+            id="afaKulcs"
+            name="afaKulcs"
+            defaultValue={String(koltseg?.afaKulcs ?? 27)}
+            className={SELECT_CLASS}
+          >
+            <option value="27">27 %</option>
+            <option value="18">18 %</option>
+            <option value="5">5 %</option>
+            <option value="0">0 % (mentes, AAM, fordított adózás)</option>
+          </SearchSelect>
+        </Field>
+        <Field
+          label="Kifizetve"
+          htmlFor="fizetve"
+          error={err?.fizetve?.[0]}
+          hint="Üresen hagyva még fizetendő: a cash flow a dátum napján várja."
+        >
+          <Input
+            id="fizetve"
+            name="fizetve"
+            type="date"
+            defaultValue={
+              koltseg
+                ? (koltseg.fizetve?.slice(0, 10) ??
+                  (koltseg.afaKulcs === undefined ? koltseg.datum?.slice(0, 10) : ""))
+                : ma
+            }
+          />
+        </Field>
         <Field label="Pénznem" htmlFor="penznem">
           <Input
             id="penznem"

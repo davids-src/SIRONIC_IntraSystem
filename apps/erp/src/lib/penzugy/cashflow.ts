@@ -12,9 +12,10 @@
  * An unpaid item whose day has passed stays in the first week.
  */
 import type { CashflowAjanlat, Utemezes, UtemezesTetel } from "@erp/ertekesites";
-import type { ProjektKapcsolat, ProjektKoltsegSor } from "@erp/projekt";
+import type { KoltsegTipus, ProjektKapcsolat, ProjektKoltsegSor } from "@erp/projekt";
 import type { CashflowBejovo, CashflowSzamla } from "@erp/bizonylat";
 import {
+  ALAP_AFA_KULCS,
   ALAP_BEALLITAS,
   elofordulasok,
   kategoriaIranya,
@@ -85,6 +86,8 @@ export type Mozgas = {
   megnevezes: string;
   href: string;
   projektId?: string;
+  /** Estimated from incomplete data (an older project expense: VAT rate and payment assumed). */
+  feltetelezett?: boolean;
 };
 
 export type CashflowTetel = Mozgas & {
@@ -144,7 +147,18 @@ export type PenznemOsszesito = {
   napok: Array<{ nap: string; egyenleg: number }>;
 };
 
-export type AfaBecsles = { idoszak: string; fizetendo: number; esedekes: string };
+export type AfaBecsles = {
+  idoszak: string;
+  /** Output VAT of the period (performance day), reverse charge included. */
+  fizetendoAfa: number;
+  /** Deductible input VAT of the period. */
+  levonhato: number;
+  /** Payable after the carried-over credit; 0 when the period ends in credit. */
+  fizetendo: number;
+  /** Credit carried to the next period (Áfa tv. 131. §), positive. */
+  atvitel: number;
+  esedekes: string;
+};
 
 export type Cashflow = {
   ma: string;
@@ -194,6 +208,23 @@ const napja = (iso: string) => budapestNap(new Date(iso));
 const kerek = (n: number) => Math.round(n * 100) / 100;
 const elojeles = (m: Pick<Mozgas, "irany" | "osszeg">) =>
   m.irany === "bevetel" ? m.osszeg : -m.osszeg;
+
+/** Category of a project expense type. */
+export const KOLTSEG_KATEGORIA: Record<KoltsegTipus, Kategoria> = {
+  anyag: "anyag",
+  uzemanyag: "utazas",
+  parkolas: "utazas",
+  autopalya: "utazas",
+  szallas: "utazas",
+  egyeb: "egyeb_kiadas",
+};
+
+/** Gross of a project expense; older records without a rate get the default one. */
+export const koltsegBrutto = (k: Pick<ProjektKoltsegSor, "osszeg" | "afaKulcs">) =>
+  kerek(k.osszeg * (1 + (k.afaKulcs ?? ALAP_AFA_KULCS) / 100));
+
+/** VAT rate assumed for reverse-charge purchases (construction work is 27 %). */
+const FORDITOTT_KULCS = 0.27;
 
 const KATEGORIA_TIPUSBOL = {
   datum: "vevo",
@@ -453,17 +484,20 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
       szamlaProjekt.set(szamlaId, k.projektId);
       continue;
     }
+    // Older records never asked for the rate or the payment: paid on their day.
+    const regi = k.afaKulcs === undefined;
     felvesz({
-      nap: k.nap,
+      nap: k.fizetve ?? k.nap,
       penznem: k.penznem,
-      osszeg: k.osszeg,
-      kategoria: "anyag",
+      osszeg: koltsegBrutto(k),
+      kategoria: KOLTSEG_KATEGORIA[k.tipus] ?? "anyag",
       fajta: "koltseg",
-      fizetve: k.nap <= ma,
+      fizetve: Boolean(k.fizetve) || (regi && k.nap <= ma),
       partnerNev: projektek.get(k.projektId)?.partnerNev ?? "",
       megnevezes: k.leiras,
-      href: `/projekt/${k.projektId}`,
+      href: `/projekt/koltsegek/${k.id}`,
       projektId: k.projektId,
+      ...(regi ? { feltetelezett: true } : {}),
     });
   }
 
@@ -516,47 +550,30 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
       partnerNev: s.szallitoNev,
       megnevezes: s.szamlaszam,
       href: `/bizonylat/bejovo/${s.id}`,
-      projektId: szamlaProjekt.get(s.id),
+      projektId: s.projektId ?? szamlaProjekt.get(s.id),
     });
   }
 
   // ── VAT estimate from the invoices (HUF) ──
-  const afa: AfaBecsles[] = [];
-  if (beallitas.afaIdoszak !== "nincs") {
-    const hossz = beallitas.afaIdoszak === "havi" ? 1 : 3;
-    /** First day of the VAT period of a day. */
-    const idoszak = (nap: string) => {
-      const honap = Number(nap.slice(5, 7)) - 1;
-      return honapNap(nap, -(honap % hossz), 1);
-    };
-    const osszegek = new Map<string, number>();
-    const hozzaad = (nap: string, n: number) =>
-      osszegek.set(idoszak(nap), (osszegek.get(idoszak(nap)) ?? 0) + n);
-    for (const s of b.szamlak) {
-      if (s.piszkozat || s.penznem !== "HUF" || s.netto === undefined || !s.kiallitva)
-        continue;
-      hozzaad(napja(s.kiallitva), s.osszeg - s.netto);
-    }
-    for (const s of b.bejovo ?? []) if (s.penznem === "HUF") hozzaad(s.kiallitas, -s.afa);
+  const afa = afaBecsles(b.szamlak, b.bejovo ?? [], beallitas);
+  {
     const hatar = lezart("HUF") ?? napHozzaad(ma, -1);
     // A VAT payment typed in by hand replaces the estimate of that month.
     const kezi = new Set(
       mozgasok.filter((m) => m.kategoria === "afa").map((m) => m.nap.slice(0, 7)),
     );
-    for (const [kezdet, osszeg] of [...osszegek].sort()) {
-      const esedekes = munkanap(honapNap(kezdet, hossz, beallitas.afaNap));
-      if (osszeg < 1) continue;
-      afa.push({ idoszak: kezdet, fizetendo: kerek(osszeg), esedekes });
-      if (esedekes <= hatar || kezi.has(esedekes.slice(0, 7))) continue;
+    for (const a of afa) {
+      if (a.fizetendo < 1 || a.esedekes <= hatar || kezi.has(a.esedekes.slice(0, 7)))
+        continue;
       felvesz({
-        nap: esedekes,
+        nap: a.esedekes,
         penznem: "HUF",
-        osszeg: kerek(osszeg),
+        osszeg: a.fizetendo,
         kategoria: "afa",
         fajta: "afa",
         fizetve: false,
         partnerNev: "NAV",
-        megnevezes: `ÁFA ${kezdet.slice(0, 7)}${hossz > 1 ? " negyedév" : ""}`,
+        megnevezes: `ÁFA ${afaIdoszakNev(a.idoszak, beallitas.afaIdoszak)}`,
         href: "/penzugy/tetelek",
       });
     }
@@ -760,4 +777,69 @@ export function projektPenzek(mozgasok: Mozgas[], ma: string): ProjektPenz[] {
     }
   }
   return [...ki.values()].map(({ allas: _allas, ...p }) => p);
+}
+
+const AFA_HOSSZ = { havi: 1, negyedeves: 3, eves: 12 } as const;
+
+export function afaIdoszakNev(kezdet: string, idoszak: Beallitas["afaIdoszak"]): string {
+  if (idoszak === "eves") return `${kezdet.slice(0, 4)} év`;
+  if (idoszak === "negyedeves")
+    return `${kezdet.slice(0, 4)} Q${Math.floor(Number(kezdet.slice(5, 7)) / 3) + 1}`;
+  return kezdet.slice(0, 7);
+}
+
+/**
+ * Estimated VAT per return period (HUF invoices only). Output VAT goes by the performance
+ * day of our invoices, input VAT by the performance day of the supplier invoices. Reverse
+ * charge adds the self-assessed tax on both sides; a non-deductible invoice adds none.
+ * A credit is carried to the next period, never refunded. An estimate, not a return.
+ */
+export function afaBecsles(
+  szamlak: CashflowSzamla[],
+  bejovo: CashflowBejovo[],
+  beallitas: Beallitas,
+): AfaBecsles[] {
+  if (beallitas.afaIdoszak === "nincs") return [];
+  const hossz = AFA_HOSSZ[beallitas.afaIdoszak];
+  /** First day of the VAT period of a day. */
+  const idoszak = (nap: string) => {
+    const honap = Number(nap.slice(5, 7)) - 1;
+    return honapNap(nap, -(honap % hossz), 1);
+  };
+  const ki = new Map<string, number>();
+  const be = new Map<string, number>();
+  const hozzaad = (m: Map<string, number>, nap: string, n: number) =>
+    m.set(idoszak(nap), (m.get(idoszak(nap)) ?? 0) + n);
+  for (const s of szamlak) {
+    if (s.piszkozat || s.penznem !== "HUF" || s.netto === undefined) continue;
+    const nap = s.teljesites ?? s.kiallitva;
+    if (!nap) continue;
+    hozzaad(ki, napja(nap), s.osszeg - s.netto);
+  }
+  for (const s of bejovo) {
+    if (s.penznem !== "HUF") continue;
+    const nap = s.teljesites ?? s.kiallitas;
+    const ado = s.forditottAdozas ? kerek(s.netto * FORDITOTT_KULCS) : s.afa;
+    if (s.forditottAdozas) hozzaad(ki, nap, ado);
+    hozzaad(be, nap, s.afaNemLevonhato ? 0 : ado);
+  }
+  let atvitt = 0;
+  return [...new Set([...ki.keys(), ...be.keys()])].sort().map((kezdet) => {
+    const fizetendoAfa = kerek(ki.get(kezdet) ?? 0);
+    const levonhato = kerek(be.get(kezdet) ?? 0);
+    const egyenleg = kerek(fizetendoAfa - levonhato - atvitt);
+    atvitt = egyenleg < 0 ? -egyenleg : 0;
+    const esedekes =
+      beallitas.afaIdoszak === "eves"
+        ? munkanap(`${Number(kezdet.slice(0, 4)) + 1}-02-25`)
+        : munkanap(honapNap(kezdet, hossz, beallitas.afaNap));
+    return {
+      idoszak: kezdet,
+      fizetendoAfa,
+      levonhato,
+      fizetendo: Math.max(0, egyenleg),
+      atvitel: atvitt,
+      esedekes,
+    };
+  });
 }

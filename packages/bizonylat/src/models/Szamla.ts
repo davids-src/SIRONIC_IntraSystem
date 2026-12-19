@@ -18,6 +18,8 @@ export interface ISzamla extends Document, StatusTrackingFields {
   osszeg: number;
   penznem: string;
   kiallitva?: Date;
+  /** Performance date (Áfa tv. 55–58. §); missing: the signed certificate or issue day. */
+  teljesites?: Date;
   esedekes?: Date;
   kifizetve?: Date;
   archivalt: boolean;
@@ -56,6 +58,7 @@ const SzamlaSchema = withStatusTracking(
       osszeg: { type: Number, default: 0 },
       penznem: { type: String, default: "HUF" },
       kiallitva: Date,
+      teljesites: Date,
       esedekes: Date,
       kifizetve: Date,
       archivalt: { type: Boolean, default: false },

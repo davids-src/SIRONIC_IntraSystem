@@ -15,7 +15,7 @@ A rögzítéshez „Pénzügyi tételek kezelése” jog kell.
 
 ## Ismétlődő tételek
 
-Bér, adók és járulékok, bérleti díj, előfizetés, törlesztés. Add meg a megnevezést, a kategóriát (ez dönti el, hogy bevétel vagy kiadás), **bruttó** összeget, a kezdetet, igény szerint a véget, és a gyakoriságot: minden N-edik héten vagy hónapban, a hónap adott napján. A hónap végén túli nap a hónap utolsó napja lesz; a hétvégére eső nap hétfőre csúszik (az ünnepnapokat a rendszer nem veszi figyelembe).
+Bér, adók és járulékok, bérleti díj, előfizetés, törlesztés. Add meg a megnevezést, a kategóriát (ez dönti el, hogy bevétel vagy kiadás), **bruttó** összeget, a kezdetet, igény szerint a véget, és a gyakoriságot: minden N-edik héten vagy hónapban, a hónap adott napján. A hónap végén túli nap a hónap utolsó napja lesz; a hétvégére vagy ünnepnapra eső nap a következő munkanapra csúszik (a kormány által évente áthelyezett szombati munkanapokat a rendszer nem ismeri).
 
 A tételt lenyitva egy-egy alkalom **kihagyható**, más összegre **átírható**, **áttehető** vagy **fizetettnek** jelölhető.
 
@@ -31,7 +31,7 @@ A NAV-ból letöltött számlák közül, amelyek még nincsenek fizetve. A kés
 
 ## Projektköltség és bejövő számla
 
-Ha ugyanaz a pénz projektköltségként és NAV-számlaként is szerepel, kapcsold össze, hogy egyszer számítson.
+Ha ugyanaz a pénz projektköltségként és NAV-számlaként is szerepel, kapcsold össze, hogy egyszer számítson. A **Lehetséges duplikációk** lista felajánlja azokat a párokat, ahol a számla bruttója (vagy nettója) egyezik a költséggel, és a két nap legfeljebb 15 napra van egymástól — az **Ugyanaz — összekapcsolás** gombbal egy kattintással összekötheted. Egy NAV-számla a saját adatlapján közvetlenül is projekthez rendelhető.
 
 Törlés helyett **Archiválás** van.
 

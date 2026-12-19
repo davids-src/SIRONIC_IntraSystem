@@ -21,6 +21,8 @@ import {
   Section,
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
+import { koltsegBrutto } from "@/lib/penzugy/cashflow";
+import { lehetsegesDuplikatumok } from "@/lib/penzugy/duplikatum";
 import { ActionButton, ActionForm } from "../_components/urlapok";
 import { TetelMezok } from "./mezok";
 import {
@@ -31,6 +33,7 @@ import {
   kivetelAction,
   koltsegKapcsolasAction,
   koltsegLevalasztasAction,
+  koltsegParositasAction,
   szabalyAction,
   tetelAction,
   tetelFizetveAction,
@@ -76,6 +79,7 @@ export default async function TetelekPage({
     kapcsolatok.map((k) => [k.projektKoltsegId, k.bejovoSzamlaId]),
   );
   const szamlaNev = new Map(szamlaOpciok.map((o) => [o.value, o.label]));
+  const duplikatumok = lehetsegesDuplikatumok(koltsegek, bejovo.szamlak, kapcsolatok);
 
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-5">
@@ -392,7 +396,7 @@ export default async function TetelekPage({
                   .filter((k) => !kapcsolt.has(k.id))
                   .map((k) => ({
                     value: k.id,
-                    label: `${k.nap} · ${k.leiras} · ${penz(k.osszeg, k.penznem)}`,
+                    label: `${k.nap} · ${k.leiras} · ${penz(koltsegBrutto(k), k.penznem)} bruttó`,
                   }))}
               />
               <NativeSelect
@@ -404,6 +408,48 @@ export default async function TetelekPage({
             </div>
           </ActionForm>
         )}
+        {duplikatumok.length > 0 && (
+          <div className="flex flex-col gap-1 text-sm">
+            <p className="font-medium">
+              Lehetséges duplikációk ({duplikatumok.length}) — azonos összeg, közeli nap:
+            </p>
+            <ul className="flex flex-col gap-1">
+              {duplikatumok.map((d) => (
+                <li
+                  key={d.koltseg.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t pt-1"
+                >
+                  <span>
+                    <Badge variant="warning">Ellenőrizd</Badge>{" "}
+                    <Link
+                      className="underline"
+                      href={`/projekt/koltsegek/${d.koltseg.id}`}
+                    >
+                      {d.koltseg.leiras}
+                    </Link>{" "}
+                    ({d.koltseg.nap}, {penz(koltsegBrutto(d.koltseg), d.koltseg.penznem)})
+                    ≈{" "}
+                    <Link className="underline" href={`/bizonylat/bejovo/${d.szamla.id}`}>
+                      {d.szamla.szallitoNev} · {d.szamla.szamlaszam}
+                    </Link>{" "}
+                    ({d.szamla.kiallitas}, {penz(d.szamla.brutto, d.szamla.penznem)})
+                  </span>
+                  {irhat && (
+                    <ActionButton
+                      action={koltsegParositasAction.bind(
+                        null,
+                        d.koltseg.id,
+                        d.szamla.id,
+                      )}
+                    >
+                      Ugyanaz — összekapcsolás
+                    </ActionButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <ul className="flex flex-col gap-1 text-sm">
           {koltsegek
             .filter((k) => kapcsolt.has(k.id))
@@ -413,7 +459,7 @@ export default async function TetelekPage({
                 className="flex flex-wrap items-center justify-between gap-2 border-t pt-1"
               >
                 <span>
-                  {k.leiras} ({penz(k.osszeg, k.penznem)}) ↔{" "}
+                  {k.leiras} ({penz(koltsegBrutto(k), k.penznem)}) ↔{" "}
                   {szamlaNev.get(kapcsolt.get(k.id)!) ?? "törölt számla"}
                 </span>
                 {irhat && (

@@ -3,6 +3,7 @@ import { ertekesitesCashflowApi } from "@erp/ertekesites";
 import { projektKapcsolatApi } from "@erp/projekt";
 import { bizonylatCashflowApi } from "@erp/bizonylat";
 import { penzugyApi } from "@erp/penzugy";
+import type { Beallitas } from "@erp/penzugy/client";
 import { cashflowSzamitas, type Cashflow } from "./cashflow";
 import { figyelmeztetesek, type Figyelmeztetes } from "./figyelmeztetesek";
 
@@ -11,6 +12,7 @@ export type BetoltottCashflow = Cashflow & {
   biztonsagiMinimum: number;
   /** Supplier invoices left out because their total was never downloaded. */
   hianyosBejovo: number;
+  afaIdoszak: Beallitas["afaIdoszak"];
 };
 
 export async function betoltCashflow(most = new Date()): Promise<BetoltottCashflow> {
@@ -58,5 +60,6 @@ export async function betoltCashflow(most = new Date()): Promise<BetoltottCashfl
     figyelmeztetesek: figyelmeztetesek(c, beallitas.biztonsagiMinimum),
     biztonsagiMinimum: beallitas.biztonsagiMinimum,
     hianyosBejovo: bejovo.hianyos,
+    afaIdoszak: beallitas.afaIdoszak,
   };
 }

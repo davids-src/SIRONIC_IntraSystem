@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elofordulasok, munkanap, type Szabaly } from "./szabaly";
+import { elofordulasok, munkanap, unnepnap, type Szabaly } from "./szabaly";
 
 const szabaly = (o: Partial<Szabaly>): Szabaly => ({
   id: "s",
@@ -68,5 +68,28 @@ describe("recurrence", () => {
       { eredetiNap: "2027-03-05", nap: "2027-03-05", osszeg: 100, fizetve: undefined },
       { eredetiNap: "2027-04-05", nap: "2027-03-15", osszeg: 100, fizetve: undefined },
     ]);
+  });
+});
+
+describe("Hungarian public holidays", () => {
+  it("knows the fixed and the Easter based days", () => {
+    // Easter 2027 is 28 March: Good Friday 26 March, Easter Monday 29 March, Whit Monday 17 May.
+    for (const n of [
+      "2027-01-01",
+      "2027-03-15",
+      "2027-03-26",
+      "2027-03-29",
+      "2027-05-17",
+      "2027-12-24",
+    ])
+      expect(unnepnap(n)).toBe(true);
+    expect(unnepnap("2027-03-25")).toBe(false);
+  });
+
+  it("moves a payment off holidays and the weekend after them", () => {
+    expect(munkanap("2027-03-15")).toBe("2027-03-16");
+    // Friday 26 March (Good Friday) → Saturday, Sunday, Easter Monday → Tuesday 30 March.
+    expect(munkanap("2027-03-26")).toBe("2027-03-30");
+    expect(munkanap("2026-12-24")).toBe("2026-12-28");
   });
 });

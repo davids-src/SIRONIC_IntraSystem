@@ -50,6 +50,12 @@ export interface IBejovoSzamla extends Document {
   nyitott: number;
   /** True once the automatic rules were run on it (they run once). */
   autoFeldolgozva: boolean;
+  /** Opaque project id: the whole invoice is a cost of that project. */
+  projektId?: string;
+  /** Its VAT may not be deducted (Áfa tv. 124–125. §, e.g. passenger car fuel). */
+  afaNemLevonhato?: boolean;
+  /** Reverse charge (Áfa tv. 142. §): we self-assess the VAT on its net. */
+  forditottAdozas?: boolean;
   createdAt: Date;
 }
 
@@ -93,6 +99,9 @@ const BejovoSzamlaSchema = new Schema<IBejovoSzamla>(
     sorok: { type: [SorSchema], default: [] },
     nyitott: { type: Number, default: 0 },
     autoFeldolgozva: { type: Boolean, default: false },
+    projektId: String,
+    afaNemLevonhato: Boolean,
+    forditottAdozas: Boolean,
   },
   { timestamps: true, collection: "bizonylat_bejovo_szamlak" },
 );

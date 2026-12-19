@@ -11,8 +11,12 @@ export interface IProjektKoltseg extends Document {
   leiras?: string;
   /** Net amount. */
   osszeg: number;
+  /** VAT rate in percent; missing on expenses recorded before it was asked (27 % assumed). */
+  afaKulcs?: number;
   penznem: string;
   datum: Date;
+  /** Day it was paid; missing = not paid yet (older records: paid on `datum`). */
+  fizetve?: Date;
   /** Media id of the receipt (supplied by the app). */
   bizonylatMediaId?: string;
   rogzitoId: string;
@@ -32,8 +36,10 @@ const ProjektKoltsegSchema = new Schema<IProjektKoltseg>(
     tipus: { type: String, enum: KOLTSEG_TIPUSOK, required: true },
     leiras: { type: String },
     osszeg: { type: Number, required: true },
+    afaKulcs: { type: Number },
     penznem: { type: String, required: true, default: "HUF" },
     datum: { type: Date, required: true },
+    fizetve: { type: Date },
     bizonylatMediaId: { type: String },
     rogzitoId: { type: String, required: true },
     rogzitoNev: { type: String, required: true },

@@ -133,3 +133,21 @@ export async function navKapcsolatAction(
   revalidatePath("/bizonylat/bejovo/beallitasok");
   return { success: true, message: "A NAV kapcsolat mentve." };
 }
+
+/** Project of the whole invoice and its VAT treatment (finance view, VAT estimate). */
+export async function penzugyiAdatokAction(
+  id: string,
+  _e: Allapot | null,
+  f: FormData,
+): Promise<Allapot> {
+  await requirePermission(P.bejovoWrite);
+  const r = await bejovoApi.penzugyiAdatok(id, {
+    projektId: String(f.get("projektId") ?? "") || undefined,
+    afaNemLevonhato: f.get("afaNemLevonhato") === "on",
+    forditottAdozas: f.get("forditottAdozas") === "on",
+  });
+  if (!r.ok) return { success: false, message: r.message };
+  frissit(id);
+  revalidatePath("/penzugy", "layout");
+  return { success: true, message: "Mentve." };
+}

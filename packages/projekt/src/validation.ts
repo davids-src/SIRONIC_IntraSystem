@@ -134,8 +134,15 @@ export const koltsegSchema = z.object({
     .union([z.number(), z.string().trim()])
     .transform((v) => Number(v))
     .refine((v) => Number.isFinite(v) && v >= 0, { message: "Érvénytelen összeg" }),
+  /** VAT rate in percent (27 / 18 / 5 / 0). */
+  afaKulcs: z.coerce
+    .number()
+    .refine((v) => [27, 18, 5, 0].includes(v), { message: "Válassz ÁFA-kulcsot" })
+    .default(27),
   penznem: z.string().trim().min(1).max(8).default("HUF"),
   datum: requiredDatum,
+  /** Paid on this day; empty = still to be paid. */
+  fizetve: optionalDatum,
   bizonylatMediaId: optionalText(100),
   munkalapId: optionalText(100),
 });
