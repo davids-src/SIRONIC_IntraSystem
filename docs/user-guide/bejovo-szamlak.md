@@ -24,6 +24,10 @@ A cégnek kiállított számlákat, ahogy a szállítók a NAV Online Számla re
 
 A jelszó és az aláírókulcs titkosítva tárolódik, és utána nem jeleníthető meg.
 
+Mentés után a **Kapcsolat tesztelése** gomb egy csak olvasó lekérdezéssel (a mai keltű számlák listája) ellenőrzi, hogy a NAV elfogadja-e az adatokat. Ha hibát ír, nézd meg a környezetet (teszt / éles), az adószámot és a technikai felhasználó jogosultságát.
+
+Az állapotot (beállítva-e, utolsó letöltés, könyvelésre váró és fizetetlen számlák) a [Pénzügyi áttekintés](/help/penzugy-attekintes) is mutatja.
+
 ## Letöltés
 
 Add meg, mely napok között kelt számlákat kéred, majd **Letöltés a NAV-tól**.
@@ -31,6 +35,10 @@ Add meg, mely napok között kelt számlákat kéred, majd **Letöltés a NAV-t�
 - Ugyanaz az időszak többször is letölthető: a már meglévő számla nem jön be még egyszer.
 - Egyszerre legfeljebb 50 új számla érkezik. Ha az üzenet szerint még van hátra, indítsd el újra.
 - Legfeljebb egy évet adhatsz meg egyszerre.
+
+### Napi automatikus letöltés
+
+A NAV kapcsolat oldalán bekapcsolható. Az ütemezett feladat naponta egyszer letölti az utolsó letöltés előtti 10 naptól (első alkalommal az elmúlt 30 naptól) a mai napig kelt új számlákat. **Automatikus könyvelést nem végez** — azt a következő kézi letöltés indítja, így a megjegyzett szabályok nem vesznek el. Az utolsó automatikus letöltés eredménye (új számlák, hiba) a NAV kapcsolat oldalán és a Pénzügyi áttekintésben látszik.
 
 ## Tételek könyvelése
 
@@ -76,5 +84,7 @@ Ezek külön számlaként jelennek meg, és az eredeti számla adatlapja figyelm
 - [Bevételezés](/help/keszlet-bevetelezes)
 - [Eszközök — lista és összesítő](/help/eszkoz-lista)
 - [Termék árlista](/help/arlista-termekek)
+- [Pénzügyi áttekintés](/help/penzugy-attekintes)
+- [Cash flow táblázat](/help/cash-flow)
 
 _Utolsó frissítés: 2026-12_

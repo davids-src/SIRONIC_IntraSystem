@@ -1,14 +1,23 @@
 import Link from "next/link";
 import { Button, Container } from "@erp/ui";
 import { PageHeader, Section } from "@/app/(dashboard)/partner/_components/form-ui";
+import { hasPermission } from "@erp/auth";
+import { bejovoApi } from "@erp/bizonylat";
+import { BIZONYLAT_PERMISSIONS as B } from "@erp/bizonylat/client";
 import { betoltCashflow } from "@/lib/penzugy/betolt";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
 import { afaIdoszakNev } from "@/lib/penzugy/cashflow";
 import { Csempek, Figyelmeztetesek, rovidNap } from "./_components/reszek";
 import { EgyenlegDiagram, ForgalomDiagram } from "./_components/diagramok";
+import { NavPanel } from "./_components/nav-panel";
 
 export default async function PenzugyAttekintesPage() {
-  const c = await betoltCashflow();
+  const [c, nav, beallithat, lathatja] = await Promise.all([
+    betoltCashflow(),
+    bejovoApi.getAllapot(),
+    hasPermission(B.bejovoBeallitas),
+    hasPermission(B.bejovoRead),
+  ]);
 
   return (
     <Container className="flex flex-col gap-4 md:gap-5">
@@ -89,6 +98,8 @@ export default async function PenzugyAttekintesPage() {
       })}
 
       <Figyelmeztetesek lista={c.figyelmeztetesek} />
+
+      <NavPanel a={nav} beallithat={beallithat} lathatja={lathatja} />
 
       {c.afa.length > 0 && (
         <Section

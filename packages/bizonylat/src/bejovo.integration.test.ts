@@ -233,3 +233,53 @@ describe("incoming invoices", () => {
     expect(await letolt(nav([kivonat("A-7")]), p)).toMatchObject({ automatikus: 0 });
   });
 });
+
+describe("scheduled NAV download", () => {
+  const kapcsolat = (napiLetoltes: boolean) =>
+    bejovoApi.mentKapcsolat({
+      adoszam: "12345678",
+      kornyezet: "teszt",
+      kapcsolatEmail: "it@example.com",
+      login: "u",
+      jelszo: "p",
+      alairokulcs: "k",
+      napiLetoltes,
+    });
+
+  it("runs only when switched on, once a day, and never books automatically", async () => {
+    const port = nav([kivonat("N-1")]);
+    expect(await bejovoApi.napiLetoltes(new Date(), port)).toEqual({ fut: false });
+    await kapcsolat(true);
+    const most = new Date();
+    expect(await bejovoApi.napiLetoltes(most, port)).toEqual({ fut: true, uj: 1 });
+    // Still waiting for a person: a later manual download may book it by the rules.
+    expect(await BejovoSzamla.findOne({ szamlaszam: "N-1" }).lean()).toMatchObject({
+      autoFeldolgozva: false,
+    });
+    expect(
+      await bejovoApi.napiLetoltes(new Date(most.getTime() + 3_600_000), port),
+    ).toEqual({ fut: false });
+    expect((await bejovoApi.getKapcsolat())!.utolsoAutomatikus).toMatchObject({ uj: 1 });
+    expect(await bejovoApi.getAllapot()).toMatchObject({
+      szamlak: 1,
+      konyvelendo: 1,
+      fizetetlen: 1,
+    });
+  });
+
+  it("tests the connection with a read-only call", async () => {
+    expect(await bejovoApi.kapcsolatTeszt(nav([]))).toEqual({ ok: true, db: 0 });
+    const hibas: NavPort = {
+      kivonat: async () => {
+        throw new Error("hálózat");
+      },
+      adat: async () => {
+        throw new Error("hálózat");
+      },
+    };
+    expect(await bejovoApi.kapcsolatTeszt(hibas)).toEqual({
+      ok: false,
+      message: "A NAV nem érhető el.",
+    });
+  });
+});

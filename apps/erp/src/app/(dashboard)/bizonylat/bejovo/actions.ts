@@ -127,11 +127,25 @@ export async function navKapcsolatAction(
     login: mezo("login"),
     jelszo: mezo("jelszo"),
     alairokulcs: mezo("alairokulcs"),
+    napiLetoltes: fd.get("napiLetoltes") === "on",
   });
   if (!r.ok) return { success: false, message: r.message };
   revalidatePath("/bizonylat/bejovo");
   revalidatePath("/bizonylat/bejovo/beallitasok");
+  revalidatePath("/penzugy");
   return { success: true, message: "A NAV kapcsolat mentve." };
+}
+
+/** Checks the saved credentials with a read-only NAV call. */
+export async function navTesztAction(): Promise<Allapot> {
+  await requirePermission(P.bejovoBeallitas);
+  const r = await bejovoApi.kapcsolatTeszt();
+  return r.ok
+    ? {
+        success: true,
+        message: `A kapcsolat működik: a NAV válaszolt (mai kelettel ${r.db} számla).`,
+      }
+    : { success: false, message: r.message };
 }
 
 /** Project of the whole invoice and its VAT treatment (finance view, VAT estimate). */

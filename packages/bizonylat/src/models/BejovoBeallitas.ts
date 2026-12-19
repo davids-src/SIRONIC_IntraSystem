@@ -9,6 +9,10 @@ export interface INavKapcsolat extends Document {
   kapcsolatEmail: string;
   hitelesitoTitkositott: string;
   utolsoLetoltes?: Date;
+  /** The scheduled job downloads every day (without automatic booking). */
+  napiLetoltes?: boolean;
+  /** Result of the last scheduled download. */
+  utolsoAutomatikus?: { at: Date; uj: number; hiba?: string };
 }
 
 const NavKapcsolatSchema = new Schema<INavKapcsolat>(
@@ -19,6 +23,8 @@ const NavKapcsolatSchema = new Schema<INavKapcsolat>(
     kapcsolatEmail: { type: String, required: true },
     hitelesitoTitkositott: { type: String, required: true },
     utolsoLetoltes: Date,
+    napiLetoltes: Boolean,
+    utolsoAutomatikus: { _id: false, at: Date, uj: Number, hiba: String },
   },
   { timestamps: true, collection: "bizonylat_nav_kapcsolat" },
 );

@@ -20,6 +20,7 @@ import {
   type Konyveles,
   type KonyvelesPortok,
   type LetoltesEredmeny,
+  type NavAllapot,
   type NavKapcsolatDto,
   type SorCel,
 } from "./bejovo-shared";
@@ -35,7 +36,15 @@ import type { NavSzamlaAdat } from "./nav/adat";
 import { NavClient, NavHiba, type NavKivonat, type NavPort } from "./nav/client";
 
 export type BejovoResult = { ok: true } | { ok: false; message: string };
-const hiba = (message: string) => ({ ok: false as const, message });
+type BejovoHiba = { ok: false; message: string };
+const hiba = (message: string): BejovoHiba => ({ ok: false as const, message });
+
+/** Ports of a download that never books (the scheduled job). */
+const NINCS_PORT: KonyvelesPortok = {
+  keszlet: async () => hiba("Nincs könyvelés."),
+  eszkoz: async () => hiba("Nincs könyvelés."),
+  termek: async () => null,
+};
 
 /** New invoices fetched per run — each one is a separate, rate-limited NAV request. */
 const FUTAS_MAX = 50;
@@ -295,8 +304,51 @@ export const bejovoApi = {
           kornyezet: k.kornyezet,
           kapcsolatEmail: k.kapcsolatEmail,
           utolsoLetoltes: k.utolsoLetoltes?.toISOString(),
+          napiLetoltes: Boolean(k.napiLetoltes),
+          utolsoAutomatikus: k.utolsoAutomatikus?.at
+            ? {
+                at: k.utolsoAutomatikus.at.toISOString(),
+                uj: k.utolsoAutomatikus.uj ?? 0,
+                hiba: k.utolsoAutomatikus.hiba || undefined,
+              }
+            : undefined,
         }
       : null;
+  },
+
+  /** Setup state and open work of the NAV link (finance overview). */
+  async getAllapot(): Promise<NavAllapot> {
+    const kapcsolat = await this.getKapcsolat();
+    const [szamlak, konyvelendo, hianyos, fizetetlen, legujabb] = await Promise.all([
+      BejovoSzamla.countDocuments(),
+      BejovoSzamla.countDocuments({ nyitott: { $gt: 0 } }),
+      BejovoSzamla.countDocuments({ brutto: null }),
+      BejovoSzamla.countDocuments({ fizetve: null, muvelet: { $ne: "STORNO" } }),
+      BejovoSzamla.findOne().sort({ kiallitas: -1 }).select("kiallitas").lean(),
+    ]);
+    return {
+      kapcsolat,
+      szamlak,
+      konyvelendo,
+      hianyos,
+      fizetetlen,
+      legujabb: legujabb?.kiallitas,
+    };
+  },
+
+  /** Read-only call (today's invoice digest) to check the credentials. */
+  async kapcsolatTeszt(nav?: NavPort): Promise<{ ok: true; db: number } | BejovoHiba> {
+    await connectDB();
+    try {
+      const kliens = nav ?? (await navKliens());
+      if (!kliens) return hiba("Előbb add meg a NAV technikai felhasználó adatait.");
+      const ma = napSzoveg(Date.now());
+      const lap = await kliens.kivonat(ma, ma, 1);
+      return { ok: true, db: lap.tetelek.length };
+    } catch (e) {
+      console.error("[bejovo] kapcsolat teszt", e);
+      return hiba(e instanceof NavHiba ? e.safeMessage : "A NAV nem érhető el.");
+    }
   },
 
   async mentKapcsolat(input: NavKapcsolatInput): Promise<BejovoResult> {
@@ -325,6 +377,7 @@ export const bejovoApi = {
             adoszam: p.data.adoszam,
             kornyezet: p.data.kornyezet,
             kapcsolatEmail: p.data.kapcsolatEmail,
+            napiLetoltes: p.data.napiLetoltes,
             hitelesitoTitkositott: encryptSecret(JSON.stringify(titok)),
           },
         },
@@ -348,6 +401,11 @@ export const bejovoApi = {
     portok: KonyvelesPortok,
     szabad: readonly SorCel[],
     nav?: NavPort,
+    /**
+     * `automatikus: false` skips the automatic booking (the scheduled job: it has no user
+     * whose rights could book, and running it would mark the invoices processed for good).
+     */
+    opciok: { automatikus?: boolean } = {},
   ): Promise<({ ok: true } & LetoltesEredmeny) | { ok: false; message: string }> {
     const p = letoltesSchema.safeParse(input);
     if (!p.success) return hiba(p.error.issues[0]!.message);
@@ -408,7 +466,12 @@ export const bejovoApi = {
       console.error("[bejovo] letöltés", e);
       return hiba(e instanceof NavHiba ? e.safeMessage : "A letöltés nem sikerült.");
     }
-    if (!eredmeny.maradt && !eredmeny.hibas && p.data.datumIg >= napSzoveg(Date.now())) {
+    if (
+      opciok.automatikus !== false &&
+      !eredmeny.maradt &&
+      !eredmeny.hibas &&
+      p.data.datumIg >= napSzoveg(Date.now())
+    ) {
       eredmeny.automatikus = await automatikusKonyveles(actorId, portok, szabad);
     }
     await NavKapcsolat.updateOne(
@@ -416,6 +479,45 @@ export const bejovoApi = {
       { $set: { utolsoLetoltes: new Date() } },
     );
     return { ok: true, ...eredmeny };
+  },
+
+  /**
+   * The scheduled daily download: from 10 days before the last download (30 days the first
+   * time) up to today, never booking anything automatically. Does nothing unless switched on,
+   * and at most once in 20 hours.
+   */
+  async napiLetoltes(
+    most = new Date(),
+    nav?: NavPort,
+  ): Promise<{ fut: false } | { fut: true; uj: number; hiba?: string }> {
+    await connectDB();
+    const k = await NavKapcsolat.findOne({ kulcs: "alap" }).lean();
+    if (!k?.napiLetoltes) return { fut: false };
+    // The job runs hourly; download once a day.
+    if (
+      k.utolsoAutomatikus?.at &&
+      most.getTime() - k.utolsoAutomatikus.at.getTime() < 20 * 3_600_000
+    )
+      return { fut: false };
+    const ma = napSzoveg(most.getTime());
+    const alap = k.utolsoLetoltes
+      ? k.utolsoLetoltes.getTime() - 10 * NAP
+      : most.getTime() - 30 * NAP;
+    const tol = napSzoveg(Math.max(alap, most.getTime() - 360 * NAP));
+    const r = await this.letolt({ datumTol: tol, datumIg: ma }, "", NINCS_PORT, [], nav, {
+      automatikus: false,
+    });
+    const hiba = !r.ok
+      ? r.message
+      : r.hibas
+        ? `${r.hibas} számla nem olvasható (${r.elsoHiba ?? ""})`
+        : undefined;
+    const uj = r.ok ? r.uj : 0;
+    await NavKapcsolat.updateOne(
+      { kulcs: "alap" },
+      { $set: { utolsoAutomatikus: { at: most, uj, ...(hiba ? { hiba } : {}) } } },
+    );
+    return { fut: true, uj, hiba };
   },
 
   /** Stores the totals of invoices downloaded before they were kept (the sync skips them). */

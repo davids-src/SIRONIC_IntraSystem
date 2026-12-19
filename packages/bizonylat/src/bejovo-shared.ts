@@ -156,6 +156,21 @@ export type NavKapcsolatDto = {
   kornyezet: "teszt" | "eles";
   kapcsolatEmail: string;
   utolsoLetoltes?: string;
+  napiLetoltes: boolean;
+  utolsoAutomatikus?: { at: string; uj: number; hiba?: string };
+};
+
+/** What the finance overview shows about the NAV link. */
+export type NavAllapot = {
+  kapcsolat: NavKapcsolatDto | null;
+  szamlak: number;
+  /** Invoices with lines still to be booked. */
+  konyvelendo: number;
+  /** Invoices without a downloaded total (left out of the cash flow). */
+  hianyos: number;
+  fizetetlen: number;
+  /** Latest issue day among the downloaded invoices. */
+  legujabb?: string;
 };
 
 export type LetoltesEredmeny = {

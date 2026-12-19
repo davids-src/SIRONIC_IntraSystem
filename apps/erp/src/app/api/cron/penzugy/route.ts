@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { ensureCoreBootstrapped } from "@/lib/core-bootstrap";
 import { ertesitPenzugy } from "@/lib/penzugy/ertesites";
 import { ertesitEgeszseg } from "@/lib/egeszsegkep/ertesites";
+import { bejovoApi } from "@erp/bizonylat";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,5 +23,10 @@ export async function POST(req: Request) {
   ensureCoreBootstrapped();
   const penzugy = await ertesitPenzugy();
   const egeszsegkep = await ertesitEgeszseg();
-  return NextResponse.json({ ok: true, ...penzugy, egeszsegkep });
+  // Last, as it may take long: the warnings of the next hour see the new invoices.
+  const nav = await bejovoApi.napiLetoltes().catch((e: unknown) => {
+    console.error("[cron] NAV letöltés", e);
+    return { fut: true as const, uj: 0, hiba: "váratlan hiba" };
+  });
+  return NextResponse.json({ ok: true, ...penzugy, egeszsegkep, nav });
 }

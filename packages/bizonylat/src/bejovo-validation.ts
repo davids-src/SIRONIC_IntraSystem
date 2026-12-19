@@ -23,6 +23,7 @@ export const navKapcsolatSchema = z.object({
   login: z.string().trim().max(100).default(""),
   jelszo: z.string().max(200).default(""),
   alairokulcs: z.string().trim().max(100).default(""),
+  napiLetoltes: z.boolean().default(false),
 });
 export type NavKapcsolatInput = z.input<typeof navKapcsolatSchema>;
 
