@@ -5,11 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, SearchSelect } from "@erp/ui";
-import {
-  projektAjanlatbolAction,
-  projektKapcsolasAction,
-  type PenzugyEredmeny,
-} from "./actions";
+import { projektKapcsolasAction, type PenzugyEredmeny } from "./actions";
 
 type Projekt = { id: string; azonosito: string; nev: string };
 
@@ -98,13 +94,10 @@ export function ProjektKapcsolo({
       )}
       {kezelheto && letrehozhato && kapcsolt.length === 0 && (
         <div>
-          <Button
-            type="button"
-            size="sm"
-            disabled={pending}
-            onClick={() => futtat(() => projektAjanlatbolAction(ajanlatId))}
-          >
-            Projekt létrehozása az ajánlatból
+          <Button asChild size="sm">
+            <Link href={`/projekt/new?ajanlat=${ajanlatId}`}>
+              Projekt létrehozása az ajánlatból
+            </Link>
           </Button>
         </div>
       )}

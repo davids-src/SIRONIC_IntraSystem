@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireAnyPermission, requirePermission } from "@erp/auth";
 import { partnerApi } from "@erp/partner";
+import { ertekesitesApi } from "@erp/ertekesites";
+import { ERTEKESITES_PERMISSIONS as E } from "@erp/ertekesites/client";
 import {
   projektApi,
+  projektKapcsolatApi,
   type HetiSzereplo,
   type ProjektResult,
   type Szereplo,
@@ -32,6 +35,7 @@ import {
   type SablonInput,
 } from "@erp/projekt/validation";
 import { kuldErtesitesek } from "@/lib/feladat-kapcsolat";
+import { ajanlatbolProjekt } from "@/lib/projekt-ajanlatbol";
 
 export type FormState =
   | { success: false; fieldErrors?: Record<string, string[]>; message?: string }
@@ -98,6 +102,19 @@ async function projektInput(fd: FormData) {
   };
 }
 
+/** The accepted offer a new project is made from, if the user may read it. */
+async function elfogadottAjanlat(
+  user: { id: string; permissions: string[] },
+  id: string,
+) {
+  if (!user.permissions.includes(E.ajanlatRead)) return null;
+  const a = await ertekesitesApi.getAjanlat(
+    { userId: user.id, permissions: user.permissions },
+    id,
+  );
+  return a && a.allapot === "elfogadva" && !a.archivalt ? a : null;
+}
+
 export async function createProjektAction(
   _prev: FormState,
   formData: FormData,
@@ -106,13 +123,32 @@ export async function createProjektAction(
   const parsed = projektSchema.safeParse(await projektInput(formData));
   if (!parsed.success)
     return { success: false, fieldErrors: fieldErrors(parsed.error.issues) };
+  const ajanlatId = String(formData.get("ajanlatId") ?? "");
+  const forras = ajanlatId ? await elfogadottAjanlat(user, ajanlatId) : null;
+  if (ajanlatId && !forras)
+    return {
+      success: false,
+      message: "Csak elfogadott ajánlatból hozható létre projekt.",
+    };
   const r = await projektApi.createProjekt(
     { ...parsed.data, kezdet: parsed.data.kezdet, hatarido: parsed.data.hatarido },
     szereploOf(user),
   );
   if (!r.ok) return { success: false, message: r.message };
+  let uzenet = "Projekt felvéve.";
+  if (forras && r.id) {
+    await projektKapcsolatApi.setAjanlat(r.id, forras.id);
+    if (formData.get("anyagAtvetel") === "on") {
+      let db = 0;
+      for (const a of ajanlatbolProjekt(forras).anyagok)
+        if ((await projektApi.addAnyag(r.id, a)).ok) db++;
+      uzenet = `Projekt felvéve az ajánlatból${db ? `, ${db} anyag a listán` : ""}.`;
+    } else uzenet = "Projekt felvéve az ajánlatból.";
+    revalidatePath(`/ertekesites/ajanlatok/${forras.id}`);
+    revalidatePath("/penzugy", "layout");
+  }
   revalidatePath("/projekt");
-  return { success: true, id: r.id, message: "Projekt felvéve." };
+  return { success: true, id: r.id, message: uzenet };
 }
 
 export async function updateProjektAction(

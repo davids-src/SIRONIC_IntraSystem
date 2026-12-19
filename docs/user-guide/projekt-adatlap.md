@@ -17,6 +17,10 @@ A fejlécben látod az állapotot (**nyitott**, **felfüggesztett**, **lezárt**
 
 A **Látható a partnernek** kapcsolóval állítod, hogy a projekt megjelenjen-e a partnernek. A partner kizárólag a saját, látható, nem archivált projektjeit látja: a fázisokat és a staging linkeket, de soha a belső jegyzetet, az ellenőrzőlistát és a költségeket.
 
+## Ajánlat és pénzügy
+
+Ha a projekt [ajánlatból készült](/help/projekt-lista) vagy ahhoz lett kapcsolva, az ajánlat fizetési ütemterve, számlái és fedezete a projekthez számít a [Projektek pénzügye](/help/penzugy-projektek) és az [Eredménykimutatás](/help/penzugy-eredmeny) oldalon. A projektre rögzített [költségek](/help/projekt-koltsegek) és a projekthez rendelt NAV-számlák a projekt költségei.
+
 ## Anyagigény
 
 A projekthez szükséges anyagok listája, a készletfoglalás és a megrendelés külön fejezetben: [Projekt anyagigénye](/help/projekt-anyaglista).

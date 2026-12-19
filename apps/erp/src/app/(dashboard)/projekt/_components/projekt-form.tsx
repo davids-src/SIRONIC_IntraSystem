@@ -13,13 +13,34 @@ import { TorzsSelect } from "@/components/torzslista";
 
 export function ProjektForm({
   projekt,
+  alap,
+  ajanlat,
   partnerek,
   felhasznalok,
 }: {
   projekt?: ProjektDetail;
+  /** Starting values of a new project (taken over from an offer). */
+  alap?: Partial<
+    Pick<
+      ProjektDetail,
+      "nev" | "partnerId" | "leiras" | "kategoria" | "tervezettOrak" | "felelosId"
+    >
+  >;
+  /** The offer the new project is made from: linked on save, materials optional. */
+  ajanlat?: {
+    id: string;
+    azonosito: string;
+    anyagok: Array<{
+      arlistaTetelId: string;
+      nev: string;
+      egyseg: string;
+      szukseges: number;
+    }>;
+  };
   partnerek: PartnerOpcio[];
   felhasznalok: Array<{ id: string; name: string }>;
 }) {
+  const e = projekt ?? alap;
   const router = useRouter();
   const bound = projekt
     ? updateProjektAction.bind(null, projekt.id)
@@ -45,14 +66,14 @@ export function ProjektForm({
           error={err?.nev?.[0]}
           className="sm:col-span-2"
         >
-          <Input id="nev" name="nev" defaultValue={projekt?.nev} required />
+          <Input id="nev" name="nev" defaultValue={e?.nev} required />
         </Field>
         <Field label="Partner" htmlFor="partnerId" error={err?.partnerId?.[0]}>
           <PartnerValaszto
             fajta="vevo"
             id="partnerId"
             name="partnerId"
-            defaultValue={projekt?.partnerId ?? ""}
+            defaultValue={e?.partnerId ?? ""}
             className={SELECT_CLASS}
             partnerek={partnerek}
             uresCimke="— nincs —"
@@ -62,7 +83,7 @@ export function ProjektForm({
           <SearchSelect
             id="felelosId"
             name="felelosId"
-            defaultValue={projekt?.felelosId ?? ""}
+            defaultValue={e?.felelosId ?? ""}
             className={SELECT_CLASS}
           >
             <option value="">— nincs —</option>
@@ -78,7 +99,7 @@ export function ProjektForm({
             lista="projektKategoriak"
             id="kategoria"
             name="kategoria"
-            defaultValue={projekt?.kategoria}
+            defaultValue={e?.kategoria}
           />
         </Field>
         <Field
@@ -92,7 +113,7 @@ export function ProjektForm({
             type="number"
             min={0}
             step="0.5"
-            defaultValue={projekt?.tervezettOrak}
+            defaultValue={e?.tervezettOrak}
           />
         </Field>
         <Field label="Kezdet" htmlFor="kezdet" error={err?.kezdet?.[0]}>
@@ -107,11 +128,45 @@ export function ProjektForm({
           />
         </Field>
         <Field label="Leírás" htmlFor="leiras" className="sm:col-span-2">
-          <Textarea id="leiras" name="leiras" rows={3} defaultValue={projekt?.leiras} />
+          <Textarea id="leiras" name="leiras" rows={3} defaultValue={e?.leiras} />
         </Field>
       </FormSection>
 
-      <FormSection step={2} title="Láthatóság és belső jegyzet">
+      {ajanlat && (
+        <FormSection step={2} title={`Átvétel az ajánlatból (${ajanlat.azonosito})`}>
+          <input type="hidden" name="ajanlatId" value={ajanlat.id} />
+          <p className="text-muted-foreground text-sm">
+            A projekt az ajánlathoz kapcsolódik: a fizetési ütemterve, számlái és fedezete
+            a projektnél is számít. A fenti adatok átírhatók mentés előtt.
+          </p>
+          {ajanlat.anyagok.length > 0 ? (
+            <>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="anyagAtvetel"
+                  defaultChecked
+                  className="size-4"
+                />
+                Az ajánlat árlistás termékei kerüljenek a projekt anyaglistájára
+              </label>
+              <ul className="text-muted-foreground list-disc pl-5 text-sm">
+                {ajanlat.anyagok.map((a) => (
+                  <li key={a.arlistaTetelId}>
+                    {a.nev} — {a.szukseges} {a.egyseg}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              Az ajánlatban nincs árlistás termék, anyaglista nem jön át.
+            </p>
+          )}
+        </FormSection>
+      )}
+
+      <FormSection step={ajanlat ? 3 : 2} title="Láthatóság és belső jegyzet">
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
