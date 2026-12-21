@@ -108,6 +108,8 @@ describe("load-help integration", () => {
     expect(slugs(["ertekesites:ajanlat:read"])).toContain("ajanlatok");
     expect(slugs([])).not.toContain("ajanlat-publikus-link");
     expect(slugs(["ertekesites:ajanlat:read"])).toContain("ajanlat-publikus-link");
+    expect(slugs([])).not.toContain("ajanlat-felmeres");
+    expect(slugs(["ertekesites:ajanlat:read"])).toContain("ajanlat-felmeres");
     expect(slugs(["ertekesites:ajanlat:read"])).not.toContain("ajanlat-varazslo");
     expect(slugs(["ertekesites:ajanlat:write"])).toContain("ajanlat-varazslo");
     expect(slugs(["ertekesites:ajanlat:read"])).not.toContain("szerzodesek");

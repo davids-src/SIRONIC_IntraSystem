@@ -8,6 +8,7 @@ import { ertekesitesApi } from "./api";
 import { ERTEKESITES_PERMISSIONS as P, type Szereplo } from "./constants";
 import {
   ajanlatSchema,
+  felmeresSchema,
   megrendeloSchema,
   szerzodesSablonSchema,
   szerzodesSchema,
@@ -543,5 +544,118 @@ describe("Árlista-tétel kapcsolat", () => {
     expect(f.ajanlatok.map((x) => x.id)).toContain(id);
     expect(f.megrendelok).toEqual([]);
     expect((await ertekesitesApi.tetelFelhasznalas("nincs")).ajanlatok).toEqual([]);
+  });
+});
+
+describe("Felmérés", () => {
+  const ujFelmeres = (o: Record<string, unknown> = {}) =>
+    felmeresSchema.parse({
+      datum: "2026-12-22",
+      kezdetIdo: "09:00",
+      vegIdo: "10:30",
+      felelosIds: ["u1", "u2"],
+      ...o,
+    });
+  const nevek = { u1: "Anna", u2: "Béla" };
+
+  it("elfogadott (nem piszkozat) ajánlathoz is ütemezhető, a partner címe az alap helyszín", async () => {
+    const id = await ujAjanlat();
+    await ertekesitesApi.changeAjanlatAllapot(
+      id,
+      { allapot: "kesz" },
+      szereplo,
+    );
+    const r = await ertekesitesApi.createFelmeres(id, ujFelmeres(), nevek, szereplo);
+    expect(r.ok).toBe(true);
+    const lista = await ertekesitesApi.listAjanlatFelmeresek(id);
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({
+      ajanlatAzonosito: "AJ-000001",
+      partnerNev: "Acme Kft.",
+      helyszin: "1111 Budapest, Fő u. 1.",
+      allapot: "tervezett",
+    });
+    expect(lista[0]?.felelosok.map((f) => f.nev)).toEqual(["Anna", "Béla"]);
+  });
+
+  it("értesíti a felelősöket (a saját műveletet végzőt nem)", async () => {
+    const id = await ujAjanlat();
+    const r = await ertekesitesApi.createFelmeres(
+      id,
+      ujFelmeres({ felelosIds: ["u1", szereplo.id] }),
+      nevek,
+      szereplo,
+    );
+    if (!r.ok) throw new Error(r.message);
+    expect(r.ertesitesek[0]?.userIds).toEqual(["u1"]);
+    expect(r.ertesitesek[0]?.url).toBe(`/ertekesites/ajanlatok/${id}`);
+  });
+
+  it("heti lekérdezés: napra szűr, felelősre szűr, a lemondottat kihagyja", async () => {
+    const id = await ujAjanlat();
+    const a = await ertekesitesApi.createFelmeres(id, ujFelmeres(), nevek, szereplo);
+    await ertekesitesApi.createFelmeres(
+      id,
+      ujFelmeres({ datum: "2026-12-30", felelosIds: ["u2"] }),
+      nevek,
+      szereplo,
+    );
+    const het = { tol: "2026-12-21", ig: "2026-12-27" };
+    expect(await ertekesitesApi.listFelmeresek(het)).toHaveLength(1);
+    expect(await ertekesitesApi.listFelmeresek({ ...het, felelosId: "u2" })).toHaveLength(
+      1,
+    );
+    expect(await ertekesitesApi.listFelmeresek({ ...het, felelosId: "u9" })).toHaveLength(
+      0,
+    );
+    if (!a.ok || !a.id) throw new Error("create");
+    const l = await ertekesitesApi.setFelmeresAllapot(a.id, "lemondva", szereplo);
+    expect(l.ok && l.ertesitesek[0]?.userIds).toEqual(["u1", "u2"]);
+    expect(await ertekesitesApi.listFelmeresek(het)).toHaveLength(0);
+  });
+
+  it("módosításkor az új, a maradó és az elvett felelőst külön értesíti; kész felmérés nem szerkeszthető", async () => {
+    const id = await ujAjanlat();
+    const a = await ertekesitesApi.createFelmeres(id, ujFelmeres(), nevek, szereplo);
+    if (!a.ok || !a.id) throw new Error("create");
+    const u = await ertekesitesApi.updateFelmeres(
+      a.id,
+      ujFelmeres({ felelosIds: ["u2", "u3"], kezdetIdo: "11:00", vegIdo: "12:00" }),
+      { ...nevek, u3: "Cili" },
+      szereplo,
+    );
+    if (!u.ok) throw new Error(u.message);
+    const [uj, maradt, elvett] = u.ertesitesek;
+    expect(uj?.userIds).toEqual(["u3"]);
+    expect(maradt?.userIds).toEqual(["u2"]);
+    expect(elvett?.userIds).toEqual(["u1"]);
+    await ertekesitesApi.setFelmeresAllapot(a.id, "elvegezve", szereplo);
+    const t = await ertekesitesApi.updateFelmeres(a.id, ujFelmeres(), nevek, szereplo);
+    expect(t.ok).toBe(false);
+  });
+
+  it("archivált vagy ismeretlen ajánlathoz nem vehető fel", async () => {
+    const id = await ujAjanlat();
+    await ertekesitesApi.archivAjanlat(id, "teszt", szereplo);
+    expect((await ertekesitesApi.createFelmeres(id, ujFelmeres(), nevek, szereplo)).ok).toBe(
+      false,
+    );
+    expect((await ertekesitesApi.createFelmeres("x", ujFelmeres(), nevek, szereplo)).ok).toBe(
+      false,
+    );
+  });
+
+  it("a séma elutasítja a rossz időt és a kezdés előtti befejezést", () => {
+    expect(felmeresSchema.safeParse({ datum: "2026-12-22", kezdetIdo: "25:00" }).success).toBe(
+      false,
+    );
+    expect(
+      felmeresSchema.safeParse({ datum: "2026-12-22", kezdetIdo: "10:00", vegIdo: "09:00" })
+        .success,
+    ).toBe(false);
+    expect(
+      felmeresSchema.safeParse({ datum: "2026-12-22", kezdetIdo: "10:00", vegIdo: "" })
+        .success,
+    ).toBe(true);
   });
 });

@@ -33,7 +33,7 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Feladatok               | Minden rád váró tétel egy listában, a legsürgősebb elöl; saját feladat felvétele, kiadás kollégának vagy csoportnak, feladat-folyamat, csevegés.                                                                                                     |
 | Árlista                 | Termék- és szolgáltatás-árlista, ügyfélkategóriánkénti ármátrix, árbontás, árképzési beállítások.                                                                                                                                                    |
-| Értékesítés             | Árajánlatok (varázsló, befagyasztott árak, kiküldés, utánkövetés, PDF, régi publikus linkek), szerződések és sablonok, beszállítói megrendelőlapok.                                                                                                  |
+| Értékesítés             | Árajánlatok (varázsló, befagyasztott árak, kiküldés, utánkövetés, felmérés-ütemezés, PDF, régi publikus linkek), szerződések és sablonok, beszállítói megrendelőlapok.                                                                                                  |
 | Pénzügy és cash flow    | Bankegyenleg, heti és havi cash flow, napi cash flow naptár, ismétlődő kiadások, előrejelzés, figyelmeztetések, projektek pénzügye, eredménykimutatás és pénzügyi mutatók, érdeklődő források.                                                       |
 | Szerviz                 | Hibajegyek (belső megjegyzésekkel), munkalapok aláírással és készletkiadással, karbantartási tervek lusta esedékességgel.                                                                                                                            |
 | Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok; korábbi telepítések előzményei.                                       |
@@ -166,6 +166,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Ajánlatok — lista és állapotok](/help/ajanlatok)
 - [Új ajánlat készítése](/help/ajanlat-varazslo)
 - [Ajánlat publikus link](/help/ajanlat-publikus-link)
+- [Ajánlat felmérése](/help/ajanlat-felmeres)
 - [Szerződések és sablonok](/help/szerzodesek)
 - [Megrendelőlapok](/help/megrendelolapok)
 - [Fiókod és jogosultságaid](/help/fiok)
