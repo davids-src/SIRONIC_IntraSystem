@@ -37,9 +37,16 @@ Az eszköz állapota csak ezekkel a gombokkal változik, és csak a megfelelő �
 
 A **Szerkesztés** gombbal az alapadatok módosíthatók (állapot és birtokos nem). A **törlés** (`eszkoz:eszkoz:delete`) csak olyan eszközön lehetséges, amelynek még nincs mozgásnaplója, például téves felvételnél. Egyébként az eszközt ki kell vonni — ez az archiválás.
 
+## Beszerzés — mennyibe került, melyik számlán van
+
+Az adatlap **Beszerzés** blokkja (csak `eszkoz:eszkoz:write` vagy `penzugy:cashflow:read` jogosultsággal látszik) mutatja a nettó és bruttó árat, a beszerzés és a kifizetés napját, a szállítót és a számlát. A **Szerkesztés** oldalon, a *Beszerzés* szakaszban adhatod meg: nettó ár, ÁFA-kulcs, pénznem, napok, a beérkezett (NAV) számla kiválasztása (`bizonylat:bejovo:read` kell hozzá), papír- vagy külföldi számlánál számlaszám, szállító és fájl. Az ár üresen hagyható (régi, kapott eszköz), a mezők törlésével a költség eltávolítható.
+
+- Ha a NAV-számla egy sorát eszközként könyveled, az eszköz ára, ÁFA-kulcsa, a számla és a napok **automatikusan** kitöltődnek. A korábban könyvelt eszközöknél ugyanez a számla sorából jelenik meg.
+- A pénzügy az árat **Eszközbeszerzés** kiadásként látja. Ha az eszköz egy számlához van kapcsolva, csak a számla számít — nem kétszer.
+
 ## Kapcsolódó fejezetek
 
 - [Eszközök — lista és összesítő](/help/eszkoz-lista)
 - [Feladatok — teendőim, saját és csoportos feladatok](/help/feladatok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

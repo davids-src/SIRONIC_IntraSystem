@@ -13,6 +13,10 @@ export type NavSor = {
   nettoHuf?: number;
   /** 0.27 = 27 %. */
   afaKulcs?: number;
+  /** NAV `advanceData`: the line is an advance payment. */
+  elolegSor?: boolean;
+  /** NAV `advancePaymentData`: the advance invoice this line settles. */
+  elolegSzamlaszam?: string;
 };
 
 export type NavSzamlaAdat = {
@@ -25,6 +29,10 @@ export type NavSzamlaAdat = {
   /** NAV codes: TRANSFER, CASH, CARD, VOUCHER, OTHER. */
   fizetesiMod?: string;
   sorok: NavSor[];
+  /** Every line is an advance payment: an advance (előleg) invoice. */
+  elolegSzamla: boolean;
+  /** Numbers of the advance invoices the lines settle (final invoice). */
+  elolegHivatkozasok: string[];
 };
 
 const kerekit = (n: number) => Math.round(n * 100) / 100;
@@ -82,6 +90,22 @@ function sor(line: XmlElem, i: number): NavSor {
     netto,
     nettoHuf,
     afaKulcs,
+    elolegSor: ertek(line, "advanceData", "advanceIndicator") === "true" || undefined,
+    elolegSzamlaszam: ertek(
+      line,
+      "advanceData",
+      "advancePaymentData",
+      "advanceOriginalInvoice",
+    ),
+  };
+}
+
+function elolegAdat(sorok: NavSor[]) {
+  return {
+    elolegSzamla: sorok.length > 0 && sorok.every((s) => s.elolegSor),
+    elolegHivatkozasok: [
+      ...new Set(sorok.flatMap((s) => (s.elolegSzamlaszam ? [s.elolegSzamlaszam] : []))),
+    ],
   };
 }
 
@@ -118,6 +142,7 @@ export function olvasSzamlaAdat(xml: string, batchIndex?: number): NavSzamlaAdat
       ),
     );
   }
+  const sorok = mind(invoice, "invoiceLines", "line").map(sor);
   if (brutto === undefined && netto !== undefined) brutto = kerekit(netto + (afa ?? 0));
   return {
     brutto,
@@ -127,6 +152,7 @@ export function olvasSzamlaAdat(xml: string, batchIndex?: number): NavSzamlaAdat
     penznem: ertek(reszlet, "currencyCode") ?? "HUF",
     teljesites: ertek(reszlet, "invoiceDeliveryDate"),
     eredetiSzamlaszam: ertek(invoice, "invoiceReference", "originalInvoiceNumber"),
-    sorok: mind(invoice, "invoiceLines", "line").map(sor),
+    ...elolegAdat(sorok),
+    sorok,
   };
 }

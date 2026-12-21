@@ -52,6 +52,7 @@ const bejovo = (o: Partial<CashflowBejovo>): CashflowBejovo => ({
   kiallitas: "2027-02-02",
   keszlet: true,
   afaNemLevonhato: false,
+  eszkozNetto: 0,
   forditottAdozas: false,
   ...o,
 });

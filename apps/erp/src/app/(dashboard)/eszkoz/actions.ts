@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requirePermission } from "@erp/auth";
+import { hasPermission, requirePermission } from "@erp/auth";
+import { bizonylatCashflowApi } from "@erp/bizonylat";
+import { BIZONYLAT_PERMISSIONS } from "@erp/bizonylat/client";
 import { eszkozApi, type EszkozResult } from "@erp/eszkoz";
 import {
   eszkozSchema,
@@ -26,7 +28,42 @@ function zodToFieldErrors(issues: Array<{ path: PropertyKey[]; message: string }
   return fieldErrors;
 }
 
-function formInput(fd: FormData) {
+const szam = (v: FormDataEntryValue | null) => {
+  const t = String(v ?? "")
+    .replace(/\s/g, "")
+    .replace(",", ".");
+  return t === "" ? undefined : Number(t);
+};
+const szoveg = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim() || undefined;
+
+/** The purchase part of the form; an empty price means no recorded cost. */
+async function beszerzesInput(fd: FormData) {
+  const netto = szam(fd.get("beszNetto"));
+  if (netto === undefined) return undefined;
+  const bejovoSzamlaId = szoveg(fd, "bejovoSzamlaId");
+  let szamla: { szamlaszam?: string; szallito?: string } = {
+    szamlaszam: szoveg(fd, "szamlaszam"),
+    szallito: szoveg(fd, "szallito"),
+  };
+  if (bejovoSzamlaId && (await hasPermission(BIZONYLAT_PERMISSIONS.bejovoRead))) {
+    const s = (await bizonylatCashflowApi.listBejovo()).szamlak.find(
+      (x) => x.id === bejovoSzamlaId,
+    );
+    if (s) szamla = { szamlaszam: s.szamlaszam, szallito: s.szallitoNev };
+  }
+  return {
+    netto,
+    afaKulcs: szam(fd.get("beszAfa")),
+    penznem: szoveg(fd, "beszPenznem"),
+    nap: szoveg(fd, "beszNap"),
+    fizetve: szoveg(fd, "beszFizetve"),
+    bejovoSzamlaId,
+    bizonylatMediaId: szoveg(fd, "bizonylatMediaId"),
+    ...szamla,
+  };
+}
+
+async function formInput(fd: FormData) {
   return {
     megnevezes: fd.get("megnevezes") ?? "",
     marka: fd.get("marka") || undefined,
@@ -34,6 +71,7 @@ function formInput(fd: FormData) {
     gyariSzam: fd.get("gyariSzam") || undefined,
     fizikaiAllapot: fd.get("fizikaiAllapot") ?? "",
     jegyzet: fd.get("jegyzet") || undefined,
+    beszerzes: await beszerzesInput(fd),
   };
 }
 
@@ -41,6 +79,7 @@ function invalidate(id?: string) {
   revalidatePath("/eszkoz");
   if (id) revalidatePath(`/eszkoz/${id}`);
   revalidatePath("/feladatok");
+  revalidatePath("/penzugy", "layout");
 }
 
 /** Sends the facade's notifications and maps the result to the dialog state. */
@@ -60,7 +99,7 @@ export async function createEszkozAction(
   formData: FormData,
 ): Promise<EszkozFormState> {
   const user = await requirePermission("eszkoz:eszkoz:write");
-  const parsed = eszkozSchema.safeParse(formInput(formData));
+  const parsed = eszkozSchema.safeParse(await formInput(formData));
   if (!parsed.success) {
     return { success: false, fieldErrors: zodToFieldErrors(parsed.error.issues) };
   }
@@ -76,7 +115,7 @@ export async function updateEszkozAction(
   formData: FormData,
 ): Promise<EszkozFormState> {
   await requirePermission("eszkoz:eszkoz:write");
-  const parsed = eszkozSchema.safeParse(formInput(formData));
+  const parsed = eszkozSchema.safeParse(await formInput(formData));
   if (!parsed.success) {
     return { success: false, fieldErrors: zodToFieldErrors(parsed.error.issues) };
   }

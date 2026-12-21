@@ -11,6 +11,9 @@ import {
   MOZGAS_TIPUS_TONES,
   eszkozApi,
 } from "@erp/eszkoz";
+import { beszerzesFeloldva } from "@/lib/eszkoz-beszerzes";
+import { penz } from "@/lib/penzugy/figyelmeztetesek";
+import { eszkozBrutto } from "@/lib/penzugy/eszkoz-koltseg";
 import { ConfirmDeleteButton } from "../_components/confirm-delete-button";
 import { MuveletGombok } from "../_components/muvelet-gombok";
 import {
@@ -40,6 +43,10 @@ export default async function EszkozAdatlapPage({
     hasPermission("eszkoz:eszkoz:kiad"),
     hasPermission("eszkoz:eszkoz:delete"),
   ]);
+  // The cost is money data: only with the eszkoz write or the finance view right.
+  const arLathato = canWrite || (await hasPermission("penzugy:cashflow:read"));
+  const beszerzes = arLathato ? await beszerzesFeloldva(eszkoz) : undefined;
+  const szamlaLink = beszerzes?.bejovoSzamlaId && (await hasPermission("bizonylat:bejovo:read"));
   const torolheto = eszkoz.mozgasok.length === 0;
 
   return (
@@ -93,6 +100,49 @@ export default async function EszkozAdatlapPage({
               ]}
             />
           </Section>
+          {beszerzes && (
+            <Section title="Beszerzés" mode="readonly">
+              <Facts
+                columns={2}
+                items={[
+                  { label: "Nettó ár", value: penz(beszerzes.netto, beszerzes.penznem) },
+                  {
+                    label: "Bruttó ár",
+                    value: `${penz(eszkozBrutto(beszerzes), beszerzes.penznem)} (${beszerzes.afaKulcs} % ÁFA)`,
+                  },
+                  { label: "Beszerzés napja", value: beszerzes.nap },
+                  { label: "Kifizetve", value: beszerzes.fizetve },
+                  { label: "Szállító", value: beszerzes.szallito },
+                  {
+                    label: "Számla",
+                    value: szamlaLink ? (
+                      <Link
+                        className="underline"
+                        href={`/bizonylat/bejovo/${beszerzes.bejovoSzamlaId}`}
+                      >
+                        {beszerzes.szamlaszam ?? "Beérkezett számla"}
+                      </Link>
+                    ) : (
+                      beszerzes.szamlaszam
+                    ),
+                  },
+                  {
+                    label: "Számla fájl",
+                    value: beszerzes.bizonylatMediaId ? (
+                      <a
+                        className="underline"
+                        href={`/api/media/${beszerzes.bizonylatMediaId}/file`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Megnyitás
+                      </a>
+                    ) : undefined,
+                  },
+                ]}
+              />
+            </Section>
+          )}
         </div>
         <aside className="flex flex-col gap-4">
           <Section title="Mozgásnapló" mode="log">

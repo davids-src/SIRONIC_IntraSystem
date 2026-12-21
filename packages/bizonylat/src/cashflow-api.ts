@@ -28,6 +28,9 @@ export type CashflowBejovo = {
   id: string;
   szamlaszam: string;
   szallitoNev: string;
+  szallitoAdoszam?: string;
+  /** For matching recurring items by line title. */
+  sorok?: Array<{ megnevezes: string; netto?: number; afaKulcs?: number }>;
   penznem: string;
   /** Gross; negative for a crediting modification. */
   brutto: number;
@@ -44,7 +47,25 @@ export type CashflowBejovo = {
   fizetve?: string;
   /** At least one line went to stock. */
   keszlet: boolean;
+  /** Net of the lines booked as assets, in the invoice currency (0 = none). */
+  eszkozNetto: number;
+  /** An advance (előleg) invoice: paid on account, the final invoice is the cost. */
+  eloleg?: boolean;
+  /** Advance invoices (ids) deducted from this final invoice's total. */
+  elolegIdk?: string[];
+  /** Net the invoice's negative lines already deduct (advance lines, if NAV flags them). */
+  levontNetto?: number;
+  /** Set when advances are settled: the full price the net was reduced from. */
+  teljesNetto?: number;
 };
+
+/** A negative advance line; without NAV flags every negative line counts as one. */
+function levont(sorok: Array<{ netto?: number; eloleg?: boolean }>) {
+  const negativ = sorok.filter((s) => (s.netto ?? 0) < 0);
+  const jelolt = negativ.filter((s) => s.eloleg);
+  const netto = (jelolt.length ? jelolt : negativ).reduce((o, s) => o - s.netto!, 0);
+  return netto > 0 ? { levontNetto: Math.round(netto * 100) / 100 } : {};
+}
 
 export const bizonylatCashflowApi = {
   /**
@@ -77,6 +98,12 @@ export const bizonylatCashflowApi = {
                 id: String(r._id),
                 szamlaszam: r.szamlaszam,
                 szallitoNev: r.szallitoNev,
+                szallitoAdoszam: r.szallitoAdoszam,
+                sorok: r.sorok.map((s) => ({
+                  megnevezes: s.megnevezes,
+                  netto: s.netto ?? undefined,
+                  afaKulcs: s.afaKulcs ?? undefined,
+                })),
                 penznem: r.penznem,
                 brutto: r.brutto,
                 afa: r.afa ?? 0,
@@ -88,7 +115,17 @@ export const bizonylatCashflowApi = {
                 forditottAdozas: Boolean(r.forditottAdozas),
                 hatarido: r.fizetesiHatarido ?? undefined,
                 fizetve: r.fizetve ?? undefined,
+                ...levont(r.sorok),
                 keszlet: r.sorok.some((s) => s.allapot === "keszlet"),
+                ...(r.eloleg ? { eloleg: true } : {}),
+                ...(r.elolegSzamlaIdk?.length ? { elolegIdk: r.elolegSzamlaIdk } : {}),
+                eszkozNetto:
+                  Math.round(
+                    r.sorok.reduce(
+                      (o, s) => o + (s.allapot === "eszkoz" ? (s.netto ?? 0) : 0),
+                      0,
+                    ) * 100,
+                  ) / 100,
               },
             ],
       ),

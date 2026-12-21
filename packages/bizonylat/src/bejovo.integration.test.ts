@@ -4,7 +4,8 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { createTestMongo } from "@erp/test-utils/mongo-memory";
 import { connectDB } from "@erp/db-core";
 import { bejovoApi, idoszakok } from "./bejovo-api";
-import type { KonyvelesPortok, SorCel } from "./bejovo-shared";
+import type { EszkozBeszerzesAdat, KonyvelesPortok, SorCel } from "./bejovo-shared";
+import { bizonylatCashflowApi } from "./cashflow-api";
 import { BejovoSzamla } from "./models/BejovoSzamla";
 import { NavKapcsolat } from "./models/BejovoBeallitas";
 import type { NavKivonat, NavPort } from "./nav/client";
@@ -54,6 +55,8 @@ function nav(szamlak: Array<ReturnType<typeof kivonat>>): NavPort {
       const sz = szamlak.find((s) => s.szamlaszam === k.szamlaszam)!;
       return {
         penznem: "HUF",
+        elolegSzamla: false,
+        elolegHivatkozasok: [],
         eredetiSzamlaszam: sz.eredeti,
         sorok: [
           {
@@ -63,6 +66,8 @@ function nav(szamlak: Array<ReturnType<typeof kivonat>>): NavPort {
             mennyiseg: sz.sor ?? 2,
             egyseg: sz.egyseg ?? "db",
             nettoHuf: 20000,
+            netto: 20000,
+            afaKulcs: 27,
           },
         ],
       };
@@ -71,6 +76,7 @@ function nav(szamlak: Array<ReturnType<typeof kivonat>>): NavPort {
 }
 
 function portok(o: { keszletHiba?: boolean; eszkozDob?: number } = {}) {
+  const koltsegek: Array<EszkozBeszerzesAdat | undefined> = [];
   const keszlet = new Map<string, { mennyiseg: number; egysegarHuf?: number }>();
   const eszkozok = new Map<string, string>();
   let eszkozHivas = 0;
@@ -82,6 +88,7 @@ function portok(o: { keszletHiba?: boolean; eszkozDob?: number } = {}) {
     },
     async eszkoz(be) {
       if (++eszkozHivas === o.eszkozDob) throw new Error("hálózat");
+      koltsegek.push(be.beszerzes);
       if (!eszkozok.has(be.forrasKulcs))
         eszkozok.set(be.forrasKulcs, new mongoose.Types.ObjectId().toString());
       return { ok: true, id: eszkozok.get(be.forrasKulcs)! };
@@ -90,7 +97,7 @@ function portok(o: { keszletHiba?: boolean; eszkozDob?: number } = {}) {
       return { nev: "IP kamera", egyseg: "db" };
     },
   };
-  return { p, keszlet, eszkozok };
+  return { p, keszlet, eszkozok, koltsegek };
 }
 
 const letolt = (port: NavPort, p: KonyvelesPortok, szabad: SorCel[] = MIND) =>
@@ -164,6 +171,43 @@ describe("incoming invoices", () => {
     );
     expect(r).toEqual({ ok: false, message: "Ismeretlen raktárhely." });
     expect((await sor(id!)).allapot).toBe("nyitott");
+  });
+
+  it("hands the line's cost and the invoice to every asset it creates", async () => {
+    const { p, koltsegek } = portok();
+    await letolt(nav([kivonat("A-1")]), p);
+    const [id] = await idk();
+    expect(await bejovoApi.konyvel(id!, 0, { cel: "eszkoz" }, actor, p)).toEqual({
+      ok: true,
+    });
+    expect(koltsegek).toHaveLength(2);
+    expect(koltsegek[0]).toMatchObject({
+      netto: 10000,
+      afaKulcs: 27,
+      penznem: "HUF",
+      bejovoSzamlaId: id,
+      szamlaszam: "A-1",
+      szallito: "Kamera Kft.",
+    });
+    // The finances see the booked net of the invoice.
+    await BejovoSzamla.updateOne(
+      { _id: id },
+      { $set: { brutto: 25400, afa: 5400, netto: 20000 } },
+    );
+    const { szamlak } = await bizonylatCashflowApi.listBejovo();
+    expect(szamlak.find((x) => x.id === id)?.eszkozNetto).toBe(20000);
+  });
+
+  it("reads the cost of an asset booked before costs were stored from its source key", async () => {
+    const { p } = portok();
+    await letolt(nav([kivonat("A-1")]), p);
+    const [id] = await idk();
+    await bejovoApi.konyvel(id!, 0, { cel: "eszkoz" }, actor, p);
+    expect(await bejovoApi.eszkozBeszerzesForrasbol(`nav:${id}:0:1`)).toMatchObject({
+      netto: 10000,
+      bejovoSzamlaId: id,
+    });
+    expect(await bejovoApi.eszkozBeszerzesForrasbol("kezi")).toBeNull();
   });
 
   it("replays a broken asset booking with the stored intent, without doubling", async () => {
@@ -281,5 +325,75 @@ describe("scheduled NAV download", () => {
       ok: false,
       message: "A NAV nem érhető el.",
     });
+  });
+
+  it("links advance invoices to a final invoice and refuses the wrong pairs", async () => {
+    const { p } = portok();
+    await letolt(
+      nav([
+        kivonat("E-1"),
+        kivonat("V-1"),
+        kivonat("X-1", { szallitoAdoszam: "11111111" }),
+      ]),
+      p,
+    );
+    const [e, v, x] = await idk();
+    expect((await bejovoApi.elolegKapcsol(v!, e!, true)).ok).toBe(false); // not marked yet
+    expect(await bejovoApi.elolegJelol(e!, true)).toEqual({ ok: true });
+    await bejovoApi.elolegJelol(x!, true);
+    expect((await bejovoApi.elolegKapcsol(v!, x!, true)).ok).toBe(false); // other supplier
+    expect(await bejovoApi.elolegKapcsol(v!, e!, true)).toEqual({ ok: true });
+    const vegso = await bejovoApi.getSzamla(v!);
+    expect(vegso?.elolegek.map((r) => r.id)).toEqual([e]);
+    expect((await bejovoApi.getSzamla(e!))?.vegszamla?.id).toBe(v);
+    expect((await bejovoApi.getSzamla(e!))?.eloleg).toBe(true);
+    // The finances see both flags.
+    await BejovoSzamla.updateMany({}, { $set: { brutto: 100, afa: 20, netto: 80 } });
+    const { szamlak } = await bizonylatCashflowApi.listBejovo();
+    expect(szamlak.find((r) => r.id === e)?.eloleg).toBe(true);
+    expect(szamlak.find((r) => r.id === v)?.elolegIdk).toEqual([e]);
+    // An advance with a final invoice cannot lose its mark; unlinking frees it.
+    await bejovoApi.elolegJelol(e!, false);
+    expect((await bejovoApi.getSzamla(v!))?.elolegek).toHaveLength(0);
+    await bejovoApi.elolegJelol(e!, true);
+    await bejovoApi.elolegKapcsol(v!, e!, true);
+    expect(await bejovoApi.elolegKapcsol(v!, e!, false)).toEqual({ ok: true });
+    expect((await bejovoApi.getSzamla(v!))?.levonhatoElolegek.map((r) => r.id)).toEqual([
+      e,
+    ]);
+  });
+
+  it("links a final invoice to an advance downloaded after it; the advance is cost only", async () => {
+    const { p, keszlet } = portok();
+    const alap = nav([kivonat("V-2"), kivonat("E-2")]);
+    const port: NavPort = {
+      kivonat: alap.kivonat,
+      async adat(k) {
+        const a = await alap.adat(k);
+        const sorA = a.sorok[0]!;
+        return k.szamlaszam === "E-2"
+          ? { ...a, elolegSzamla: true, sorok: [{ ...sorA, elolegSor: true }] }
+          : {
+              ...a,
+              elolegHivatkozasok: ["E-2"],
+              sorok: [sorA, { ...sorA, sorszam: 2, netto: -8000, elolegSor: true }],
+            };
+      },
+    };
+    await letolt(port, p);
+    const [v, e] = await idk();
+    expect((await bejovoApi.getSzamla(v!))?.elolegek.map((r) => r.id)).toEqual([e]);
+    const r = await bejovoApi.konyvel(
+      e!,
+      0,
+      { cel: "keszlet", termekId: new mongoose.Types.ObjectId().toString() },
+      actor,
+      p,
+    );
+    expect(r).toMatchObject({ ok: false });
+    expect(keszlet.size).toBe(0);
+    await BejovoSzamla.updateMany({}, { $set: { brutto: 100, afa: 20, netto: 80 } });
+    const { szamlak } = await bizonylatCashflowApi.listBejovo();
+    expect(szamlak.find((x) => x.id === v)?.levontNetto).toBe(8000);
   });
 });

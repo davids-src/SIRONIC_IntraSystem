@@ -49,6 +49,28 @@ describe("NAV invoice data (official NAV sample invoices)", () => {
     });
   });
 
+  it("recognises an advance invoice and the advance a final invoice settles", () => {
+    const elolegSor = (extra: string) =>
+      minta("termekertekesites").replace(
+        /<lineNumber>(\d+)<\/lineNumber>/g,
+        `<lineNumber>$1</lineNumber>${extra}`,
+      );
+    const normal = olvasSzamlaAdat(minta("termekertekesites"));
+    expect(normal.elolegSzamla).toBe(false);
+    expect(normal.elolegHivatkozasok).toEqual([]);
+    const eloleg = olvasSzamlaAdat(
+      elolegSor("<advanceData><advanceIndicator>true</advanceIndicator></advanceData>"),
+    );
+    expect(eloleg.elolegSzamla).toBe(true);
+    const vegso = olvasSzamlaAdat(
+      elolegSor(
+        "<advanceData><advanceIndicator>false</advanceIndicator><advancePaymentData><advanceOriginalInvoice>E-2021/1</advanceOriginalInvoice></advancePaymentData></advanceData>",
+      ),
+    );
+    expect(vegso.elolegSzamla).toBe(false);
+    expect(vegso.elolegHivatkozasok).toEqual(["E-2021/1"]);
+  });
+
   it("takes the supplier's item number and derives the net of a simplified invoice", () => {
     const [elso] = olvasSzamlaAdat(minta("egyszerusitett")).sorok;
     expect(elso).toMatchObject({
