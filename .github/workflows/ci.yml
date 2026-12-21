@@ -51,12 +51,13 @@ jobs:
 
       # Memory-Mongo integration tests (incl. the /setup + login smoke test), one package at a time.
       - name: Test (integration)
-        run: pnpm test:integration --concurrency=1
+        run: pnpm test:integration
 
       - name: Guard scripts
         run: |
           node scripts/verify-button-aschild.mjs
           node scripts/verify-portal-isolation.mjs
+          node scripts/verify-rsc-function-props.mjs
           node scripts/verify-native-select.mjs
 
   build:
