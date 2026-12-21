@@ -4,6 +4,8 @@ import {
   PORTAL_COOKIE_NAME,
   PORTAL_SESSION_MAX_AGE_SEC,
   getPortalIdentity,
+  listPortalMemberships,
+  type PortalMembershipInfo,
   getPortalSecret,
   signPortalSession,
   verifyPortalSession,
@@ -21,9 +23,8 @@ async function readIdentity(): Promise<PortalIdentity | null> {
   if (!claims) return null;
   // The DB is the source of truth: deactivation and role changes apply at once, and the
   // partner is taken from the DB row, never from the token alone.
-  const identity = await getPortalIdentity(claims.portalUserId);
-  if (!identity || identity.partnerId !== claims.partnerId) return null;
-  return identity;
+  // The ACTIVE partner is the one in the signed cookie; the DB must confirm the membership.
+  return getPortalIdentity(claims.portalUserId, claims.partnerId);
 }
 
 /**
@@ -35,6 +36,51 @@ export async function getPortalNezo(): Promise<PortalNezo> {
   if (!identity) redirect("/login");
   const nezo = buildPortalNezo(identity);
   return buildPortalNezo(identity, await partnerApi.portalTiltottMenuk(nezo));
+}
+
+/**
+ * Every partner the signed-in account can act for, each with its own viewer — for the
+ * overview page. Each viewer is rebuilt from the DB for that partner, so the data of one
+ * partner is never read through another partner's viewer.
+ */
+export async function getPortalNezoOsszes(): Promise<{
+  aktiv: PortalNezo;
+  partnerek: PortalNezo[];
+}> {
+  const aktiv = await getPortalNezo();
+  const lista = await listPortalMemberships(aktiv.portalUserId);
+  const partnerek: PortalNezo[] = [];
+  for (const m of lista) {
+    if (m.partnerId === aktiv.partnerId) {
+      partnerek.push(aktiv);
+      continue;
+    }
+    const identity = await getPortalIdentity(aktiv.portalUserId, m.partnerId);
+    if (!identity) continue;
+    const nezo = buildPortalNezo(identity);
+    partnerek.push(buildPortalNezo(identity, await partnerApi.portalTiltottMenuk(nezo)));
+  }
+  return { aktiv, partnerek };
+}
+
+/** The partners for the header switcher (empty / one entry: no switcher needed). */
+export async function getPortalPartnerek(
+  portalUserId: string,
+): Promise<PortalMembershipInfo[]> {
+  return listPortalMemberships(portalUserId);
+}
+
+/**
+ * Switches the active partner: only to one the account is an active member of (checked
+ * against the DB), then re-issues the session cookie.
+ */
+export async function switchPortalPartner(partnerId: string): Promise<boolean> {
+  const current = await readIdentity();
+  if (!current) return false;
+  const identity = await getPortalIdentity(current.portalUserId, partnerId);
+  if (!identity) return false;
+  await startPortalSession(identity);
+  return true;
 }
 
 /** Like `getPortalNezo`, but 404s when the menu is switched off for the partner. */

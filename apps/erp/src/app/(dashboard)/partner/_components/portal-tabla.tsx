@@ -46,10 +46,23 @@ export function PortalTabla({
         </TableHeader>
         <TableBody>
           {users.map((u) => (
-            <TableRow key={u.id}>
+            <TableRow key={`${u.id}:${u.partnerId}`}>
               <TableCell>
                 <div className="font-medium">{u.name}</div>
                 <div className="text-muted-foreground text-xs">{u.email}</div>
+                {u.tobbiPartner.length > 0 && (
+                  <div className="text-muted-foreground text-xs" data-testid="tobbi-partner">
+                    További partnerei:{" "}
+                    {u.tobbiPartner.map((p, i) => (
+                      <span key={p.partnerId}>
+                        {i > 0 && ", "}
+                        <Link href={`/partner/${p.partnerId}`} className="underline">
+                          {p.partnerNev}
+                        </Link>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </TableCell>
               {partnerOszlop && (
                 <TableCell>

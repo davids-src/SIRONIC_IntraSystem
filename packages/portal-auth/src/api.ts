@@ -22,10 +22,12 @@ import {
   PORTAL_ROLE_ADMIN,
   RESET_VALID_MINUTES,
 } from "./constants";
+import { membershipOf, membershipsOf, memberFilter } from "./memberships";
 import {
   PortalRole,
   PortalToken,
   PortalUser,
+  type IPortalMembership,
   type IPortalUser,
   type PortalTokenPurpose,
 } from "./models";
@@ -46,6 +48,9 @@ export type PortalIdentity = {
   permissions: string[];
   partnerAdmin: boolean;
 };
+
+/** A partner an account can act for (one entry of the partner switcher / overview). */
+export type PortalMembershipInfo = { partnerId: string; partnerNev: string };
 
 export type PortalColleague = {
   id: string;
@@ -101,27 +106,55 @@ async function permissionsOf(rolak: string[]): Promise<string[]> {
   return [...new Set(roles.flatMap((r) => r.permissions))];
 }
 
-async function identityOf(u: IPortalUser): Promise<PortalIdentity> {
-  const permissions = await permissionsOf(u.rolak);
+async function identityOf(
+  u: IPortalUser,
+  m: IPortalMembership,
+): Promise<PortalIdentity> {
+  const permissions = await permissionsOf(m.rolak);
   return {
     portalUserId: String(u._id),
     email: u.email,
     name: u.name,
-    partnerId: u.partnerId,
-    partnerNev: u.partnerNev,
-    rolak: u.rolak,
+    partnerId: m.partnerId,
+    partnerNev: m.partnerNev,
+    rolak: m.rolak,
     permissions,
-    partnerAdmin: u.rolak.includes(PORTAL_ROLE_ADMIN),
+    partnerAdmin: m.rolak.includes(PORTAL_ROLE_ADMIN),
   };
 }
 
-/** Current identity from the DB (so deactivation / role changes apply immediately); null if inactive. */
-export async function getPortalIdentity(id: string): Promise<PortalIdentity | null> {
+const activeMemberships = (u: IPortalUser) =>
+  u.isActive ? membershipsOf(u).filter((m) => m.isActive) : [];
+
+/**
+ * Current identity from the DB (so deactivation / role changes apply immediately), for the
+ * ACTIVE partner `partnerId` (default: the first active partner). Null unless the account is
+ * active AND is an active member of that partner — this is also the partner-switch check.
+ */
+export async function getPortalIdentity(
+  id: string,
+  partnerId?: string,
+): Promise<PortalIdentity | null> {
   if (!/^[a-f0-9]{24}$/i.test(id)) return null;
   await connectDB();
   const u = await PortalUser.findById(id).exec();
-  if (!u || !u.isActive || !u.partnerId) return null;
-  return identityOf(u);
+  if (!u) return null;
+  const active = activeMemberships(u);
+  const m = partnerId ? active.find((x) => x.partnerId === partnerId) : active[0];
+  return m ? identityOf(u, m) : null;
+}
+
+/** Every partner the account can currently act for (empty when the account is inactive). */
+export async function listPortalMemberships(
+  id: string,
+): Promise<PortalMembershipInfo[]> {
+  if (!/^[a-f0-9]{24}$/i.test(id)) return [];
+  await connectDB();
+  const u = await PortalUser.findById(id).exec();
+  if (!u) return [];
+  return activeMemberships(u)
+    .map((m) => ({ partnerId: m.partnerId, partnerNev: m.partnerNev }))
+    .sort((a, b) => a.partnerNev.localeCompare(b.partnerNev, "hu"));
 }
 
 // ── Login ───────────────────────────────────────────────────────────────────────
@@ -161,12 +194,13 @@ export async function portalLogin(
     return fail(BAD_LOGIN, "hibas");
   }
   // Deactivated accounts are refused only after the password check (no account-state oracle).
-  if (!u.isActive) return fail(BAD_LOGIN, "letiltva");
+  const active = activeMemberships(u);
+  if (active.length === 0) return fail(BAD_LOGIN, "letiltva");
   await PortalUser.updateOne(
     { _id: u._id },
     { $set: { failedLoginCount: 0, lastLoginAt: now }, $unset: { lockedUntil: 1 } },
   ).exec();
-  return { ok: true, identity: await identityOf(u) };
+  return { ok: true, identity: await identityOf(u, active[0]!) };
 }
 
 // ── Tokens, invitation, reset ───────────────────────────────────────────────────
@@ -211,7 +245,7 @@ export async function checkPortalToken(
   const t = await findValidToken(token, purpose);
   if (!t) return null;
   const u = await PortalUser.findById(t.portalUserId).exec();
-  return u && u.isActive ? { name: u.name, email: u.email } : null;
+  return u && activeMemberships(u).length > 0 ? { name: u.name, email: u.email } : null;
 }
 
 type MailOutcome = { emailSent: boolean; devLink?: string };
@@ -234,10 +268,14 @@ async function deliver(
   };
 }
 
-async function sendInviteMail(u: IPortalUser, inviterName: string): Promise<MailOutcome> {
+async function sendInviteMail(
+  u: IPortalUser,
+  inviterName: string,
+  partnerNev: string,
+): Promise<MailOutcome> {
   const token = await issueToken(String(u._id), "invite", INVITE_VALID_DAYS * 86_400_000);
   const link = `${getPortalUrl()}/meghivo?token=${token}`;
-  const html = `<p>Kedves ${escapeHtml(u.name)}!</p><p>${escapeHtml(inviterName)} meghívta a SIRONIC partnerportálra (${escapeHtml(u.partnerNev)}).</p><p><a href="${link}">Jelszó beállítása és belépés</a></p><p>A hivatkozás ${INVITE_VALID_DAYS} napig érvényes.</p>`;
+  const html = `<p>Kedves ${escapeHtml(u.name)}!</p><p>${escapeHtml(inviterName)} meghívta a SIRONIC partnerportálra (${escapeHtml(partnerNev)}).</p><p><a href="${link}">Jelszó beállítása és belépés</a></p><p>A hivatkozás ${INVITE_VALID_DAYS} napig érvényes.</p>`;
   return deliver(u.email, "Meghívó a SIRONIC partnerportálra", html, link);
 }
 
@@ -268,23 +306,43 @@ export async function invitePortalUser(
 
   const existing = await PortalUser.findOne({ email: p.data.email }).exec();
   if (existing) {
-    // Re-send for a still pending invitation of the SAME partner; everything else is taken.
-    if (existing.partnerId === input.partnerId && !hasPassword(existing)) {
-      const m = await sendInviteMail(existing, input.inviterName);
+    // One account per e-mail: an address that is already known joins THIS partner as an extra
+    // membership (own roles, own on/off switch) and keeps its single password.
+    const mine = membershipOf(existing, input.partnerId);
+    if (mine && hasPassword(existing))
+      return fail("Ez a felhasználó már tagja a partnernek.");
+    await materialize(existing);
+    if (!mine)
+      existing.partnerek.push({
+        partnerId: input.partnerId,
+        partnerNev: input.partnerNev,
+        rolak: p.data.rolak,
+        isActive: true,
+      });
+    await existing.save();
+    // Re-send for a pending invitation (no password yet); a known password needs no mail.
+    if (!hasPassword(existing)) {
+      const m = await sendInviteMail(existing, input.inviterName, input.partnerNev);
       return { ok: true, id: String(existing._id), ...m };
     }
-    return fail("Ez az e-mail cím már foglalt.");
+    return { ok: true, id: String(existing._id), emailSent: false };
   }
   const u = await PortalUser.create({
     email: p.data.email,
     name: p.data.name,
-    partnerId: input.partnerId,
-    partnerNev: input.partnerNev,
-    rolak: p.data.rolak,
+    partnerek: [
+      {
+        partnerId: input.partnerId,
+        partnerNev: input.partnerNev,
+        rolak: p.data.rolak,
+        isActive: true,
+      },
+    ],
+    rolak: [],
     isActive: true,
     invitedBy: input.invitedBy,
   });
-  const m = await sendInviteMail(u, input.inviterName);
+  const m = await sendInviteMail(u, input.inviterName, input.partnerNev);
   return { ok: true, id: String(u._id), ...m };
 }
 
@@ -304,12 +362,13 @@ export async function acceptPortalInvitation(
   if (claimed.modifiedCount !== 1)
     return fail("A meghívó érvénytelen vagy lejárt.", "token");
   const u = await PortalUser.findById(t.portalUserId).exec();
-  if (!u || !u.isActive) return fail("A fiók nem aktív.", "letiltva");
+  const active = u ? activeMemberships(u) : [];
+  if (!u || active.length === 0) return fail("A fiók nem aktív.", "letiltva");
   u.passwordHash = await bcrypt.hash(pw.data, 12);
   u.failedLoginCount = 0;
   u.lockedUntil = undefined;
   await u.save();
-  return { ok: true, identity: await identityOf(u) };
+  return { ok: true, identity: await identityOf(u, active[0]!) };
 }
 
 /** Always answers ok: no account-existence oracle. */
@@ -318,7 +377,7 @@ export async function requestPortalPasswordReset(email: string): Promise<{ ok: t
   if (!e.success) return { ok: true };
   await connectDB();
   const u = await PortalUser.findOne({ email: e.data }).exec();
-  if (!u || !u.isActive || !u.passwordHash) return { ok: true };
+  if (!u || activeMemberships(u).length === 0 || !u.passwordHash) return { ok: true };
   const token = await issueToken(String(u._id), "reset", RESET_VALID_MINUTES * 60_000);
   const link = `${getPortalUrl()}/jelszo-visszaallitas?token=${token}`;
   const html = `<p>Kedves ${escapeHtml(u.name)}!</p><p>Jelszó-visszaállítást kért a SIRONIC partnerportálon.</p><p><a href="${link}">Új jelszó megadása</a></p><p>A hivatkozás ${RESET_VALID_MINUTES} percig érvényes. Ha nem Ön kérte, hagyja figyelmen kívül.</p>`;
@@ -341,7 +400,8 @@ export async function resetPortalPassword(
   if (claimed.modifiedCount !== 1)
     return fail("A hivatkozás érvénytelen vagy lejárt.", "token");
   const u = await PortalUser.findById(t.portalUserId).exec();
-  if (!u || !u.isActive) return fail("A fiók nem aktív.", "letiltva");
+  if (!u || activeMemberships(u).length === 0)
+    return fail("A fiók nem aktív.", "letiltva");
   u.passwordHash = await bcrypt.hash(pw.data, 12);
   u.failedLoginCount = 0;
   u.lockedUntil = undefined;
@@ -351,14 +411,20 @@ export async function resetPortalPassword(
 
 // ── Colleague management (partner admin) — always scoped by the caller's partner ─
 
-function toColleague(u: IPortalUser): PortalColleague {
+/** Gives a not yet migrated (legacy single-partner) row its `partnerek` before it is edited. */
+async function materialize(u: IPortalUser): Promise<void> {
+  if (u.partnerek.length === 0) u.partnerek = membershipsOf(u).map((m) => ({ ...m }));
+}
+
+function toColleague(u: IPortalUser, m: IPortalMembership): PortalColleague {
+  const isActive = u.isActive && m.isActive;
   return {
     id: String(u._id),
     email: u.email,
     name: u.name,
-    rolak: u.rolak,
-    isActive: u.isActive,
-    status: !u.isActive ? "letiltva" : hasPassword(u) ? "aktiv" : "meghivott",
+    rolak: m.rolak,
+    isActive,
+    status: !isActive ? "letiltva" : hasPassword(u) ? "aktiv" : "meghivott",
     lastLoginAt: u.lastLoginAt?.toISOString(),
   };
 }
@@ -368,27 +434,37 @@ export async function listPortalColleagues(
 ): Promise<PortalColleague[]> {
   if (!partnerId) return [];
   await connectDB();
-  const rows = await PortalUser.find({ partnerId }).sort({ name: 1 }).exec();
-  return rows.map(toColleague);
+  const rows = await PortalUser.find(memberFilter(partnerId)).sort({ name: 1 }).exec();
+  return rows.flatMap((u) => {
+    const m = membershipOf(u, partnerId);
+    return m ? [toColleague(u, m)] : [];
+  });
 }
 
 export async function getPortalColleague(
   partnerId: string,
   userId: string,
 ): Promise<PortalColleague | null> {
-  if (!partnerId || !/^[a-f0-9]{24}$/i.test(userId)) return null;
-  await connectDB();
-  const u = await PortalUser.findOne({ _id: userId, partnerId }).exec();
-  return u ? toColleague(u) : null;
+  const u = await findOfPartner(partnerId, userId);
+  const m = u && membershipOf(u, partnerId);
+  return u && m ? toColleague(u, m) : null;
 }
 
 async function otherActiveAdmins(partnerId: string, exceptId: string): Promise<number> {
   return PortalUser.countDocuments({
-    partnerId,
+    ...memberFilter(partnerId, { isActive: true, rolak: PORTAL_ROLE_ADMIN }),
     isActive: true,
-    rolak: PORTAL_ROLE_ADMIN,
     _id: { $ne: exceptId },
   }).exec();
+}
+
+/** Loads the membership of `partnerId` of a user for editing (null: not a member). */
+async function editable(partnerId: string, userId: string) {
+  const u = await findOfPartner(partnerId, userId);
+  if (!u) return null;
+  await materialize(u);
+  const m = u.partnerek.find((x) => x.partnerId === partnerId);
+  return m ? { u, m } : null;
 }
 
 export async function setPortalColleagueActive(
@@ -398,18 +474,16 @@ export async function setPortalColleagueActive(
   active: boolean,
 ): Promise<PortalResult> {
   if (userId === actorId) return fail("Saját fiókját nem tilthatja le.");
-  const c = await getPortalColleague(partnerId, userId);
-  if (!c) return fail("A felhasználó nem található.");
+  const e = await editable(partnerId, userId);
+  if (!e) return fail("A felhasználó nem található.");
   if (
     !active &&
-    c.rolak.includes(PORTAL_ROLE_ADMIN) &&
+    e.m.rolak.includes(PORTAL_ROLE_ADMIN) &&
     (await otherActiveAdmins(partnerId, userId)) === 0
   )
     return fail("Az utolsó aktív adminisztrátor nem tiltható le.");
-  await PortalUser.updateOne(
-    { _id: userId, partnerId },
-    { $set: { isActive: active } },
-  ).exec();
+  e.m.isActive = active;
+  await e.u.save();
   return { ok: true };
 }
 
@@ -419,8 +493,8 @@ export async function setPortalColleagueRoles(
   userId: string,
   rolak: string[],
 ): Promise<PortalResult> {
-  const c = await getPortalColleague(partnerId, userId);
-  if (!c) return fail("A felhasználó nem található.");
+  const e = await editable(partnerId, userId);
+  if (!e) return fail("A felhasználó nem található.");
   if (rolak.length === 0) return fail("Legalább egy szerepkör kötelező.");
   await ensurePortalRoles();
   const known = await PortalRole.find({ key: { $in: rolak } })
@@ -428,12 +502,13 @@ export async function setPortalColleagueRoles(
     .exec();
   if (known.length !== new Set(rolak).size) return fail("Ismeretlen szerepkör");
   if (
-    c.rolak.includes(PORTAL_ROLE_ADMIN) &&
+    e.m.rolak.includes(PORTAL_ROLE_ADMIN) &&
     !rolak.includes(PORTAL_ROLE_ADMIN) &&
     (userId === actorId || (await otherActiveAdmins(partnerId, userId)) === 0)
   )
     return fail("Az utolsó adminisztrátor jogosultsága nem vonható vissza.");
-  await PortalUser.updateOne({ _id: userId, partnerId }, { $set: { rolak } }).exec();
+  e.m.rolak = rolak;
+  await e.u.save();
   return { ok: true };
 }
 
@@ -442,14 +517,19 @@ export async function setPortalColleagueRoles(
 export type PortalStaffUser = PortalColleague & {
   partnerId: string;
   partnerNev: string;
+  /** The account's OTHER partners (one e-mail can belong to several). */
+  tobbiPartner: PortalMembershipInfo[];
   /** False: the account can only get in through an invitation link. */
   hasPassword: boolean;
 };
 
-const toStaffUser = (u: IPortalUser): PortalStaffUser => ({
-  ...toColleague(u),
-  partnerId: u.partnerId,
-  partnerNev: u.partnerNev,
+const toStaffUser = (u: IPortalUser, m: IPortalMembership): PortalStaffUser => ({
+  ...toColleague(u, m),
+  partnerId: m.partnerId,
+  partnerNev: m.partnerNev,
+  tobbiPartner: membershipsOf(u)
+    .filter((x) => x.partnerId !== m.partnerId)
+    .map((x) => ({ partnerId: x.partnerId, partnerNev: x.partnerNev })),
   hasPassword: hasPassword(u),
 });
 
@@ -458,17 +538,30 @@ const NOT_FOUND = "A felhasználó nem található.";
 async function findOfPartner(partnerId: string, userId: string) {
   if (!partnerId || !/^[a-f0-9]{24}$/i.test(userId)) return null;
   await connectDB();
-  return PortalUser.findOne({ _id: userId, partnerId }).exec();
+  return PortalUser.findOne({ _id: userId, ...memberFilter(partnerId) }).exec();
 }
 
-/** Portal accounts of one partner, or of every partner when `partnerId` is omitted. */
+/**
+ * Portal accounts of one partner, or of every partner when `partnerId` is omitted (then an
+ * account with several partners appears once per partner).
+ */
 export async function listPortalUsers(partnerId?: string): Promise<PortalStaffUser[]> {
   if (partnerId === "") return [];
   await connectDB();
-  const rows = await PortalUser.find(partnerId ? { partnerId } : {})
-    .sort({ partnerNev: 1, name: 1 })
+  const rows = await PortalUser.find(partnerId ? memberFilter(partnerId) : {})
+    .sort({ name: 1 })
     .exec();
-  return rows.map(toStaffUser);
+  return rows
+    .flatMap((u) =>
+      membershipsOf(u)
+        .filter((m) => !partnerId || m.partnerId === partnerId)
+        .map((m) => toStaffUser(u, m)),
+    )
+    .sort(
+      (a, b) =>
+        a.partnerNev.localeCompare(b.partnerNev, "hu") ||
+        a.name.localeCompare(b.name, "hu"),
+    );
 }
 
 export async function listPortalRoles(): Promise<
@@ -493,13 +586,14 @@ export async function sendPortalAccessInvite(
   userId: string,
   inviterName: string,
 ): Promise<PortalResult<MailOutcome>> {
-  const u = await findOfPartner(partnerId, userId);
-  if (!u) return fail(NOT_FOUND);
-  u.isActive = true;
-  u.failedLoginCount = 0;
-  u.lockedUntil = undefined;
-  await u.save();
-  return { ok: true, ...(await sendInviteMail(u, inviterName)) };
+  const e = await editable(partnerId, userId);
+  if (!e) return fail(NOT_FOUND);
+  e.u.isActive = true;
+  e.m.isActive = true;
+  e.u.failedLoginCount = 0;
+  e.u.lockedUntil = undefined;
+  await e.u.save();
+  return { ok: true, ...(await sendInviteMail(e.u, inviterName, e.m.partnerNev)) };
 }
 
 export async function setPortalUserActive(
@@ -507,14 +601,16 @@ export async function setPortalUserActive(
   userId: string,
   active: boolean,
 ): Promise<PortalResult> {
-  const u = await findOfPartner(partnerId, userId);
-  if (!u) return fail(NOT_FOUND);
-  if (active && !hasPassword(u))
+  const e = await editable(partnerId, userId);
+  if (!e) return fail(NOT_FOUND);
+  if (active && !hasPassword(e.u))
     return fail("A fióknak még nincs jelszava: küldjön meghívót.");
-  u.isActive = active;
-  await u.save();
-  // Pending links must not come back to life with a later re-activation.
-  if (!active)
+  e.m.isActive = active;
+  if (active) e.u.isActive = true;
+  await e.u.save();
+  // Pending links must not come back to life with a later re-activation (only when the
+  // account has no other active partner left that still needs the link).
+  if (!active && activeMemberships(e.u).length === 0)
     await PortalToken.deleteMany({
       portalUserId: userId,
       usedAt: { $exists: false },
@@ -527,15 +623,16 @@ export async function setPortalUserRoles(
   userId: string,
   rolak: string[],
 ): Promise<PortalResult> {
-  const u = await findOfPartner(partnerId, userId);
-  if (!u) return fail(NOT_FOUND);
+  const e = await editable(partnerId, userId);
+  if (!e) return fail(NOT_FOUND);
   const wanted = [...new Set(rolak)];
   if (wanted.length === 0) return fail("Legalább egy szerepkör kötelező.");
   const known = (await listPortalRoles()).map((r) => r.key);
   if (wanted.some((r) => !known.includes(r))) return fail("Ismeretlen szerepkör");
-  u.rolak = wanted;
-  await u.save();
+  e.m.rolak = wanted;
+  await e.u.save();
   return { ok: true };
 }
 
 export { PORTAL_PERMISSIONS };
+export { membershipsOf } from "./memberships";

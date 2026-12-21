@@ -24,7 +24,7 @@ Fiókonként a nevet, az e-mail címet, a szerepkört, az utolsó belépést és
 
 ## Új felhasználó meghívása
 
-A partner adatlapján add meg a nevet és az e-mail címet, válassz szerepkört, majd **Meghívó küldése**. A levélben lévő link 7 napig érvényes, azon állítja be a jelszavát. Egy e-mail cím csak egy fiókhoz tartozhat. Archivált partnerhez nem küldhető meghívó.
+A partner adatlapján add meg a nevet és az e-mail címet, válassz szerepkört, majd **Meghívó küldése**. A levélben lévő link 7 napig érvényes, azon állítja be a jelszavát. Egy e-mail cím egyetlen fiók, de több partnerhez is tartozhat: ha egy már ismert címet hívsz meg, a fiók **új partnerrel bővül** (saját szerepkörrel és saját tiltással), a jelszava és a neve marad, és új levél nem megy ki. Ilyenkor a fiók neve alatt megjelenik a **További partnerei** lista. Archivált partnerhez nem küldhető meghívó.
 
 ## Átvett fiók aktiválása
 
@@ -34,7 +34,7 @@ A partner adatlapján add meg a nevet és az e-mail címet, válassz szerepkört
 
 ## Letiltás
 
-A **Letiltás** azonnal megszünteti a hozzáférést (a már bejelentkezett felhasználónak is), és a még fel nem használt linkeket is érvényteleníti. A fiók nem törlődik, az **Aktiválás** gombbal visszaállítható.
+A **Letiltás** partnerenként érvényes: ha a fióknak más partnere is van, ott tovább beléphet. A letiltás azonnal megszünteti a hozzáférést (a már bejelentkezett felhasználónak is), és a még fel nem használt linkeket is érvényteleníti. A fiók nem törlődik, az **Aktiválás** gombbal visszaállítható.
 
 ## Szerepkörök
 
@@ -42,6 +42,10 @@ A **Letiltás** azonnal megszünteti a hozzáférést (a már bejelentkezett fel
 - **Partner megtekintő** — csak olvas.
 
 Partnerenként legalább egy adminisztrátort érdemes hagyni, különben a partner nem tudja maga kezelni a csapatát.
+
+## Több partner egy e-mail címmel
+
+Aki több partnernél is szerepel, egyetlen jelszóval lép be. Belépés után a portál **Partnereim** oldalára kerül, ahol partnerenként látja a folyamatban lévő projekteket, az aláírásra váró igazolásokat, a lejárt számlákat és a nyitott hibajegyeket; egy csempére kattintva az adott partnerre vált és megnyílik a megfelelő lista. A fejlécben bármikor átválthat másik partnerre. Minden oldal mindig csak az **aktív** partner adatait mutatja, a másik partnerét soha.
 
 ## Melyik menüt látja a partner
 
