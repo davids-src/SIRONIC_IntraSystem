@@ -25,6 +25,10 @@ export type Szabaly = {
   /** Monthly only; a day past the end of a month means its last day. */
   napAHonapban?: number;
   projektId?: string;
+  /** Tax number of the billing supplier: its invoices stand in for the occurrences. */
+  szamlazoAdoszam?: string;
+  /** Part of the invoice line title; empty = every line of that supplier. */
+  tetelCim?: string;
   /** VAT rate inside the gross amount, to net it for the profit report; none = no VAT. */
   afaKulcs?: number;
   kivetelek: Kivetel[];

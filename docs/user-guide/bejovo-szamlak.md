@@ -94,6 +94,10 @@ Ha a szállító előleget számláz (például szerszám vagy anyag előlege), 
 - Az előleg számla tétele csak **Csak költség**-ként jelölhető: az árut és az eszközt a végszámláról vedd be. Az eszközök teljes áron, **Eszközbeszerzés** kategóriában szerepelnek, az előleg kifizetése is.
 - Sztornózott előleg számla már nem csökkenti a végszámlát.
 
+## Rendszeres (előfizetéses) számlák
+
+A számla oldalán a **Rendszeres tétel** blokk mutatja, melyik ismétlődő tétel tervét váltja ki a számla. Ha még egyikét sem, a tételsorból egy kattintással felveheted ismétlődő tételnek. Lásd: [Kiadások és tételek](/help/penzugy-tetelek).
+
 ## Kapcsolódó fejezetek
 
 - [Bevételezés](/help/keszlet-bevetelezes)

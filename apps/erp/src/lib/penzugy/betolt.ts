@@ -10,6 +10,7 @@ import { figyelmeztetesek, penz, type Figyelmeztetes } from "./figyelmeztetesek"
 import type { EredmenyBemenet } from "./eredmeny";
 import { nyitottElolegek } from "./eloleg";
 import { arvaEszkozok } from "./eszkoz-koltseg";
+import { hianyzoSzamlak, ismetlodoIllesztes } from "./illesztes";
 
 export type BetoltottCashflow = Cashflow & {
   figyelmeztetesek: Figyelmeztetes[];
@@ -84,6 +85,17 @@ function cashflowBol(
         cim: "Előleg számla végszámla nélkül",
         szoveg: `${e.szallitoNev} ${e.szamlaszam} (${penz(e.brutto, e.penznem)}): kifizetett előleg, a költség a végszámlával kerül az eredménybe. Kapcsold a végszámlához, ha megérkezett.`,
         href: `/bizonylat/bejovo/${e.id}`,
+      })),
+      ...hianyzoSzamlak(
+        b.szabalyok,
+        ismetlodoIllesztes(b.szabalyok, b.bejovo.szamlak),
+        c.ma,
+      ).map((h): Figyelmeztetes => ({
+        kulcs: `ismetlodo:hianyzik:${h.szabaly.id}:${h.eredetiNap}`,
+        tone: "warning",
+        cim: `Nem érkezett meg a számla: ${h.szabaly.megnevezes}`,
+        szoveg: `A ${h.nap} napra várt ${penz(h.osszeg, h.szabaly.penznem)} összegű tételhez még nincs bejövő számla. Töltsd le a NAV-számlákat, vagy ellenőrizd a partnert és a tételcímet.`,
+        href: `/penzugy/tetelek?szabaly=${h.szabaly.id}`,
       })),
       ...arvak.map((e): Figyelmeztetes => ({
         kulcs: `eszkoz:arva:${e.id}`,

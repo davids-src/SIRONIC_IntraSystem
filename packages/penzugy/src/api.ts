@@ -182,7 +182,7 @@ export const penzugyApi = {
     if (!isValidObjectId(id)) return hiba(NINCS);
     const r = await SzabalyModel.updateOne(
       { _id: id, archivalt: { $ne: true } },
-      csere(adat, [...KOZOS_OPC, "vege", "napAHonapban"]),
+      csere(adat, [...KOZOS_OPC, "vege", "napAHonapban", "szamlazoAdoszam", "tetelCim"]),
     ).exec();
     return r.matchedCount ? { ok: true, id } : hiba(NINCS);
   },

@@ -67,6 +67,10 @@ A szállítói számla eszközként könyvelt sorai külön **Eszközbeszerzés*
 
 Az előleg számla és a végszámla két külön kifizetés: az előleg a saját napján, a végszámla a fennmaradó összegben (a sorok megnevezése mutatja, melyik melyik). Végszámla nélküli előleg esetén figyelmeztetés jelenik meg. Részletek: [Bejövő számlák](/help/bejovo-szamlak).
 
+## Ismétlődő tételek számlákkal
+
+Ha egy ismétlődő tételhez számlázó partner van beállítva, a megérkezett számla a terv helyén jelenik meg (a megnevezésében a tétel nevével). Részletek: [Kiadások és tételek](/help/penzugy-tetelek).
+
 ## Kapcsolódó fejezetek
 
 - [Pénzügyi áttekintés](/help/penzugy-attekintes)

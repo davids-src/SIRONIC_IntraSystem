@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hasPermission, requirePermission } from "@erp/auth";
-import { bejovoApi } from "@erp/bizonylat";
+import { bejovoApi, bizonylatCashflowApi } from "@erp/bizonylat";
 import { BIZONYLAT_PERMISSIONS as P, NAV_MUVELET_LABELS } from "@erp/bizonylat/client";
 import { eszkozApi } from "@erp/eszkoz";
 import { keszletApi } from "@erp/keszlet";
+import { penzugyApi } from "@erp/penzugy";
+import { PENZUGY_PERMISSIONS as F } from "@erp/penzugy/client";
 import { projektKapcsolatApi } from "@erp/projekt";
 import { Checkbox, Label } from "@erp/ui";
 import { Field, NativeSelect } from "@/app/(dashboard)/partner/_components/form-ui";
 import { ActionForm } from "@/app/(dashboard)/penzugy/_components/urlapok";
 import { ActionButton } from "@/app/(dashboard)/penzugy/_components/urlapok";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
+import { ismetlodoIllesztes } from "@/lib/penzugy/illesztes";
 import { Badge } from "@erp/ui";
 import { elolegJelolAction, elolegKapcsolAction, penzugyiAdatokAction } from "../actions";
 import { konyvelesPortok, szabadCelok } from "@/lib/bejovo-portok";
@@ -38,6 +41,17 @@ export default async function BejovoSzamlaPage({
     : [];
   const projektek = irhat || sz.projektId ? await projektKapcsolatApi.list() : [];
   const projekt = projektek.find((p) => p.id === sz.projektId);
+  // Recurring items: which of them this invoice stands in for.
+  const rendszeres =
+    user.permissions.includes(F.read) && !sz.eloleg && sz.muvelet === "CREATE"
+      ? await Promise.all([
+          penzugyApi.listSzabalyok(),
+          bizonylatCashflowApi.listBejovo(),
+        ]).then(
+          ([szabalyok, b]) =>
+            ismetlodoIllesztes(szabalyok, b.szamlak).szamlankent.get(sz.id) ?? [],
+        )
+      : null;
 
   return (
     <FormPage
@@ -187,6 +201,38 @@ export default async function BejovoSzamlaPage({
                 </ActionButton>
               </div>
             )}
+          </section>
+        )}
+        {rendszeres && (rendszeres.length > 0 || user.permissions.includes(F.write)) && (
+          <section className="bg-card flex flex-col gap-2 rounded-xl border p-4 text-sm">
+            <h2 className="flex items-center gap-2 font-semibold">
+              Rendszeres tétel{" "}
+              {rendszeres.length > 0 && <Badge variant="success">Összekapcsolva</Badge>}
+            </h2>
+            {rendszeres.map((p) => (
+              <p key={p.szabaly.id}>
+                <Link
+                  className="underline"
+                  href={`/penzugy/tetelek?szabaly=${p.szabaly.id}`}
+                >
+                  {p.szabaly.megnevezes}
+                </Link>{" "}
+                — a {p.eredetiNap} napi tervet ez a számla váltja ki (
+                {penz(p.brutto, sz.penznem)}, terv {penz(p.terv, sz.penznem)}).
+              </p>
+            ))}
+            {rendszeres.length === 0 &&
+              sz.sorok.slice(0, 10).map((s, i) => (
+                <p key={s.index}>
+                  {s.megnevezes} —{" "}
+                  <Link
+                    className="underline"
+                    href={`/penzugy/tetelek?szamla=${sz.id}&sor=${i}`}
+                  >
+                    Felvétel ismétlődő tételnek
+                  </Link>
+                </p>
+              ))}
           </section>
         )}
         {kapcsoltEszkozok.length > 0 && (

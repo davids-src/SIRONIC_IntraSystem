@@ -23,6 +23,7 @@ import {
 import { budapestNap } from "@erp/lib/utils";
 import { KOLTSEG_KATEGORIA, type Mozgas } from "./cashflow";
 import { elolegLevonas } from "./eloleg";
+import { ismetlodoIllesztes, parResz } from "./illesztes";
 import { eszkozNetto, eszkozResz, onalloEszkozok } from "./eszkoz-koltseg";
 
 export const EREDMENY_IDOSZAKOK = ["honap", "negyedev", "ev"] as const;
@@ -123,6 +124,8 @@ export type EredmenyBemenet = {
   projektek: ProjektKapcsolat[];
 };
 
+const csoportja = (k: Kategoria) =>
+  (k in KOLTSEG_CSOPORTOK ? k : "egyeb_kiadas") as KoltsegCsoport;
 const kerek = (n: number) => Math.round(n * 100) / 100;
 const napja = (iso: string) => (iso.length === 10 ? iso : budapestNap(new Date(iso)));
 const netto = (brutto: number, kulcs?: number) =>
@@ -215,10 +218,12 @@ export function eredmenyTetelek(b: EredmenyBemenet) {
       bevetel.push({ nap, osszeg: n, projektId: sajat(t.projektId), egyeb: true });
       return;
     }
-    const csoport = (
-      t.kategoria in KOLTSEG_CSOPORTOK ? t.kategoria : "egyeb_kiadas"
-    ) as KoltsegCsoport;
-    koltseg.push({ nap, osszeg: n, projektId: sajat(t.projektId), csoport });
+    koltseg.push({
+      nap,
+      osszeg: n,
+      projektId: sajat(t.projektId),
+      csoport: csoportja(t.kategoria),
+    });
   };
   for (const t of b.keziTetelek) {
     if (t.penznem !== "HUF") continue;
@@ -228,9 +233,11 @@ export function eredmenyTetelek(b: EredmenyBemenet) {
     }
     kezi(t, t.esedekes, t.osszeg);
   }
+  const illesztes = ismetlodoIllesztes(b.szabalyok, b.bejovo);
   for (const s of b.szabalyok) {
     if (s.penznem !== "HUF") continue;
-    for (const e of elofordulasok(s, ma)) kezi(s, e.nap, e.osszeg);
+    for (const e of elofordulasok(s, ma))
+      if (!illesztes.kivaltva(s.id, e.eredetiNap)) kezi(s, e.nap, e.osszeg);
   }
 
   const rendezett = elolegLevonas(b.bejovo);
@@ -258,10 +265,25 @@ export function eredmenyTetelek(b: EredmenyBemenet) {
     const reszek = eszkozResz(osszes, s.teljesNetto ?? s.netto, eszkozNetto(s, eszkozok));
     if (reszek.eszkoz !== 0)
       koltseg.push({ nap, osszeg: reszek.eszkoz, projektId, csoport: "eszkoz" });
-    if (reszek.egyeb !== 0 || reszek.eszkoz === 0)
+    let maradek = reszek.egyeb;
+    const parok = illesztes.szamlankent.get(s.id) ?? [];
+    for (const p of parok) {
+      // A matched part takes the item's cost group; loan and VAT items stay as they were.
+      if (NEM_EREDMENY.includes(p.szabaly.kategoria) || !s.netto) continue;
+      const resz = parResz(maradek, (osszes * p.netto) / s.netto, p.teljes);
+      if (resz === 0) continue;
+      maradek = kerek(maradek - resz);
       koltseg.push({
         nap,
-        osszeg: reszek.egyeb,
+        osszeg: resz,
+        projektId: sajat(p.szabaly.projektId) ?? projektId,
+        csoport: csoportja(p.szabaly.kategoria),
+      });
+    }
+    if (maradek !== 0 || (reszek.eszkoz === 0 && !parok.length))
+      koltseg.push({
+        nap,
+        osszeg: maradek,
         projektId,
         csoport: projektId ? "anyag" : "szallito",
       });

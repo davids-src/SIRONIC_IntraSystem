@@ -28,6 +28,9 @@ export type CashflowBejovo = {
   id: string;
   szamlaszam: string;
   szallitoNev: string;
+  szallitoAdoszam?: string;
+  /** For matching recurring items by line title. */
+  sorok?: Array<{ megnevezes: string; netto?: number; afaKulcs?: number }>;
   penznem: string;
   /** Gross; negative for a crediting modification. */
   brutto: number;
@@ -95,6 +98,12 @@ export const bizonylatCashflowApi = {
                 id: String(r._id),
                 szamlaszam: r.szamlaszam,
                 szallitoNev: r.szallitoNev,
+                szallitoAdoszam: r.szallitoAdoszam,
+                sorok: r.sorok.map((s) => ({
+                  megnevezes: s.megnevezes,
+                  netto: s.netto ?? undefined,
+                  afaKulcs: s.afaKulcs ?? undefined,
+                })),
                 penznem: r.penznem,
                 brutto: r.brutto,
                 afa: r.afa ?? 0,

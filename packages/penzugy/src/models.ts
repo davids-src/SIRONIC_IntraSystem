@@ -65,6 +65,8 @@ export const SzabalyModel = modell<Omit<Szabaly, "id"> & Rogzitett>(
       gyakorisag: { type: String, enum: GYAKORISAGOK, required: true },
       minden: { type: Number, default: 1 },
       napAHonapban: Number,
+      szamlazoAdoszam: String,
+      tetelCim: String,
       kivetelek: [
         {
           _id: false,

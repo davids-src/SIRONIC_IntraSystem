@@ -16,6 +16,7 @@ import type { KoltsegTipus, ProjektKapcsolat, ProjektKoltsegSor } from "@erp/pro
 import type { CashflowBejovo, CashflowSzamla } from "@erp/bizonylat";
 import type { EszkozBeszerzesSor } from "@erp/eszkoz";
 import { elolegLevonas } from "./eloleg";
+import { ismetlodoIllesztes, parResz } from "./illesztes";
 import { eszkozBrutto, eszkozNetto, eszkozResz, onalloEszkozok } from "./eszkoz-koltseg";
 import {
   ALAP_AFA_KULCS,
@@ -529,9 +530,12 @@ export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
     });
   }
 
+  // An invoice that arrived stands in for its occurrence of a recurring item.
+  const illesztes = ismetlodoIllesztes(b.szabalyok ?? [], b.bejovo ?? []);
   for (const s of b.szabalyok ?? []) {
     const hatar = lezart(s.penznem) ?? napHozzaad(ma, -1);
     for (const e of elofordulasok(s, horizont)) {
+      if (illesztes.kivaltva(s.id, e.eredetiNap)) continue;
       const rendezve = Boolean(e.fizetve) || e.nap <= hatar;
       felvesz({
         nap: e.fizetve ?? e.nap,
@@ -581,10 +585,26 @@ export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
     };
     if (reszek.eszkoz !== 0)
       felvesz({ ...kozos, osszeg: reszek.eszkoz, kategoria: "eszkoz" });
-    if (reszek.egyeb !== 0 || reszek.eszkoz === 0)
+    let maradek = reszek.egyeb;
+    const parok = illesztes.szamlankent.get(s.id) ?? [];
+    for (const p of parok) {
+      const osszeg = parResz(maradek, p.brutto, p.teljes);
+      if (osszeg === 0) continue;
+      maradek = kerek(maradek - osszeg);
+      const fizetve = s.fizetve ?? p.fizetve;
       felvesz({
         ...kozos,
-        osszeg: reszek.egyeb,
+        ...(fizetve ? { nap: fizetve, fizetve: true } : {}),
+        megnevezes: `${s.szamlaszam} · ${p.szabaly.megnevezes}`,
+        projektId: p.szabaly.projektId ?? kozos.projektId,
+        osszeg,
+        kategoria: p.szabaly.kategoria,
+      });
+    }
+    if (maradek !== 0 || (reszek.eszkoz === 0 && !parok.length))
+      felvesz({
+        ...kozos,
+        osszeg: maradek,
         kategoria: alap.keszlet ? "anyag" : "szallito",
       });
   }
