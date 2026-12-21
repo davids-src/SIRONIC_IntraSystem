@@ -22,6 +22,7 @@ import {
 } from "@erp/penzugy/client";
 import { budapestNap } from "@erp/lib/utils";
 import { KOLTSEG_KATEGORIA, type Mozgas } from "./cashflow";
+import { elolegLevonas } from "./eloleg";
 import { eszkozNetto, eszkozResz, onalloEszkozok } from "./eszkoz-koltseg";
 
 export const EREDMENY_IDOSZAKOK = ["honap", "negyedev", "ev"] as const;
@@ -232,20 +233,29 @@ export function eredmenyTetelek(b: EredmenyBemenet) {
     for (const e of elofordulasok(s, ma)) kezi(s, e.nap, e.osszeg);
   }
 
-  for (const s of b.bejovo) {
-    if (s.penznem !== "HUF") continue;
+  const rendezett = elolegLevonas(b.bejovo);
+  const elolegek = new Map(rendezett.filter((s) => s.eloleg).map((s) => [s.id, s]));
+  // VAT that cannot be deducted is a cost too.
+  const nemLevonhato = (s: CashflowBejovo) =>
+    !s.afaNemLevonhato ? 0 : s.forditottAdozas ? kerek(s.netto * FORDITOTT) : s.afa;
+  for (const s of rendezett) {
+    // An advance is paid on account; the final invoice carries the cost at full price.
+    if (s.penznem !== "HUF" || s.eloleg) continue;
     const nap = s.teljesites ?? s.kiallitas;
     if (nap > ma) continue;
-    // VAT that cannot be deducted is a cost too.
-    const nemLevonhato = s.afaNemLevonhato
-      ? s.forditottAdozas
-        ? kerek(s.netto * FORDITOTT)
-        : s.afa
-      : 0;
-    const projektId = sajat(s.projektId) ?? sajat(szamlaProjekt.get(s.id));
-    const osszes = kerek(s.netto + nemLevonhato);
+    const levont = (s.elolegIdk ?? []).flatMap((id) => {
+      const e = elolegek.get(id);
+      return e && e.penznem === s.penznem ? [e] : [];
+    });
+    const projektId =
+      [s, ...levont]
+        .map((x) => sajat(x.projektId) ?? sajat(szamlaProjekt.get(x.id)))
+        .find(Boolean) ?? undefined;
+    const osszes = kerek(
+      [s, ...levont].reduce((o, x) => o + x.netto + nemLevonhato(x), 0),
+    );
     // The asset lines are split off by net share; the two parts add up to the invoice.
-    const reszek = eszkozResz(osszes, s.netto, eszkozNetto(s, eszkozok));
+    const reszek = eszkozResz(osszes, s.teljesNetto ?? s.netto, eszkozNetto(s, eszkozok));
     if (reszek.eszkoz !== 0)
       koltseg.push({ nap, osszeg: reszek.eszkoz, projektId, csoport: "eszkoz" });
     if (reszek.egyeb !== 0 || reszek.eszkoz === 0)
@@ -402,7 +412,7 @@ export function kpik(
       (s) => s.osszeg,
     ),
   };
-  const bejovo = b.bejovo.filter((s) => s.penznem === "HUF");
+  const bejovo = elolegLevonas(b.bejovo).filter((s) => s.penznem === "HUF");
   const fizetetlen = bejovo.filter((s) => !s.fizetve);
   const tartozas = {
     osszeg: osszeg(fizetetlen, (s) => s.brutto),

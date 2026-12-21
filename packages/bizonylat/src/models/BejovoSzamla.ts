@@ -10,6 +10,8 @@ export type BejovoSor = {
   netto?: number;
   nettoHuf?: number;
   afaKulcs?: number;
+  /** NAV `advanceData`: the line is an advance payment or its deduction. */
+  eloleg?: boolean;
   allapot: SorAllapot;
   /** The booking being executed; kept so a broken one is replayed exactly. */
   szandek?: Konyveles;
@@ -56,6 +58,12 @@ export interface IBejovoSzamla extends Document {
   afaNemLevonhato?: boolean;
   /** Reverse charge (Áfa tv. 142. §): we self-assess the VAT on its net. */
   forditottAdozas?: boolean;
+  /** An advance (előleg) invoice: a payment on account, not a cost by itself. */
+  eloleg?: boolean;
+  /** Advance invoice numbers this (final) invoice's lines refer to, as NAV gives them. */
+  elolegHivatkozasok?: string[];
+  /** Advance invoices (opaque ids) deducted from this final invoice's total. */
+  elolegSzamlaIdk?: string[];
   createdAt: Date;
 }
 
@@ -69,6 +77,7 @@ const SorSchema = new Schema<BejovoSor>(
     netto: Number,
     nettoHuf: Number,
     afaKulcs: Number,
+    eloleg: Boolean,
     allapot: { type: String, enum: SOR_ALLAPOTOK, default: "nyitott" },
     szandek: { type: Schema.Types.Mixed },
     foglalva: Date,
@@ -102,6 +111,9 @@ const BejovoSzamlaSchema = new Schema<IBejovoSzamla>(
     projektId: String,
     afaNemLevonhato: Boolean,
     forditottAdozas: Boolean,
+    eloleg: Boolean,
+    elolegHivatkozasok: { type: [String], default: undefined },
+    elolegSzamlaIdk: { type: [String], default: undefined },
   },
   { timestamps: true, collection: "bizonylat_bejovo_szamlak" },
 );

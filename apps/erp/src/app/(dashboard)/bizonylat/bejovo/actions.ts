@@ -165,3 +165,29 @@ export async function penzugyiAdatokAction(
   revalidatePath("/penzugy", "layout");
   return { success: true, message: "Mentve." };
 }
+
+export async function elolegJelolAction(id: string, eloleg: boolean): Promise<Allapot> {
+  await requirePermission(P.bejovoWrite);
+  const r = await bejovoApi.elolegJelol(id, eloleg);
+  if (!r.ok) return { success: false, message: r.message };
+  frissit(id);
+  revalidatePath("/penzugy", "layout");
+  return {
+    success: true,
+    message: eloleg ? "Előlegnek jelölve." : "Jelölés visszavonva.",
+  };
+}
+
+export async function elolegKapcsolAction(
+  vegsoId: string,
+  elolegId: string,
+  be: boolean,
+): Promise<Allapot> {
+  await requirePermission(P.bejovoWrite);
+  const r = await bejovoApi.elolegKapcsol(vegsoId, elolegId, be);
+  if (!r.ok) return { success: false, message: r.message };
+  frissit(vegsoId);
+  frissit(elolegId);
+  revalidatePath("/penzugy", "layout");
+  return { success: true, message: be ? "Előleg levonva." : "Levonás visszavonva." };
+}

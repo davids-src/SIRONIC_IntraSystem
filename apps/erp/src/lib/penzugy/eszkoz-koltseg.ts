@@ -43,16 +43,19 @@ export function arvaEszkozok(
  * assets linked to it, never more than the invoice net.
  */
 export function eszkozNetto(s: CashflowBejovo, eszkozok: EszkozBeszerzesSor[]): number {
-  if (!(s.netto > 0)) return 0;
+  // With advances settled the split is relative to the full price.
+  const teljes = s.teljesNetto ?? s.netto;
+  if (!(teljes > 0)) return 0;
+  const idk = new Set([s.id, ...(s.elolegIdk ?? [])]);
   const kapcsolt = eszkozok
     .filter(
       (e) =>
         !e.navKonyvelt &&
-        e.beszerzes.bejovoSzamlaId === s.id &&
+        idk.has(e.beszerzes.bejovoSzamlaId ?? "") &&
         e.beszerzes.penznem === s.penznem,
     )
     .reduce((o, e) => o + e.beszerzes.netto, 0);
-  return Math.min(s.netto, kerek(s.eszkozNetto + kapcsolt));
+  return Math.min(teljes, kerek(s.eszkozNetto + kapcsolt));
 }
 
 /**

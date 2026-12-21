@@ -63,6 +63,10 @@ A felosztás gombok (100, 50–50, 30–70, 30–40–30%) kitöltik az összege
 
 A szállítói számla eszközként könyvelt sorai külön **Eszközbeszerzés** tételként jelennek meg, a számla maradéka a megszokott kategóriában (a kettő összege pontosan a számla összege, a nettó arányában osztva). A kézzel felvett, számlához nem kapcsolt eszköz ára bruttóban, a kifizetés napján (ennek hiányában a beszerzés napján) külön tétel, `Eszközbeszerzés` típussal, az eszköz adatlapjára mutató linkkel. Az ÁFA-becslést ezek nem módosítják. Ha az eszköz sztornózott számlához van kapcsolva, a pénzügyi figyelmeztetések között jelzi, és az ára újra önálló kiadás lesz, amíg a kapcsolatot meg nem szünteted.
 
+## Előleg számlák
+
+Az előleg számla és a végszámla két külön kifizetés: az előleg a saját napján, a végszámla a fennmaradó összegben (a sorok megnevezése mutatja, melyik melyik). Végszámla nélküli előleg esetén figyelmeztetés jelenik meg. Részletek: [Bejövő számlák](/help/bejovo-szamlak).
+
 ## Kapcsolódó fejezetek
 
 - [Pénzügyi áttekintés](/help/penzugy-attekintes)

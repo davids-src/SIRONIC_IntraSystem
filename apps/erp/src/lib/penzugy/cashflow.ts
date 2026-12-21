@@ -15,6 +15,7 @@ import type { CashflowAjanlat, Utemezes, UtemezesTetel } from "@erp/ertekesites"
 import type { KoltsegTipus, ProjektKapcsolat, ProjektKoltsegSor } from "@erp/projekt";
 import type { CashflowBejovo, CashflowSzamla } from "@erp/bizonylat";
 import type { EszkozBeszerzesSor } from "@erp/eszkoz";
+import { elolegLevonas } from "./eloleg";
 import { eszkozBrutto, eszkozNetto, eszkozResz, onalloEszkozok } from "./eszkoz-koltseg";
 import {
   ALAP_AFA_KULCS,
@@ -271,7 +272,9 @@ function reszletNapja(
     : esemeny(undefined, legkesobbi(x.projektek.flatMap((p) => p.hatarido ?? [])));
 }
 
-export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
+export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
+  // A final invoice is paid for what the advances left.
+  const b = { ...bemenet, bejovo: elolegLevonas(bemenet.bejovo ?? []) };
   const ma = budapestNap(b.most);
   const beallitas = b.beallitas ?? ALAP_BEALLITAS;
   const egyenlegek = [...(b.egyenlegek ?? [])].sort((x, y) => x.nap.localeCompare(y.nap));
@@ -546,17 +549,35 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
   }
 
   const eszkozok = b.eszkozok ?? [];
+  // An advance follows its final invoice: same project and asset share.
+  const vegszamlaja = new Map(
+    (b.bejovo ?? []).flatMap((s) => (s.elolegIdk ?? []).map((id) => [id, s] as const)),
+  );
   for (const s of b.bejovo ?? []) {
-    const reszek = eszkozResz(s.brutto, s.netto, eszkozNetto(s, eszkozok));
+    const vegso = s.eloleg ? vegszamlaja.get(s.id) : undefined;
+    const alap = vegso ?? s;
+    const reszek = eszkozResz(
+      s.brutto,
+      alap.teljesNetto ?? alap.netto,
+      eszkozNetto(alap, eszkozok),
+    );
     const kozos = {
       nap: s.fizetve ?? s.hatarido ?? napHozzaad(s.kiallitas, 8),
       penznem: s.penznem,
       fajta: "bejovo" as const,
       fizetve: Boolean(s.fizetve),
       partnerNev: s.szallitoNev,
-      megnevezes: s.szamlaszam,
+      megnevezes: s.eloleg
+        ? `${s.szamlaszam} · előleg`
+        : s.teljesNetto === undefined
+          ? s.szamlaszam
+          : `${s.szamlaszam} · végszámla (előleg levonva)`,
       href: `/bizonylat/bejovo/${s.id}`,
-      projektId: s.projektId ?? szamlaProjekt.get(s.id),
+      projektId:
+        s.projektId ??
+        szamlaProjekt.get(s.id) ??
+        vegso?.projektId ??
+        (vegso && szamlaProjekt.get(vegso.id)),
     };
     if (reszek.eszkoz !== 0)
       felvesz({ ...kozos, osszeg: reszek.eszkoz, kategoria: "eszkoz" });
@@ -564,7 +585,7 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
       felvesz({
         ...kozos,
         osszeg: reszek.egyeb,
-        kategoria: s.keszlet ? "anyag" : "szallito",
+        kategoria: alap.keszlet ? "anyag" : "szallito",
       });
   }
 

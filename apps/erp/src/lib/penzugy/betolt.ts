@@ -6,8 +6,9 @@ import { eszkozApi } from "@erp/eszkoz";
 import { penzugyApi } from "@erp/penzugy";
 import type { Beallitas } from "@erp/penzugy/client";
 import { cashflowSzamitas, type Cashflow } from "./cashflow";
-import { figyelmeztetesek, type Figyelmeztetes } from "./figyelmeztetesek";
+import { figyelmeztetesek, penz, type Figyelmeztetes } from "./figyelmeztetesek";
 import type { EredmenyBemenet } from "./eredmeny";
+import { nyitottElolegek } from "./eloleg";
 import { arvaEszkozok } from "./eszkoz-koltseg";
 
 export type BetoltottCashflow = Cashflow & {
@@ -77,15 +78,20 @@ function cashflowBol(
         b.beallitas.biztonsagiMinimum,
         b.beallitas.figyeles.egyenlegFrissesseg,
       ),
-      ...arvak.map(
-        (e): Figyelmeztetes => ({
-          kulcs: `eszkoz:arva:${e.id}`,
-          tone: "warning",
-          cim: "Az eszköz számlája már nem érvényes",
-          szoveg: `${e.megnevezes}: a hozzákapcsolt szállítói számla sztornózva lett vagy nem található, ezért az eszköz ára újra önálló kiadásként számít. Ellenőrizd, vagy szüntesd meg a kapcsolatot.`,
-          href: `/eszkoz/${e.id}`,
-        }),
-      ),
+      ...nyitottElolegek(b.bejovo.szamlak).map((e): Figyelmeztetes => ({
+        kulcs: `eloleg:nyitott:${e.id}`,
+        tone: "warning",
+        cim: "Előleg számla végszámla nélkül",
+        szoveg: `${e.szallitoNev} ${e.szamlaszam} (${penz(e.brutto, e.penznem)}): kifizetett előleg, a költség a végszámlával kerül az eredménybe. Kapcsold a végszámlához, ha megérkezett.`,
+        href: `/bizonylat/bejovo/${e.id}`,
+      })),
+      ...arvak.map((e): Figyelmeztetes => ({
+        kulcs: `eszkoz:arva:${e.id}`,
+        tone: "warning",
+        cim: "Az eszköz számlája már nem érvényes",
+        szoveg: `${e.megnevezes}: a hozzákapcsolt szállítói számla sztornózva lett vagy nem található, ezért az eszköz ára újra önálló kiadásként számít. Ellenőrizd, vagy szüntesd meg a kapcsolatot.`,
+        href: `/eszkoz/${e.id}`,
+      })),
     ],
     biztonsagiMinimum: b.beallitas.biztonsagiMinimum,
     hianyosBejovo: b.bejovo.hianyos,

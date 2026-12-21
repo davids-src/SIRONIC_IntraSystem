@@ -83,6 +83,17 @@ Ezek külön számlaként jelennek meg, és az eredeti számla adatlapja figyelm
 
 Ha egy tételt **eszközként** könyvelsz, a létrejövő eszközök (darabonként) megkapják a tétel nettó egységárát, az ÁFA-kulcsot, a pénznemet, a számla napjait és a számla hivatkozását. A számla oldalán a tétel mellett az eszközök linkje látszik; a számlához kézzel kapcsolt eszközök külön sorban. A pénzügyben a számla eszközös része **Eszközbeszerzés** kategóriába kerül, a többi marad szállítói számla / anyag.
 
+## Előleg számla és végszámla
+
+Ha a szállító előleget számláz (például szerszám vagy anyag előlege), majd a végszámlán minden tétel teljes áron szerepel, az összegből pedig levonódik az előleg, a rendszer így kezeli:
+
+- A NAV adatából az **előleg számla** felismerhető (minden tétele előleg); ha mégsem, a számla oldalán az **Előleg számla ez** gombbal megjelölheted. Az előleg számlán **Előleg** jelzés látszik.
+- A végszámla, ha a tételei megnevezik az előleget, **automatikusan** hozzákapcsolódik. Egyébként a végszámla oldalán az **Előleg** blokk ajánlja az ugyanattól a szállítótól kapott, még nem levont előlegeket: **Levonás ebből a számlából**. A levonás a **Levonás visszavonása** gombbal megszüntethető.
+- **Költség** csak a végszámlán van, teljes áron — az előleg nem számít még egyszer. Az előleg számla addig sem költség, amíg nincs végszámla; ilyenkor figyelmeztetés jelzi: *Előleg számla végszámla nélkül*.
+- **Cash flow:** mindkét kifizetés valódi pénzmozgás, fizetve vagy a határidő napján várhatóan — az előleg és a végszámla fennmaradó összege. Ha a végszámlán az előleg negatív tételként szerepel (ez a szokásos), a végösszege már a maradék; ha a végösszege még a teljes ár, a rendszer vonja le belőle a hozzákapcsolt előleget. Az ÁFA-becslés ugyanígy számol.
+- Az előleg számla tétele csak **Csak költség**-ként jelölhető: az árut és az eszközt a végszámláról vedd be. Az eszközök teljes áron, **Eszközbeszerzés** kategóriában szerepelnek, az előleg kifizetése is.
+- Sztornózott előleg számla már nem csökkenti a végszámlát.
+
 ## Kapcsolódó fejezetek
 
 - [Bevételezés](/help/keszlet-bevetelezes)

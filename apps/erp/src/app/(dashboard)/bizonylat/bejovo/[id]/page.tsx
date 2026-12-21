@@ -9,7 +9,10 @@ import { projektKapcsolatApi } from "@erp/projekt";
 import { Checkbox, Label } from "@erp/ui";
 import { Field, NativeSelect } from "@/app/(dashboard)/partner/_components/form-ui";
 import { ActionForm } from "@/app/(dashboard)/penzugy/_components/urlapok";
-import { penzugyiAdatokAction } from "../actions";
+import { ActionButton } from "@/app/(dashboard)/penzugy/_components/urlapok";
+import { penz } from "@/lib/penzugy/figyelmeztetesek";
+import { Badge } from "@erp/ui";
+import { elolegJelolAction, elolegKapcsolAction, penzugyiAdatokAction } from "../actions";
 import { konyvelesPortok, szabadCelok } from "@/lib/bejovo-portok";
 import { FormPage } from "../../../eszkoz/_components/form/form-layout";
 import { TetelKartya } from "../_components/tetel-kartya";
@@ -97,6 +100,95 @@ export default async function BejovoSzamlaPage({
             módosítják.
           </p>
         </section>
+        {(sz.eloleg || sz.elolegek.length > 0 || irhat) && (
+          <section className="bg-card flex flex-col gap-2 rounded-xl border p-4 text-sm">
+            <h2 className="flex items-center gap-2 font-semibold">
+              Előleg {sz.eloleg && <Badge variant="info">Előleg számla</Badge>}
+            </h2>
+            {sz.eloleg ? (
+              <p>
+                Kifizetett előleg: a pénzmozgás a cash flow-ban megvan, de költségként nem
+                számít — a költség a végszámlán jelenik meg teljes áron.{" "}
+                {sz.vegszamla ? (
+                  <>
+                    Levonva ebből a végszámlából:{" "}
+                    <Link
+                      className="underline"
+                      href={`/bizonylat/bejovo/${sz.vegszamla.id}`}
+                    >
+                      {sz.vegszamla.szamlaszam}
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  "Még nincs végszámlához kapcsolva (a végszámlán kapcsold hozzá)."
+                )}
+              </p>
+            ) : (
+              sz.elolegek.length === 0 && (
+                <p className="text-muted-foreground">
+                  Nincs levont előleg. Ha a szállító előleget számlázott, jelöld meg az
+                  előleg számlát, majd kapcsold ide.
+                </p>
+              )
+            )}
+            {sz.elolegek.map((e) => (
+              <div
+                key={e.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
+              >
+                <span>
+                  Levont előleg:{" "}
+                  <Link className="underline" href={`/bizonylat/bejovo/${e.id}`}>
+                    {e.szamlaszam}
+                  </Link>{" "}
+                  ({e.kiallitas}
+                  {e.brutto !== undefined && `, ${penz(e.brutto, e.penznem)}`}) — a
+                  fizetendő összeg ennyivel kevesebb.
+                </span>
+                {irhat && (
+                  <ActionButton
+                    variant="ghost"
+                    action={elolegKapcsolAction.bind(null, sz.id, e.id, false)}
+                  >
+                    Levonás visszavonása
+                  </ActionButton>
+                )}
+              </div>
+            ))}
+            {irhat &&
+              !sz.eloleg &&
+              sz.levonhatoElolegek.map((e) => (
+                <div
+                  key={e.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
+                >
+                  <span>
+                    Kapcsolatlan előleg ettől a szállítótól:{" "}
+                    <Link className="underline" href={`/bizonylat/bejovo/${e.id}`}>
+                      {e.szamlaszam}
+                    </Link>
+                    {e.brutto !== undefined && ` (${penz(e.brutto, e.penznem)})`}
+                  </span>
+                  <ActionButton
+                    action={elolegKapcsolAction.bind(null, sz.id, e.id, true)}
+                  >
+                    Levonás ebből a számlából
+                  </ActionButton>
+                </div>
+              ))}
+            {irhat && sz.elolegek.length === 0 && (
+              <div>
+                <ActionButton
+                  variant="ghost"
+                  action={elolegJelolAction.bind(null, sz.id, !sz.eloleg)}
+                >
+                  {sz.eloleg ? "Mégsem előleg számla" : "Előleg számla ez"}
+                </ActionButton>
+              </div>
+            )}
+          </section>
+        )}
         {kapcsoltEszkozok.length > 0 && (
           <p className="text-sm">
             Hozzákapcsolt eszközök (az áruk a számlán szerepel, nem számít kétszer):{" "}
@@ -119,7 +211,8 @@ export default async function BejovoSzamlaPage({
             szamlaId={sz.id}
             sor={s}
             penznem={sz.penznem}
-            celok={celok}
+            // Advance lines are never goods: only the cost mark is offered.
+            celok={sz.eloleg ? celok.filter((c) => c === "koltseg") : celok}
             helyek={helyek.map((h) => ({ kod: h.kod, nev: h.nev }))}
           />
         ))}

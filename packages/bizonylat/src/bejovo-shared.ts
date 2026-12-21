@@ -95,7 +95,24 @@ export type BejovoSzamlaDetail = {
   projektId?: string;
   afaNemLevonhato: boolean;
   forditottAdozas: boolean;
+  /** An advance (előleg) invoice: a payment on account, not a cost by itself. */
+  eloleg: boolean;
+  /** Advance invoices deducted from this (final) invoice. */
+  elolegek: ElolegSor[];
+  /** The final invoice that deducts this advance, if any. */
+  vegszamla?: ElolegSor;
+  /** Unlinked advances of the same supplier that could be deducted here. */
+  levonhatoElolegek: ElolegSor[];
   sorok: BejovoSorDto[];
+};
+
+export type ElolegSor = {
+  id: string;
+  szamlaszam: string;
+  brutto?: number;
+  afa?: number;
+  kiallitas: string;
+  penznem: string;
 };
 
 export type BejovoListItem = {

@@ -17,6 +17,7 @@ import { PageHeader, Section } from "@/app/(dashboard)/partner/_components/form-
 import { KpiTile } from "@/components/kpi-tile";
 import { betoltEredmeny } from "@/lib/penzugy/betolt";
 import { projektPenzek } from "@/lib/penzugy/cashflow";
+import { nyitottElolegek } from "@/lib/penzugy/eloleg";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
 import {
   EREDMENY_IDOSZAKOK,
@@ -74,6 +75,7 @@ export default async function EredmenyPage({
     { kezdet: idoszakok[0]!.kezdet, vege: idoszakok.at(-1)!.vege },
   ])[0]!;
   const projektek = projektEredmenyek(adat);
+  const nyitott = nyitottElolegek(adat.bejovo).filter((s) => s.penznem === "HUF");
   const k = kpik({ ...adat, mozgasok, maiEgyenleg });
   const lekotott = projektPenzek(mozgasok, cashflow.ma).reduce(
     (o, p) => o + Math.max(0, p.kiadva - p.befolyt),
@@ -258,6 +260,20 @@ export default async function EredmenyPage({
       </div>
 
       <Section title="Eredmény időszakonként">
+        {nyitott.length > 0 && (
+          <p className="text-sm">
+            Végszámlára váró előleg (még nem költség):{" "}
+            {nyitott.map((s, i) => (
+              <span key={s.id}>
+                {i > 0 && ", "}
+                <Link className="underline" href={`/bizonylat/bejovo/${s.id}`}>
+                  {s.szallitoNev} {s.szamlaszam}
+                </Link>{" "}
+                ({penz(s.brutto)})
+              </span>
+            ))}
+          </p>
+        )}
         <EredmenyDiagram
           adat={sorok.map((s) => ({
             cimke: oszlopNev(fajta, s.kezdet),
