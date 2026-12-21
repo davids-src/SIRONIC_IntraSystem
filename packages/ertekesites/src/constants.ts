@@ -214,3 +214,21 @@ export class NemSzerkeszthetoError extends Error {
 export function assertSzerkesztheto(dokumentum: DokumentumFajta, allapot: string): void {
   if (allapot !== "piszkozat") throw new NemSzerkeszthetoError(dokumentum, allapot);
 }
+
+// ── Felmérés (offer survey) ────────────────────────────────────────────────────
+
+export const FELMERES_ALLAPOTOK = ["tervezett", "elvegezve", "lemondva"] as const;
+export type FelmeresAllapot = (typeof FELMERES_ALLAPOTOK)[number];
+export const FELMERES_ALLAPOT_LABELS: Record<FelmeresAllapot, string> = {
+  tervezett: "Tervezett",
+  elvegezve: "Elvégezve",
+  lemondva: "Lemondva",
+};
+export const FELMERES_ALLAPOT_TONES: Record<
+  FelmeresAllapot,
+  "info" | "success" | "neutral"
+> = {
+  tervezett: "info",
+  elvegezve: "success",
+  lemondva: "neutral",
+};

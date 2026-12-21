@@ -27,5 +27,6 @@ A kártyán lévő legördülőből azonnal váltasz állapotot. Archiváláskor
 
 - [Feladatok — teendőim](/help/feladatok)
 - [Projekt adatlapja](/help/projekt-adatlap)
+- [Ajánlat felmérése](/help/ajanlat-felmeres) — az ütemezett felmérések a hét tetején látszanak
 
 _Utolsó frissítés: 2026-11_

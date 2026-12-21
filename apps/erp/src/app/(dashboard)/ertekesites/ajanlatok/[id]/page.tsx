@@ -4,7 +4,7 @@ import { FileTextIcon, PencilIcon } from "lucide-react";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { Badge, Button, Container } from "@erp/ui";
 import { ertekesitesApi, ertekesitesCashflowApi } from "@erp/ertekesites";
-import { projektKapcsolatApi } from "@erp/projekt";
+import { projektApi, projektKapcsolatApi } from "@erp/projekt";
 import { partnerApi } from "@erp/partner";
 import { PARTNER_PERMISSIONS } from "@erp/partner/client";
 import { PROJEKT_PERMISSIONS } from "@erp/projekt/client";
@@ -29,6 +29,7 @@ import {
   visszaallitAjanlatAction,
 } from "../../actions";
 import { AllapotPanel, type AllapotLehetoseg } from "../../_components/allapot-panel";
+import { FelmeresSzekcio } from "../../_components/felmeres-szekcio";
 import { UtankovetesForm } from "../../_components/utankovetes-form";
 import { KapcsoltTetel } from "@/components/arlista/kapcsolt-tetel";
 import { betoltKapcsoltTetelek } from "@/lib/tetel-kapcsolat";
@@ -58,6 +59,10 @@ export default async function AjanlatPage({
     projektKapcsolatApi.list(),
     hasPermission(PROJEKT_PERMISSIONS.projektRead),
     hasPermission(PROJEKT_PERMISSIONS.projektWrite),
+  ]);
+  const [felmeresek, felhasznalok] = await Promise.all([
+    ertekesitesApi.listAjanlatFelmeresek(a.id),
+    canWrite ? projektApi.listFelhasznalok() : Promise.resolve([]),
   ]);
   const lead = user.permissions.includes(PARTNER_PERMISSIONS.erdeklodoRead)
     ? await partnerApi.getErdeklodoByAjanlat(a.id)
@@ -265,6 +270,21 @@ export default async function AjanlatPage({
             szabad={projektek.filter((p) => !p.ajanlatId && p.partnerId === a.partnerId)}
             kezelheto={projektIr}
             letrehozhato={a.allapot === "elfogadva"}
+          />
+        </Section>
+      )}
+
+      {(felmeresek.length > 0 || (canWrite && !a.archivalt)) && (
+        <Section
+          title="Felmérés"
+          description="Helyszíni felmérés ütemezése — megjelenik a Projekt › Heti terv naptárban."
+        >
+          <FelmeresSzekcio
+            ajanlatId={a.id}
+            felmeresek={felmeresek}
+            felhasznalok={felhasznalok}
+            alapHelyszin={a.partnerCim}
+            kezelheto={canWrite && !a.archivalt}
           />
         </Section>
       )}

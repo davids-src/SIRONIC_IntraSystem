@@ -4,12 +4,16 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@erp/auth";
 import { ertekesitesApi } from "@erp/ertekesites";
 import { partnerApi } from "@erp/partner";
+import { projektApi } from "@erp/projekt";
+import { kuldErtesitesek } from "@/lib/feladat-kapcsolat";
 import { PARTNER_PERMISSIONS } from "@erp/partner/client";
 import { ERTEKESITES_PERMISSIONS as P, type Szereplo } from "@erp/ertekesites/client";
 import {
   ajanlatAllapotSchema,
   ajanlatSchema,
   archivalasSchema,
+  felmeresAllapotSchema,
+  felmeresSchema,
   megrendeloAllapotSchema,
   megrendeloSchema,
   szerzodesAllapotSchema,
@@ -440,4 +444,59 @@ export async function ujraBevetelezMegrendeloAction(
   revalidatePath(`/ertekesites/megrendelok/${id}`);
   if (!r.ok) return { success: false, message: r.message };
   return { success: true, id, message: "Bevételezés rögzítve." };
+}
+
+// ── Felmérés ─────────────────────────────────────────────────────────────────
+
+/** Names of the chosen assignees, snapshotted onto the survey (the facade has no user model). */
+async function felelosNevek(ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {};
+  const mind = await projektApi.listFelhasznalok();
+  return Object.fromEntries(mind.filter((u) => ids.includes(u.id)).map((u) => [u.id, u.name]));
+}
+
+async function felmeresLezar(
+  r: Awaited<ReturnType<typeof ertekesitesApi.createFelmeres>>,
+  ajanlatId: string,
+  message: string,
+): Promise<EgyszeruEredmeny> {
+  if (!r.ok) return { success: false, message: r.message };
+  await kuldErtesitesek(r.ertesitesek);
+  revalidatePath(`/ertekesites/ajanlatok/${ajanlatId}`);
+  revalidatePath("/projekt/heti-terv");
+  return { success: true, message };
+}
+
+/** Creates (no `felmeresId`) or updates a survey of an offer; allowed in any state of the offer. */
+export async function felmeresMentAction(
+  ajanlatId: string,
+  felmeresId: string | null,
+  raw: unknown,
+): Promise<EgyszeruEredmeny> {
+  const user = await requirePermission(P.ajanlatWrite);
+  const parsed = felmeresSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, message: parsed.error.issues[0]?.message ?? "Érvénytelen adat" };
+  }
+  const nevek = await felelosNevek(parsed.data.felelosIds);
+  const r = felmeresId
+    ? await ertekesitesApi.updateFelmeres(felmeresId, parsed.data, nevek, szereploOf(user))
+    : await ertekesitesApi.createFelmeres(ajanlatId, parsed.data, nevek, szereploOf(user));
+  return felmeresLezar(r, ajanlatId, "Felmérés mentve.");
+}
+
+export async function felmeresAllapotAction(
+  ajanlatId: string,
+  felmeresId: string,
+  raw: unknown,
+): Promise<EgyszeruEredmeny> {
+  const user = await requirePermission(P.ajanlatWrite);
+  const parsed = felmeresAllapotSchema.safeParse(raw);
+  if (!parsed.success) return { success: false, message: "Érvénytelen állapot" };
+  const r = await ertekesitesApi.setFelmeresAllapot(
+    felmeresId,
+    parsed.data.allapot,
+    szereploOf(user),
+  );
+  return felmeresLezar(r, ajanlatId, "Felmérés állapota módosítva.");
 }

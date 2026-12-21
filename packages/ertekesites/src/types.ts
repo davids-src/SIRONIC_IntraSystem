@@ -297,3 +297,26 @@ export type KeszletBevetelPort = {
     ref: { tipus: "megrendelolap"; id: string; azonosito: string },
   ): Promise<{ ok: true; uzenet?: string } | { ok: false; message: string }>;
 };
+
+// ── Felmérés (offer survey) ────────────────────────────────────────────────────
+
+export type FelmeresDto = {
+  id: string;
+  ajanlatId: string;
+  ajanlatAzonosito: string;
+  ajanlatCim: string;
+  partnerNev: string;
+  /** `YYYY-MM-DD`. */
+  datum: string;
+  /** `HH:mm`. */
+  kezdetIdo: string;
+  vegIdo?: string;
+  felelosok: Array<{ userId: string; nev: string }>;
+  helyszin?: string;
+  megjegyzes?: string;
+  allapot: import("./constants").FelmeresAllapot;
+};
+
+export type FelmeresEredmeny =
+  | { ok: true; id?: string; ertesitesek: import("@erp/core").Ertesites[] }
+  | { ok: false; message: string };

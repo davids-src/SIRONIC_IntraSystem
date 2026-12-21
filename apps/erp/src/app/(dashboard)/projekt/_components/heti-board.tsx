@@ -18,6 +18,11 @@ import {
 } from "@erp/ui";
 import type { HetiTervSor } from "@erp/projekt";
 import {
+  FELMERES_ALLAPOT_LABELS,
+  FELMERES_ALLAPOT_TONES,
+  type FelmeresDto,
+} from "@erp/ertekesites/client";
+import {
   HETI_ALLAPOTOK,
   HETI_ALLAPOT_LABELS,
   HETI_ALLAPOT_TONES,
@@ -298,8 +303,59 @@ function Kartya({
   );
 }
 
+const NAPOK = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat", "Vasárnap"];
+
+/** The week's offer surveys by day; each links to its offer. Empty days are left out. */
+function FelmeresNaptar({ felmeresek, hetfo }: { felmeresek: FelmeresDto[]; hetfo: string }) {
+  const napok = NAPOK.map((nev, i) => {
+    const d = new Date(`${hetfo}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + i);
+    const kulcs = d.toISOString().slice(0, 10);
+    return { nev, kulcs, elemek: felmeresek.filter((f) => f.datum === kulcs) };
+  }).filter((n) => n.elemek.length > 0);
+  if (napok.length === 0) return null;
+  return (
+    <section aria-label="Felmérések" className="flex flex-col gap-2">
+      <h2 className="text-sm font-semibold">Felmérések ({felmeresek.length})</h2>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {napok.map((n) => (
+          <div key={n.kulcs} className="bg-muted/30 flex flex-col gap-2 rounded-lg p-2">
+            <span className="text-muted-foreground text-xs font-medium">
+              {n.nev} · {n.kulcs}
+            </span>
+            {n.elemek.map((f) => (
+              <Link
+                key={f.id}
+                href={`/ertekesites/ajanlatok/${f.ajanlatId}`}
+                className="bg-card hover:border-primary flex flex-col gap-1 rounded-lg border border-l-4 border-l-sky-500 p-3 text-sm shadow-sm"
+              >
+                <span className="font-medium">
+                  {f.kezdetIdo}
+                  {f.vegIdo ? `–${f.vegIdo}` : ""} · Felmérés
+                </span>
+                <span>
+                  {f.ajanlatAzonosito} · {f.partnerNev}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {f.felelosok.map((x) => x.nev).join(", ") || "Nincs felelős"}
+                  {f.helyszin ? ` · ${f.helyszin}` : ""}
+                </span>
+                <Badge variant={FELMERES_ALLAPOT_TONES[f.allapot]} className="w-fit">
+                  {FELMERES_ALLAPOT_LABELS[f.allapot]}
+                </Badge>
+              </Link>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function HetiBoard({
   tervek,
+  felmeresek = [],
+  hetfo,
   ev,
   het,
   felhasznalok,
@@ -311,6 +367,8 @@ export function HetiBoard({
   archivaltakkal,
 }: {
   tervek: HetiTervSor[];
+  felmeresek?: FelmeresDto[];
+  hetfo: string;
   ev: number;
   het: number;
   felhasznalok: Felhasznalo[];
@@ -383,6 +441,8 @@ export function HetiBoard({
           </Button>
         )}
       </div>
+
+      <FelmeresNaptar felmeresek={felmeresek} hetfo={hetfo} />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {HETI_ALLAPOTOK.map((a) => {
