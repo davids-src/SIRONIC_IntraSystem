@@ -75,6 +75,11 @@ export const MOZGAS_TIPUS_TONES: Record<MozgasTipus, BadgeTone> = {
   kivonas: "neutral",
 };
 
+/** Purchase data: VAT rates (Áfa tv.) and currencies, the same vocabulary as the finance module. */
+export const BESZERZES_AFA_KULCSOK = [27, 18, 5, 0] as const;
+export const BESZERZES_ALAP_AFA = 27;
+export const BESZERZES_PENZNEMEK = ["HUF", "EUR", "USD"] as const;
+
 export const ESZKOZ_JEGYZET_MAX = 1000;
 export const ESZKOZ_NEV_MAX = 200;
 

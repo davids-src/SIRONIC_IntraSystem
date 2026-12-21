@@ -79,6 +79,10 @@ A számla adatlapján a **Pénzügy és ÁFA** résznél (`bizonylat:bejovo:writ
 
 Ezek külön számlaként jelennek meg, és az eredeti számla adatlapja figyelmeztet rájuk. A már bevételezett mennyiséget a rendszer nem vonja vissza magától.
 
+## Eszközként könyvelt tétel ára
+
+Ha egy tételt **eszközként** könyvelsz, a létrejövő eszközök (darabonként) megkapják a tétel nettó egységárát, az ÁFA-kulcsot, a pénznemet, a számla napjait és a számla hivatkozását. A számla oldalán a tétel mellett az eszközök linkje látszik; a számlához kézzel kapcsolt eszközök külön sorban. A pénzügyben a számla eszközös része **Eszközbeszerzés** kategóriába kerül, a többi marad szállítói számla / anyag.
+
 ## Kapcsolódó fejezetek
 
 - [Bevételezés](/help/keszlet-bevetelezes)

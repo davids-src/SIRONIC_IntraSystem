@@ -17,6 +17,9 @@ export type EszkozListItem = {
   allapot: string;
   fizikaiAllapot: string;
   birtokosNev?: string;
+  /** Net purchase price; the page drops it for viewers without the finance right. */
+  beszerzesNetto?: number;
+  beszerzesPenznem?: string;
   createdAt: string;
 };
 
@@ -74,6 +77,15 @@ export const ESZKOZ_LIST_COLUMNS: Array<ColumnDef<EszkozListItem>> = [
     type: "string",
     sortable: true,
     searchable: true,
+  },
+  {
+    key: "beszerzesNetto",
+    mongoKey: "beszerzes.netto",
+    label: "Beszerzési ár (nettó)",
+    type: "number",
+    align: "right",
+    sortable: true,
+    defaultVisible: false,
   },
   {
     key: "createdAt",

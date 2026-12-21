@@ -17,6 +17,7 @@ import {
   MEGSZAKADT_MS,
   type BejovoListItem,
   type BejovoSzamlaDetail,
+  type EszkozBeszerzesAdat,
   type Konyveles,
   type KonyvelesPortok,
   type LetoltesEredmeny,
@@ -146,6 +147,7 @@ async function vegrehajt(
         jegyzet,
         forrasKulcs: `${referencia}:${i}`,
         actorId,
+        beszerzes: eszkozBeszerzes(szamla, sor),
       });
       if (!r.ok) {
         hibaUzenet = r.message;
@@ -293,7 +295,42 @@ async function navKliens(): Promise<NavPort | null> {
   });
 }
 
+/** Net per piece, VAT rate and days of one invoice line, for the asset it becomes. */
+export function eszkozBeszerzes(
+  szamla: Pick<
+    IBejovoSzamla,
+    "_id" | "szamlaszam" | "szallitoNev" | "penznem" | "kiallitas" | "teljesites" | "fizetve"
+  >,
+  sor: Pick<BejovoSor, "netto" | "mennyiseg" | "afaKulcs">,
+): EszkozBeszerzesAdat | undefined {
+  if (sor.netto === undefined || sor.netto === null || !(sor.mennyiseg > 0))
+    return undefined;
+  return {
+    nap: szamla.teljesites || szamla.kiallitas,
+    netto: Math.round((sor.netto / sor.mennyiseg) * 100) / 100,
+    afaKulcs: sor.afaKulcs ?? 27,
+    penznem: szamla.penznem || "HUF",
+    ...(szamla.fizetve ? { fizetve: szamla.fizetve } : {}),
+    bejovoSzamlaId: String(szamla._id),
+    szamlaszam: szamla.szamlaszam,
+    szallito: szamla.szallitoNev,
+  };
+}
+
 export const bejovoApi = {
+  /**
+   * The cost of an asset booked before costs were stored, read from its `forrasKulcs`
+   * (`nav:<invoice id>:<line>:<n>`). Null when it is not a NAV booking or the line is gone.
+   */
+  async eszkozBeszerzesForrasbol(forrasKulcs: string): Promise<EszkozBeszerzesAdat | null> {
+    const m = /^nav:([a-f0-9]{24}):(\d+):\d+$/.exec(forrasKulcs);
+    if (!m) return null;
+    await connectDB();
+    const d = await BejovoSzamla.findById(m[1]).lean<IBejovoSzamla>();
+    const sor = d?.sorok.find((s) => s.index === Number(m[2]));
+    return d && sor ? (eszkozBeszerzes(d, sor) ?? null) : null;
+  },
+
   /** Never returns the login, password or signing key. */
   async getKapcsolat(): Promise<NavKapcsolatDto | null> {
     await connectDB();

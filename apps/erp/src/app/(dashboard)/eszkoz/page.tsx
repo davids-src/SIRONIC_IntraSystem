@@ -13,11 +13,22 @@ export default async function EszkozokPage({
 }) {
   await requirePermission("eszkoz:eszkoz:read");
   const canManage = await hasPermission("eszkoz:eszkoz:write");
-  const query = parseDataTableQuery(await searchParams);
-  const [{ data, total }, osszegzes] = await Promise.all([
+  // The purchase price is money data: eszkoz write or the finance view only.
+  const arLathato = canManage || (await hasPermission("penzugy:cashflow:read"));
+  const parsed = parseDataTableQuery(await searchParams);
+  const query = arLathato
+    ? parsed
+    : {
+        ...parsed,
+        sort: parsed.sort?.includes("beszerzesNetto") ? undefined : parsed.sort,
+      };
+  const [{ data: sorok, total }, osszegzes] = await Promise.all([
     eszkozApi.listEszkozok(query),
     eszkozApi.getOsszegzes(),
   ]);
+  const data = arLathato
+    ? sorok
+    : sorok.map(({ beszerzesNetto: _n, beszerzesPenznem: _p, ...sor }) => sor);
 
   return (
     <Container className="flex max-w-6xl flex-col gap-4 md:gap-6">
@@ -62,7 +73,7 @@ export default async function EszkozokPage({
         />
       </div>
 
-      <EszkozokTable data={data} query={query} total={total} />
+      <EszkozokTable data={data} query={query} total={total} arLathato={arLathato} />
     </Container>
   );
 }

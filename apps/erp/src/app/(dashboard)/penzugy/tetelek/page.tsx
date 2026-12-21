@@ -12,6 +12,7 @@ import {
 } from "@erp/penzugy/client";
 import { bizonylatCashflowApi } from "@erp/bizonylat";
 import { BIZONYLAT_PERMISSIONS as B } from "@erp/bizonylat/client";
+import { eszkozApi } from "@erp/eszkoz";
 import { projektKapcsolatApi } from "@erp/projekt";
 import { budapestNap } from "@erp/lib/utils";
 import {
@@ -22,7 +23,11 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
 import { koltsegBrutto } from "@/lib/penzugy/cashflow";
-import { lehetsegesDuplikatumok } from "@/lib/penzugy/duplikatum";
+import {
+  lehetsegesDuplikatumok,
+  lehetsegesEszkozDuplikatumok,
+} from "@/lib/penzugy/duplikatum";
+import { eszkozBrutto } from "@/lib/penzugy/eszkoz-koltseg";
 import { ActionButton, ActionForm } from "../_components/urlapok";
 import { TetelMezok } from "./mezok";
 import {
@@ -30,6 +35,7 @@ import {
   bejovoFizetveAction,
   bejovoPotlasAction,
   bejovoRegiFizetveAction,
+  eszkozParositasAction,
   kivetelAction,
   koltsegKapcsolasAction,
   koltsegLevalasztasAction,
@@ -51,7 +57,17 @@ export default async function TetelekPage({
 }) {
   const q = await searchParams;
   const ma = budapestNap(new Date());
-  const [tetelek, szabalyok, bejovo, koltsegek, kapcsolatok, projektek, irhat, potolhat] =
+  const [
+    tetelek,
+    szabalyok,
+    bejovo,
+    koltsegek,
+    kapcsolatok,
+    projektek,
+    irhat,
+    potolhat,
+    eszkozok,
+  ] =
     await Promise.all([
       penzugyApi.listTetelek(),
       penzugyApi.listSzabalyok(),
@@ -61,6 +77,7 @@ export default async function TetelekPage({
       projektKapcsolatApi.list(),
       hasPermission(P.write),
       hasPermission(B.bejovoWrite),
+      eszkozApi.listBeszerzesek(),
     ]);
   const projektOpciok = projektek.map((p) => ({
     value: p.id,
@@ -80,6 +97,7 @@ export default async function TetelekPage({
   );
   const szamlaNev = new Map(szamlaOpciok.map((o) => [o.value, o.label]));
   const duplikatumok = lehetsegesDuplikatumok(koltsegek, bejovo.szamlak, kapcsolatok);
+  const eszkozDuplikatumok = lehetsegesEszkozDuplikatumok(eszkozok, bejovo.szamlak);
 
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-5">
@@ -407,6 +425,41 @@ export default async function TetelekPage({
               />
             </div>
           </ActionForm>
+        )}
+        {eszkozDuplikatumok.length > 0 && (
+          <div className="flex flex-col gap-1 text-sm">
+            <p className="font-medium">
+              Eszköz és számla ugyanaz lehet ({eszkozDuplikatumok.length}) — azonos összeg,
+              közeli nap:
+            </p>
+            <ul className="flex flex-col gap-1">
+              {eszkozDuplikatumok.map((d) => (
+                <li
+                  key={d.eszkoz.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t pt-1"
+                >
+                  <span>
+                    <Badge variant="warning">Ellenőrizd</Badge>{" "}
+                    <Link className="underline" href={`/eszkoz/${d.eszkoz.id}`}>
+                      {d.eszkoz.megnevezes}
+                    </Link>{" "}
+                    ({penz(eszkozBrutto(d.eszkoz.beszerzes), d.eszkoz.beszerzes.penznem)}) ≈{" "}
+                    <Link className="underline" href={`/bizonylat/bejovo/${d.szamla.id}`}>
+                      {d.szamla.szallitoNev} · {d.szamla.szamlaszam}
+                    </Link>{" "}
+                    ({d.szamla.kiallitas}, {penz(d.szamla.brutto, d.szamla.penznem)})
+                  </span>
+                  {irhat && (
+                    <ActionButton
+                      action={eszkozParositasAction.bind(null, d.eszkoz.id, d.szamla.id)}
+                    >
+                      Ugyanaz — összekapcsolás
+                    </ActionButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {duplikatumok.length > 0 && (
           <div className="flex flex-col gap-1 text-sm">

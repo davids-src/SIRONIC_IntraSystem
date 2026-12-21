@@ -202,3 +202,80 @@ describe("createEszkoz from a document line", () => {
     expect(c.ok && a.ok && c.id !== a.id).toBe(true);
   });
 });
+
+describe("beszerzés (purchase cost)", () => {
+  const ar = {
+    nap: "2027-02-03",
+    netto: 100_000,
+    afaKulcs: 27,
+    penznem: "HUF" as const,
+    bizonylatMediaId: "m1",
+  };
+
+  it("stores the cost with the asset and lists it for the finances", async () => {
+    const admin = await felhasznalo("Admin");
+    const r = await eszkozApi.createEszkoz(
+      { megnevezes: "Fúrógép", fizikaiAllapot: "uj", beszerzes: ar },
+      admin,
+    );
+    expect(r.ok).toBe(true);
+    const id = r.ok ? r.id! : "";
+    expect((await eszkozApi.getEszkoz(id))?.beszerzes).toMatchObject(ar);
+    await ujEszkoz(admin, "Ár nélkül");
+    const lista = await eszkozApi.listBeszerzesek();
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({ id, navKonyvelt: false });
+    const sor = (await eszkozApi.listEszkozok({ page: 1, pageSize: 50 } as never)).data;
+    expect(sor.find((x) => x._id === id)?.beszerzesNetto).toBe(100_000);
+  });
+
+  it("marks tools created by an invoice line and rejects a negative price", async () => {
+    const admin = await felhasznalo("Admin");
+    const r = await eszkozApi.createEszkoz(
+      { megnevezes: "Daru", fizikaiAllapot: "uj", beszerzes: ar },
+      admin,
+      "nav:abc:0:0",
+    );
+    expect(r.ok).toBe(true);
+    expect((await eszkozApi.listBeszerzesek())[0]!.navKonyvelt).toBe(true);
+    const rossz = await eszkozApi.createEszkoz(
+      { megnevezes: "X", fizikaiAllapot: "uj", beszerzes: { ...ar, netto: -1 } },
+      admin,
+    );
+    expect(rossz.ok).toBe(false);
+  });
+
+  it("updates, links to an invoice, unlinks and clears the cost", async () => {
+    const admin = await felhasznalo("Admin");
+    const id = await ujEszkoz(admin);
+    expect((await eszkozApi.kapcsolSzamla(id, "n1")).ok).toBe(false); // no cost yet
+    const alap = { megnevezes: "Fúrógép", fizikaiAllapot: "uj" as const };
+    expect((await eszkozApi.updateEszkoz(id, { ...alap, beszerzes: ar })).ok).toBe(true);
+    expect(
+      (await eszkozApi.kapcsolSzamla(id, "n1", { szamlaszam: "B-1", szallito: "Nagyker" }))
+        .ok,
+    ).toBe(true);
+    expect((await eszkozApi.getEszkoz(id))?.beszerzes).toMatchObject({
+      bejovoSzamlaId: "n1",
+      szamlaszam: "B-1",
+    });
+    expect((await eszkozApi.listSzamlaEszkozei("n1"))[0]?.id).toBe(id);
+    await eszkozApi.kapcsolSzamla(id, null);
+    expect((await eszkozApi.getEszkoz(id))?.beszerzes?.bejovoSzamlaId).toBeUndefined();
+    await eszkozApi.updateEszkoz(id, alap);
+    expect((await eszkozApi.getEszkoz(id))?.beszerzes).toBeUndefined();
+  });
+
+  it("does not change a retired tool", async () => {
+    const admin = await felhasznalo("Admin");
+    const id = await ujEszkoz(admin);
+    await eszkozApi.retire(id, undefined, admin);
+    const r = await eszkozApi.updateEszkoz(id, {
+      megnevezes: "Fúrógép",
+      fizikaiAllapot: "uj",
+      beszerzes: ar,
+    });
+    expect(r.ok).toBe(false);
+  });
+});
+

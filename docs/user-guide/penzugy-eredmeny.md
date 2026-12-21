@@ -63,6 +63,10 @@ Projektenként az eddigi árbevétel, a költség típusonként (anyag, utazás,
 
 A bérköltség projektenként nem látszik: ehhez munkaidő-nyilvántartás kellene, ami még nincs a rendszerben.
 
+## Eszközbeszerzés költségcsoport
+
+Az eredményben új költségcsoport az **Eszközbeszerzés** (grafikon, táblázat és Excel is): a könyvelt eszköztételek nettója és a kézzel felvett, számlához nem kötött eszközök nettó ára a beszerzés napján. Értékcsökkenést nem számolunk — a teljes ár a vásárláskor költség.
+
 ## Kapcsolódó fejezetek
 
 - [Pénzügyi áttekintés](/help/penzugy-attekintes)

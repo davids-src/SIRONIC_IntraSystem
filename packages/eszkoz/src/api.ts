@@ -37,6 +37,30 @@ import {
 export type EszkozResult =
   { ok: true; id?: string; ertesitesek: Ertesites[] } | { ok: false; message: string };
 
+/** What a tool cost, as stored (`beszerzes` of the record). */
+export type EszkozBeszerzes = {
+  nap?: string;
+  netto: number;
+  afaKulcs: number;
+  penznem: string;
+  fizetve?: string;
+  bejovoSzamlaId?: string;
+  szamlaszam?: string;
+  szallito?: string;
+  bizonylatMediaId?: string;
+};
+
+/** Lean row for the finances: the cost of one tool. */
+export type EszkozBeszerzesSor = {
+  id: string;
+  megnevezes: string;
+  beszerzes: EszkozBeszerzes;
+  /** Created by booking an invoice line — the invoice already counts it. */
+  navKonyvelt: boolean;
+  /** Created day, the fallback when the purchase day is missing. */
+  felveve: string;
+};
+
 export type EszkozMozgasSor = {
   id: string;
   tipus: MozgasTipus;
@@ -59,6 +83,9 @@ export type EszkozDetail = {
   jegyzet?: string;
   birtokosId?: string;
   birtokosNev?: string;
+  /** Set when created by booking an invoice line: `nav:<invoice id>:<line>:<n>`. */
+  forrasKulcs?: string;
+  beszerzes?: EszkozBeszerzes;
   mozgasok: EszkozMozgasSor[];
 };
 
@@ -161,6 +188,30 @@ async function atmenet(opts: {
   return { ok: true, elozoUserId, megnevezes: doc.megnevezes };
 }
 
+function toBeszerzes(b: {
+  nap?: string | null;
+  netto: number;
+  afaKulcs: number;
+  penznem: string;
+  fizetve?: string | null;
+  bejovoSzamlaId?: string | null;
+  szamlaszam?: string | null;
+  szallito?: string | null;
+  bizonylatMediaId?: string | null;
+}): EszkozBeszerzes {
+  return {
+    ...(b.nap ? { nap: b.nap } : {}),
+    netto: b.netto,
+    afaKulcs: b.afaKulcs,
+    penznem: b.penznem,
+    ...(b.fizetve ? { fizetve: b.fizetve } : {}),
+    ...(b.bejovoSzamlaId ? { bejovoSzamlaId: b.bejovoSzamlaId } : {}),
+    ...(b.szamlaszam ? { szamlaszam: b.szamlaszam } : {}),
+    ...(b.szallito ? { szallito: b.szallito } : {}),
+    ...(b.bizonylatMediaId ? { bizonylatMediaId: b.bizonylatMediaId } : {}),
+  };
+}
+
 function toListItem(e: {
   _id: unknown;
   megnevezes: string;
@@ -170,6 +221,7 @@ function toListItem(e: {
   status: { key: string };
   fizikaiAllapot: string;
   birtokosNev?: string;
+  beszerzes?: { netto: number; afaKulcs: number; penznem: string } | null;
   createdAt: Date;
 }): EszkozListItem {
   return {
@@ -181,7 +233,25 @@ function toListItem(e: {
     allapot: e.status.key,
     fizikaiAllapot: e.fizikaiAllapot,
     birtokosNev: e.birtokosNev,
+    ...(e.beszerzes
+      ? { beszerzesNetto: e.beszerzes.netto, beszerzesPenznem: e.beszerzes.penznem }
+      : {}),
     createdAt: e.createdAt.toISOString(),
+  };
+}
+
+/** Stored shape: blank optional parts are left out. */
+function beszerzesDoc(b: NonNullable<EszkozInput["beszerzes"]>) {
+  return {
+    netto: b.netto,
+    afaKulcs: b.afaKulcs,
+    penznem: b.penznem,
+    ...(b.nap ? { nap: b.nap } : {}),
+    ...(b.fizetve ? { fizetve: b.fizetve } : {}),
+    ...(b.bejovoSzamlaId ? { bejovoSzamlaId: b.bejovoSzamlaId } : {}),
+    ...(b.szamlaszam ? { szamlaszam: b.szamlaszam } : {}),
+    ...(b.szallito ? { szallito: b.szallito } : {}),
+    ...(b.bizonylatMediaId ? { bizonylatMediaId: b.bizonylatMediaId } : {}),
   };
 }
 
@@ -255,6 +325,8 @@ export const eszkozApi = {
       jegyzet: doc.jegyzet,
       birtokosId: doc.assignee?.userId ? String(doc.assignee.userId) : undefined,
       birtokosNev: doc.birtokosNev,
+      forrasKulcs: doc.forrasKulcs,
+      ...(doc.beszerzes ? { beszerzes: toBeszerzes(doc.beszerzes) } : {}),
       mozgasok: mozgasok.map((m) => ({
         id: String(m._id),
         tipus: m.tipus,
@@ -292,6 +364,7 @@ export const eszkozApi = {
     };
     const doc = await Eszkoz.create({
       ...parsed.data,
+      beszerzes: parsed.data.beszerzes ? beszerzesDoc(parsed.data.beszerzes) : undefined,
       ...(forrasKulcs ? { forrasKulcs } : {}),
       status: entry,
       statusHistory: [entry],
@@ -320,6 +393,8 @@ export const eszkozApi = {
       if (d[k]) set[k] = d[k];
       else unset[k] = "";
     }
+    if (d.beszerzes) set.beszerzes = beszerzesDoc(d.beszerzes);
+    else unset.beszerzes = "";
     const res = await Eszkoz.updateOne(
       { _id: id, "status.key": { $ne: "kivonva" } },
       { $set: set, $unset: unset },
@@ -329,6 +404,73 @@ export const eszkozApi = {
       return hiba(exists ? "A kivont eszköz nem szerkeszthető." : NEM_TALALHATO);
     }
     return ok(id);
+  },
+
+  /**
+   * The cost of every tool that has one, for the finances. Lean on purpose: no movement log,
+   * no user join.
+   */
+  async listBeszerzesek(): Promise<EszkozBeszerzesSor[]> {
+    await connectDB();
+    const rows = await Eszkoz.find({ beszerzes: { $exists: true } })
+      .select("megnevezes beszerzes forrasKulcs createdAt")
+      .lean()
+      .exec();
+    return rows.flatMap((r) =>
+      r.beszerzes
+        ? [
+            {
+              id: String(r._id),
+              megnevezes: r.megnevezes,
+              beszerzes: toBeszerzes(r.beszerzes),
+              navKonyvelt: Boolean(r.forrasKulcs?.startsWith("nav:")),
+              felveve: r.createdAt.toISOString().slice(0, 10),
+            },
+          ]
+        : [],
+    );
+  },
+
+  /** Links a tool's cost to an invoice (or removes the link with `null`). */
+  async kapcsolSzamla(
+    id: string,
+    bejovoSzamlaId: string | null,
+    szamla?: { szamlaszam: string; szallito: string },
+  ): Promise<EszkozResult> {
+    if (!validId(id)) return hiba(NEM_TALALHATO);
+    await connectDB();
+    const res = await Eszkoz.updateOne(
+      { _id: id, beszerzes: { $exists: true } },
+      bejovoSzamlaId
+        ? {
+            $set: {
+              "beszerzes.bejovoSzamlaId": bejovoSzamlaId,
+              ...(szamla
+                ? {
+                    "beszerzes.szamlaszam": szamla.szamlaszam,
+                    "beszerzes.szallito": szamla.szallito,
+                  }
+                : {}),
+            },
+          }
+        : { $unset: { "beszerzes.bejovoSzamlaId": "" } },
+    ).exec();
+    return res.matchedCount ? ok(id) : hiba("Az eszköznek nincs rögzített beszerzési ára.");
+  },
+
+  /** Hand-added tools whose cost is linked to this invoice (booked lines list their own). */
+  async listSzamlaEszkozei(
+    bejovoSzamlaId: string,
+  ): Promise<Array<{ id: string; megnevezes: string }>> {
+    await connectDB();
+    const rows = await Eszkoz.find({
+      "beszerzes.bejovoSzamlaId": bejovoSzamlaId,
+      forrasKulcs: { $not: /^nav:/ },
+    })
+      .select("megnevezes")
+      .lean()
+      .exec();
+    return rows.map((r) => ({ id: String(r._id), megnevezes: r.megnevezes }));
   },
 
   /** raktáron → kiadva. Returns the notification for the recipient (the app sends it). */

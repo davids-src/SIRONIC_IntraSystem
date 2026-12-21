@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { bejovoApi } from "@erp/bizonylat";
 import { BIZONYLAT_PERMISSIONS as P, NAV_MUVELET_LABELS } from "@erp/bizonylat/client";
+import { eszkozApi } from "@erp/eszkoz";
 import { keszletApi } from "@erp/keszlet";
 import { projektKapcsolatApi } from "@erp/projekt";
 import { Checkbox, Label } from "@erp/ui";
@@ -29,6 +30,9 @@ export default async function BejovoSzamlaPage({
     celok.includes("keszlet") ? keszletApi.listRaktarhelyek() : [],
     hasPermission(P.bejovoWrite),
   ]);
+  const kapcsoltEszkozok = user.permissions.includes("eszkoz:eszkoz:read")
+    ? await eszkozApi.listSzamlaEszkozei(sz.id)
+    : [];
   const projektek = irhat || sz.projektId ? await projektKapcsolatApi.list() : [];
   const projekt = projektek.find((p) => p.id === sz.projektId);
 
@@ -93,6 +97,19 @@ export default async function BejovoSzamlaPage({
             módosítják.
           </p>
         </section>
+        {kapcsoltEszkozok.length > 0 && (
+          <p className="text-sm">
+            Hozzákapcsolt eszközök (az áruk a számlán szerepel, nem számít kétszer):{" "}
+            {kapcsoltEszkozok.map((e, i) => (
+              <span key={e.id}>
+                {i > 0 && ", "}
+                <Link href={`/eszkoz/${e.id}`} className="underline">
+                  {e.megnevezes}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
         {sz.sorok.length === 0 && (
           <p className="text-muted-foreground text-sm">A számlán nincs tételsor.</p>
         )}

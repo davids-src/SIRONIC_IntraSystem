@@ -44,6 +44,8 @@ export type CashflowBejovo = {
   fizetve?: string;
   /** At least one line went to stock. */
   keszlet: boolean;
+  /** Net of the lines booked as assets, in the invoice currency (0 = none). */
+  eszkozNetto: number;
 };
 
 export const bizonylatCashflowApi = {
@@ -89,6 +91,13 @@ export const bizonylatCashflowApi = {
                 hatarido: r.fizetesiHatarido ?? undefined,
                 fizetve: r.fizetve ?? undefined,
                 keszlet: r.sorok.some((s) => s.allapot === "keszlet"),
+                eszkozNetto:
+                  Math.round(
+                    r.sorok.reduce(
+                      (o, s) => o + (s.allapot === "eszkoz" ? (s.netto ?? 0) : 0),
+                      0,
+                    ) * 100,
+                  ) / 100,
               },
             ],
       ),

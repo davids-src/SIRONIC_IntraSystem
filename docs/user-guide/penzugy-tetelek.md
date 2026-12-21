@@ -37,6 +37,10 @@ Ha ugyanaz a pénz projektköltségként és NAV-számlaként is szerepel, kapcs
 
 Törlés helyett **Archiválás** van.
 
+## Eszköz és számla ugyanaz lehet
+
+A *Lehetséges duplikációk* mellett új lista jelzi, ha egy kézzel felvett eszköz ára (azonos összeg, 15 napon belüli nap) egy szállítói számlával egyezik. Az **Ugyanaz — összekapcsolás** gomb beállítja az eszköz számláját, és onnantól csak a számla számít.
+
 ## Kapcsolódó fejezetek
 
 - [Pénzügyi áttekintés](/help/penzugy-attekintes)

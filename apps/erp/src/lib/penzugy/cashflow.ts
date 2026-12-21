@@ -14,6 +14,8 @@
 import type { CashflowAjanlat, Utemezes, UtemezesTetel } from "@erp/ertekesites";
 import type { KoltsegTipus, ProjektKapcsolat, ProjektKoltsegSor } from "@erp/projekt";
 import type { CashflowBejovo, CashflowSzamla } from "@erp/bizonylat";
+import type { EszkozBeszerzesSor } from "@erp/eszkoz";
+import { eszkozBrutto, eszkozNetto, eszkozResz, onalloEszkozok } from "./eszkoz-koltseg";
 import {
   ALAP_AFA_KULCS,
   ALAP_BEALLITAS,
@@ -50,6 +52,7 @@ export const TETEL_FAJTAK = [
   "kezi",
   "ismetlodo",
   "koltseg",
+  "eszkoz",
   "afa",
 ] as const;
 export type TetelFajta = (typeof TETEL_FAJTAK)[number];
@@ -63,6 +66,7 @@ export const TETEL_FAJTA_LABELS: Record<TetelFajta, string> = {
   kezi: "Egyedi tétel",
   ismetlodo: "Ismétlődő tétel",
   koltseg: "Projekt költség",
+  eszkoz: "Eszközbeszerzés",
   afa: "ÁFA becslés",
 };
 
@@ -187,6 +191,8 @@ export type CashflowBemenet = {
   szabalyok?: Szabaly[];
   bejovo?: CashflowBejovo[];
   koltsegek?: ProjektKoltsegSor[];
+  /** Tools with a recorded cost. */
+  eszkozok?: EszkozBeszerzesSor[];
   koltsegKapcsolatok?: KoltsegKapcsolat[];
   beallitas?: Beallitas;
 };
@@ -539,18 +545,43 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
     }
   }
 
+  const eszkozok = b.eszkozok ?? [];
   for (const s of b.bejovo ?? []) {
-    felvesz({
+    const reszek = eszkozResz(s.brutto, s.netto, eszkozNetto(s, eszkozok));
+    const kozos = {
       nap: s.fizetve ?? s.hatarido ?? napHozzaad(s.kiallitas, 8),
       penznem: s.penznem,
-      osszeg: s.brutto,
-      kategoria: s.keszlet ? "anyag" : "szallito",
-      fajta: "bejovo",
+      fajta: "bejovo" as const,
       fizetve: Boolean(s.fizetve),
       partnerNev: s.szallitoNev,
       megnevezes: s.szamlaszam,
       href: `/bizonylat/bejovo/${s.id}`,
       projektId: s.projektId ?? szamlaProjekt.get(s.id),
+    };
+    if (reszek.eszkoz !== 0)
+      felvesz({ ...kozos, osszeg: reszek.eszkoz, kategoria: "eszkoz" });
+    if (reszek.egyeb !== 0 || reszek.eszkoz === 0)
+      felvesz({
+        ...kozos,
+        osszeg: reszek.egyeb,
+        kategoria: s.keszlet ? "anyag" : "szallito",
+      });
+  }
+
+  // A hand-added tool with a price is an expense of its own, on the day it was paid.
+  for (const e of onalloEszkozok(eszkozok, b.bejovo ?? [])) {
+    const nap = e.beszerzes.fizetve ?? e.beszerzes.nap ?? e.felveve;
+    felvesz({
+      nap,
+      penznem: e.beszerzes.penznem,
+      osszeg: eszkozBrutto(e.beszerzes),
+      kategoria: "eszkoz",
+      fajta: "eszkoz",
+      fizetve: Boolean(e.beszerzes.fizetve) || nap <= ma,
+      partnerNev: e.beszerzes.szallito ?? "",
+      megnevezes: e.megnevezes,
+      href: `/eszkoz/${e.id}`,
+      ...(e.beszerzes.fizetve ? {} : { feltetelezett: true }),
     });
   }
 

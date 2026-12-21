@@ -10,6 +10,7 @@
 import type { CashflowAjanlat } from "@erp/ertekesites";
 import type { ProjektKapcsolat, ProjektKoltsegSor } from "@erp/projekt";
 import type { CashflowBejovo, CashflowSzamla } from "@erp/bizonylat";
+import type { EszkozBeszerzesSor } from "@erp/eszkoz";
 import {
   elofordulasok,
   kategoriaIranya,
@@ -21,6 +22,7 @@ import {
 } from "@erp/penzugy/client";
 import { budapestNap } from "@erp/lib/utils";
 import { KOLTSEG_KATEGORIA, type Mozgas } from "./cashflow";
+import { eszkozNetto, eszkozResz, onalloEszkozok } from "./eszkoz-koltseg";
 
 export const EREDMENY_IDOSZAKOK = ["honap", "negyedev", "ev"] as const;
 export type EredmenyIdoszak = (typeof EREDMENY_IDOSZAKOK)[number];
@@ -30,6 +32,7 @@ export const KOLTSEG_CSOPORTOK = {
   anyag: "Anyag, alvállalkozó",
   utazas: "Utazás",
   szallito: "Szállítói számlák",
+  eszkoz: "Eszközbeszerzés",
   ber: "Bér",
   ado: "Adók és járulékok",
   fix: "Fix költségek",
@@ -112,6 +115,7 @@ export type EredmenyBemenet = {
   bejovo: CashflowBejovo[];
   koltsegek: ProjektKoltsegSor[];
   koltsegKapcsolatok: KoltsegKapcsolat[];
+  eszkozok?: EszkozBeszerzesSor[];
   keziTetelek: KeziTetel[];
   szabalyok: Szabaly[];
   ajanlatok: CashflowAjanlat[];
@@ -177,6 +181,7 @@ export function eredmenyTetelek(b: EredmenyBemenet) {
     });
   }
 
+  const eszkozok = b.eszkozok ?? [];
   const bejovoIdk = new Set(b.bejovo.map((s) => s.id));
   const szamlaProjekt = new Map<string, string>();
   const kapcsolt = new Map(
@@ -238,12 +243,26 @@ export function eredmenyTetelek(b: EredmenyBemenet) {
         : s.afa
       : 0;
     const projektId = sajat(s.projektId) ?? sajat(szamlaProjekt.get(s.id));
-    koltseg.push({
-      nap,
-      osszeg: kerek(s.netto + nemLevonhato),
-      projektId,
-      csoport: projektId ? "anyag" : "szallito",
-    });
+    const osszes = kerek(s.netto + nemLevonhato);
+    // The asset lines are split off by net share; the two parts add up to the invoice.
+    const reszek = eszkozResz(osszes, s.netto, eszkozNetto(s, eszkozok));
+    if (reszek.eszkoz !== 0)
+      koltseg.push({ nap, osszeg: reszek.eszkoz, projektId, csoport: "eszkoz" });
+    if (reszek.egyeb !== 0 || reszek.eszkoz === 0)
+      koltseg.push({
+        nap,
+        osszeg: reszek.egyeb,
+        projektId,
+        csoport: projektId ? "anyag" : "szallito",
+      });
+  }
+
+  // A hand-added tool with a price: net on its purchase day (the whole price is a cost).
+  for (const e of onalloEszkozok(eszkozok, b.bejovo)) {
+    if (e.beszerzes.penznem !== "HUF") continue;
+    const nap = e.beszerzes.nap ?? e.beszerzes.fizetve ?? e.felveve;
+    if (nap > ma) continue;
+    koltseg.push({ nap, osszeg: kerek(e.beszerzes.netto), csoport: "eszkoz" });
   }
   return { bevetel, koltseg };
 }

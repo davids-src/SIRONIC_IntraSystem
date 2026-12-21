@@ -27,6 +27,7 @@ export const KIADAS_KATEGORIAK = {
   anyag: "Projekt anyag és alvállalkozó",
   utazas: "Utazás (üzemanyag, parkolás, autópálya, szállás)",
   szallito: "Szállítói számlák",
+  eszkoz: "Eszközbeszerzés",
   ber: "Bér",
   ado: "Adók és járulékok",
   afa: "ÁFA",

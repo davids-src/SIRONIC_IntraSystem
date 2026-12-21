@@ -8,7 +8,8 @@ import {
   kategoriaIranya,
   type Kategoria,
 } from "@erp/penzugy/client";
-import { bejovoApi } from "@erp/bizonylat";
+import { bejovoApi, bizonylatCashflowApi } from "@erp/bizonylat";
+import { eszkozApi } from "@erp/eszkoz";
 import { BIZONYLAT_PERMISSIONS as B } from "@erp/bizonylat/client";
 import { betoltCashflow } from "@/lib/penzugy/betolt";
 import { szamitottEgyenleg } from "@/lib/penzugy/cashflow";
@@ -136,6 +137,24 @@ export async function koltsegParositasAction(
     await penzugyApi.kapcsolKoltseg(projektKoltsegId, bejovoSzamlaId),
     "Összekapcsolva.",
   );
+}
+
+export async function eszkozParositasAction(eszkozId: string, bejovoSzamlaId: string) {
+  await irando();
+  const { szamlak } = await bizonylatCashflowApi.listBejovo();
+  const szamla = szamlak.find((s) => s.id === bejovoSzamlaId);
+  if (!szamla) return { success: false, message: "A számla nem található." };
+  const r = await eszkozApi.kapcsolSzamla(eszkozId, bejovoSzamlaId, {
+    szamlaszam: szamla.szamlaszam,
+    szallito: szamla.szallitoNev,
+  });
+  revalidatePath(`/eszkoz/${eszkozId}`);
+  return valasz(r, "Összekapcsolva.");
+}
+
+export async function eszkozLevalasztasAction(eszkozId: string) {
+  await irando();
+  return valasz(await eszkozApi.kapcsolSzamla(eszkozId, null), "Leválasztva.");
 }
 
 export async function koltsegLevalasztasAction(projektKoltsegId: string) {
