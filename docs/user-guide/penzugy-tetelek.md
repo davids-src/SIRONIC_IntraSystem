@@ -37,6 +37,21 @@ Ha ugyanaz a pénz projektköltségként és NAV-számlaként is szerepel, kapcs
 
 Törlés helyett **Archiválás** van.
 
+## Eszköz és számla ugyanaz lehet
+
+A *Lehetséges duplikációk* mellett új lista jelzi, ha egy kézzel felvett eszköz ára (azonos összeg, 15 napon belüli nap) egy szállítói számlával egyezik. Az **Ugyanaz — összekapcsolás** gomb beállítja az eszköz számláját, és onnantól csak a számla számít.
+
+## Előfizetések: ismétlődő tétel és a számlája
+
+Az ismétlődő **kiadásnál** megadhatod a **számlázó partnert** (a NAV-ból már letöltött szállítók közül) és a **tételcímet** (elég egy része, hónap és évszám nélkül; üresen a partner minden tétele számít). Innentől:
+
+- ha megérkezik az illeszkedő számla, az adott időszakban **a számla számít a terv helyett**, a tétel kategóriájában és projektjén — nem számít kétszer;
+- a tételnél látod a hozzákapcsolt számlákat és az eltérést a tervhez képest;
+- a következő időszakok továbbra is a terv szerint szerepelnek az előrejelzésben;
+- ha a várt nap után 10 nappal sincs számla, figyelmeztetés jelzi.
+
+A számlát ahhoz az alkalomhoz kapcsoljuk, amelyhez a teljesítés napja a legközelebb van (legfeljebb fél időszaknyira). Új tételt a bejövő számla oldaláról is felvehetsz: **Felvétel ismétlődő tételnek**.
+
 ## Kapcsolódó fejezetek
 
 - [Pénzügyi áttekintés](/help/penzugy-attekintes)

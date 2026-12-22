@@ -5,6 +5,7 @@ import {
   ALAIRAS_TIPUSOK,
   ARCHIVALAS_OK_MAX,
   ELVESZTES_OKOK,
+  FELMERES_ALLAPOTOK,
   PENZNEMEK,
   SOR_FORRASOK,
   SOR_TIPUSOK,
@@ -196,3 +197,28 @@ export const megrendeloAllapotSchema = z.object({
   allapot: z.enum(["piszkozat", "elkuldve", "torolt"]),
   megjegyzes: optText(1000),
 });
+
+// ── Felmérés ───────────────────────────────────────────────────────────────────
+
+const ido = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Az idő formátuma ÓÓ:PP");
+
+export const felmeresSchema = z
+  .object({
+    datum: z.iso.date("Add meg a felmérés napját"),
+    kezdetIdo: ido,
+    vegIdo: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined))
+      .pipe(ido.optional()),
+    felelosIds: z.array(z.string().min(1)).max(20).default([]),
+    helyszin: optText(300),
+    megjegyzes: optText(1000),
+  })
+  .refine((v) => !v.vegIdo || v.vegIdo > v.kezdetIdo, {
+    path: ["vegIdo"],
+    message: "A befejezés a kezdés után legyen",
+  });
+export type FelmeresInput = z.infer<typeof felmeresSchema>;
+
+export const felmeresAllapotSchema = z.object({ allapot: z.enum(FELMERES_ALLAPOTOK) });

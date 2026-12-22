@@ -63,6 +63,14 @@ Projektenként az eddigi árbevétel, a költség típusonként (anyag, utazás,
 
 A bérköltség projektenként nem látszik: ehhez munkaidő-nyilvántartás kellene, ami még nincs a rendszerben.
 
+## Eszközbeszerzés költségcsoport
+
+Az eredményben új költségcsoport az **Eszközbeszerzés** (grafikon, táblázat és Excel is): a könyvelt eszköztételek nettója és a kézzel felvett, számlához nem kötött eszközök nettó ára a beszerzés napján. Értékcsökkenést nem számolunk — a teljes ár a vásárláskor költség.
+
+## Előleg számlák
+
+Az előleg számla nem költség: a költség a végszámlán jelenik meg teljes áron, így egyszer számít. Kifizetett, még végszámla nélküli előleg addig nem terheli az eredményt (a cash flow-ban viszont már kiadás); ezeket az oldal a kimutatás fölött fel is sorolja. Lásd: [Bejövő számlák](/help/bejovo-szamlak).
+
 ## Kapcsolódó fejezetek
 
 - [Pénzügyi áttekintés](/help/penzugy-attekintes)

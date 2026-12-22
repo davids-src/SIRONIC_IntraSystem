@@ -198,6 +198,7 @@ describe("double counting", () => {
     hatarido: "2027-01-20",
     keszlet: true,
     afaNemLevonhato: false,
+    eszkozNetto: 0,
     forditottAdozas: false,
   };
   const koltseg = {

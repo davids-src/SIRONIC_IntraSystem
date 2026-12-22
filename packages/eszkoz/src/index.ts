@@ -3,6 +3,8 @@ export {
   type EszkozResult,
   type EszkozDetail,
   type EszkozMozgasSor,
+  type EszkozBeszerzes,
+  type EszkozBeszerzesSor,
   type EszkozOsszegzes,
 } from "./api";
 export { eszkozPermissions } from "./permissions";

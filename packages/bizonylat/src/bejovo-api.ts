@@ -17,6 +17,8 @@ import {
   MEGSZAKADT_MS,
   type BejovoListItem,
   type BejovoSzamlaDetail,
+  type ElolegSor,
+  type EszkozBeszerzesAdat,
   type Konyveles,
   type KonyvelesPortok,
   type LetoltesEredmeny,
@@ -95,6 +97,11 @@ async function vegrehajt(
     feltetel = { index, allapot: "folyamatban", foglalva: sor.foglalva };
     dontes = sor.szandek!;
   }
+  // The goods arrive on the final invoice: booking the advance too would record them twice.
+  if (dontes.cel !== "koltseg" && (szamla.eloleg || sor.eloleg))
+    return hiba(
+      "Előleg tétel csak költségként jelölhető — az árut a végszámlán vedd be.",
+    );
   if (dontes.cel !== "koltseg" && !(sor.mennyiseg > 0))
     return hiba("Nulla vagy negatív mennyiség nem vehető be — jelöld költségként.");
   if (
@@ -146,6 +153,7 @@ async function vegrehajt(
         jegyzet,
         forrasKulcs: `${referencia}:${i}`,
         actorId,
+        beszerzes: eszkozBeszerzes(szamla, sor),
       });
       if (!r.ok) {
         hibaUzenet = r.message;
@@ -209,6 +217,39 @@ async function vegrehajt(
     ).exec();
   }
   return { ok: true };
+}
+
+/**
+ * Links final invoices to the advance invoices their lines name (same supplier), whichever
+ * was downloaded first. An advance already deducted somewhere stays where it is.
+ */
+async function elolegAutoKapcsol(szallitoAdoszam: string) {
+  const vegsok = await BejovoSzamla.find({
+    szallitoAdoszam,
+    elolegHivatkozasok: { $exists: true },
+    eloleg: { $ne: true },
+    muvelet: { $ne: "STORNO" },
+  })
+    .select("elolegHivatkozasok")
+    .lean<IBejovoSzamla[]>();
+  for (const v of vegsok) {
+    const elolegek = await BejovoSzamla.find({
+      szallitoAdoszam,
+      eloleg: true,
+      muvelet: { $ne: "STORNO" },
+      szamlaszam: { $in: v.elolegHivatkozasok },
+    })
+      .select("_id")
+      .lean();
+    for (const e of elolegek) {
+      const id = String(e._id);
+      if (await BejovoSzamla.exists({ elolegSzamlaIdk: id })) continue;
+      await BejovoSzamla.updateOne(
+        { _id: v._id },
+        { $addToSet: { elolegSzamlaIdk: id } },
+      );
+    }
+  }
 }
 
 /** The money side of a downloaded invoice. */
@@ -293,7 +334,50 @@ async function navKliens(): Promise<NavPort | null> {
   });
 }
 
+/** Net per piece, VAT rate and days of one invoice line, for the asset it becomes. */
+export function eszkozBeszerzes(
+  szamla: Pick<
+    IBejovoSzamla,
+    | "_id"
+    | "szamlaszam"
+    | "szallitoNev"
+    | "penznem"
+    | "kiallitas"
+    | "teljesites"
+    | "fizetve"
+  >,
+  sor: Pick<BejovoSor, "netto" | "mennyiseg" | "afaKulcs">,
+): EszkozBeszerzesAdat | undefined {
+  if (sor.netto === undefined || sor.netto === null || !(sor.mennyiseg > 0))
+    return undefined;
+  return {
+    nap: szamla.teljesites || szamla.kiallitas,
+    netto: Math.round((sor.netto / sor.mennyiseg) * 100) / 100,
+    afaKulcs: sor.afaKulcs ?? 27,
+    penznem: szamla.penznem || "HUF",
+    ...(szamla.fizetve ? { fizetve: szamla.fizetve } : {}),
+    bejovoSzamlaId: String(szamla._id),
+    szamlaszam: szamla.szamlaszam,
+    szallito: szamla.szallitoNev,
+  };
+}
+
 export const bejovoApi = {
+  /**
+   * The cost of an asset booked before costs were stored, read from its `forrasKulcs`
+   * (`nav:<invoice id>:<line>:<n>`). Null when it is not a NAV booking or the line is gone.
+   */
+  async eszkozBeszerzesForrasbol(
+    forrasKulcs: string,
+  ): Promise<EszkozBeszerzesAdat | null> {
+    const m = /^nav:([a-f0-9]{24}):(\d+):\d+$/.exec(forrasKulcs);
+    if (!m) return null;
+    await connectDB();
+    const d = await BejovoSzamla.findById(m[1]).lean<IBejovoSzamla>();
+    const sor = d?.sorok.find((s) => s.index === Number(m[2]));
+    return d && sor ? (eszkozBeszerzes(d, sor) ?? null) : null;
+  },
+
   /** Never returns the login, password or signing key. */
   async getKapcsolat(): Promise<NavKapcsolatDto | null> {
     await connectDB();
@@ -443,12 +527,21 @@ export const bejovoApi = {
                 ...penzAdat(adat, k.kiallitas),
                 teljesites: adat.teljesites,
                 eredetiSzamlaszam: adat.eredetiSzamlaszam,
-                sorok: adat.sorok.map(({ sorszam: _s, ...s }, index) => ({
-                  ...s,
-                  index,
-                })),
+                sorok: adat.sorok.map(
+                  ({ sorszam: _s, elolegSor, elolegSzamlaszam: _z, ...s }, index) => ({
+                    ...s,
+                    ...(elolegSor ? { eloleg: true } : {}),
+                    index,
+                  }),
+                ),
                 nyitott: adat.sorok.length,
+                ...(adat.elolegSzamla ? { eloleg: true } : {}),
+                ...(adat.elolegHivatkozasok?.length
+                  ? { elolegHivatkozasok: adat.elolegHivatkozasok }
+                  : {}),
               });
+              if (adat.elolegSzamla || adat.elolegHivatkozasok?.length)
+                await elolegAutoKapcsol(k.szallitoAdoszam);
               eredmeny.uj++;
             } catch (e) {
               if ((e as { code?: number }).code === 11000) continue;
@@ -593,6 +686,75 @@ export const bejovoApi = {
    * Marks every unpaid invoice due before the day as paid on its due date — for the history
    * that was settled before payments were tracked here.
    */
+  /** Marks an invoice as an advance (előleg) invoice, or takes the mark back. */
+  async elolegJelol(id: string, eloleg: boolean): Promise<BejovoResult> {
+    if (!Types.ObjectId.isValid(id)) return hiba("A számla nem található.");
+    await connectDB();
+    const szamla = await BejovoSzamla.findById(id)
+      .select("elolegSzamlaIdk sorok")
+      .lean<IBejovoSzamla>();
+    if (!szamla) return hiba("A számla nem található.");
+    if (eloleg && szamla.elolegSzamlaIdk?.length)
+      return hiba("Előleget levonó végszámla nem lehet előleg számla.");
+    if (
+      eloleg &&
+      szamla.sorok.some((s) => ["folyamatban", "keszlet", "eszkoz"].includes(s.allapot))
+    )
+      return hiba(
+        "A számla tétele már készletbe vagy eszközbe került, nem lehet előleg.",
+      );
+    await BejovoSzamla.updateOne(
+      { _id: id },
+      eloleg ? { $set: { eloleg: true } } : { $unset: { eloleg: 1 } },
+    );
+    if (!eloleg)
+      await BejovoSzamla.updateMany(
+        { elolegSzamlaIdk: id },
+        { $pull: { elolegSzamlaIdk: id } },
+      );
+    return { ok: true };
+  },
+
+  /** Deducts an advance invoice from a final one (or takes it back with `ki`). */
+  async elolegKapcsol(
+    vegsoId: string,
+    elolegId: string,
+    be: boolean,
+  ): Promise<BejovoResult> {
+    if (!Types.ObjectId.isValid(vegsoId) || !Types.ObjectId.isValid(elolegId))
+      return hiba("A számla nem található.");
+    await connectDB();
+    const [vegso, eloleg] = await Promise.all([
+      BejovoSzamla.findById(vegsoId).select("szallitoAdoszam eloleg penznem").lean(),
+      BejovoSzamla.findById(elolegId).select("szallitoAdoszam eloleg penznem").lean(),
+    ]);
+    if (!vegso || !eloleg) return hiba("A számla nem található.");
+    if (!be) {
+      await BejovoSzamla.updateOne(
+        { _id: vegsoId },
+        { $pull: { elolegSzamlaIdk: elolegId } },
+      );
+      return { ok: true };
+    }
+    if (vegso.eloleg) return hiba("Egy előleg számlából nem vonható le előleg.");
+    if (!eloleg.eloleg) return hiba("A levonandó számla nincs előlegnek jelölve.");
+    if (
+      vegso.szallitoAdoszam !== eloleg.szallitoAdoszam ||
+      vegso.penznem !== eloleg.penznem
+    )
+      return hiba("Az előleg és a végszámla szállítója és pénzneme egyezzen.");
+    // One advance is deducted from one final invoice only.
+    await BejovoSzamla.updateMany(
+      { elolegSzamlaIdk: elolegId },
+      { $pull: { elolegSzamlaIdk: elolegId } },
+    );
+    await BejovoSzamla.updateOne(
+      { _id: vegsoId },
+      { $addToSet: { elolegSzamlaIdk: elolegId } },
+    );
+    return { ok: true };
+  },
+
   /** Finance settings of one invoice: the project it is a cost of and its VAT treatment. */
   async penzugyiAdatok(
     id: string,
@@ -725,7 +887,55 @@ export const bejovoApi = {
         };
       }),
     );
+    const elolegSor = (r: IBejovoSzamla): ElolegSor => ({
+      id: String(r._id),
+      szamlaszam: r.szamlaszam,
+      brutto: r.brutto ?? undefined,
+      afa: r.afa ?? undefined,
+      kiallitas: r.kiallitas,
+      penznem: r.penznem,
+    });
+    const projekcio = "szamlaszam brutto afa kiallitas penznem";
+    const [elolegek, vegszamla, levonhato] = await Promise.all([
+      d.elolegSzamlaIdk?.length
+        ? BejovoSzamla.find({ _id: { $in: d.elolegSzamlaIdk } })
+            .select(projekcio)
+            .lean<IBejovoSzamla[]>()
+        : [],
+      d.eloleg
+        ? BejovoSzamla.findOne({ elolegSzamlaIdk: String(d._id) })
+            .select(projekcio)
+            .lean<IBejovoSzamla>()
+        : null,
+      !d.eloleg && d.muvelet !== "STORNO"
+        ? BejovoSzamla.find({
+            szallitoAdoszam: d.szallitoAdoszam,
+            penznem: d.penznem,
+            eloleg: true,
+            muvelet: { $ne: "STORNO" },
+          })
+            .select(projekcio)
+            .lean<IBejovoSzamla[]>()
+        : [],
+    ]);
+    const lefoglalt = levonhato.length
+      ? new Set(
+          (
+            await BejovoSzamla.find({
+              elolegSzamlaIdk: { $in: levonhato.map((l) => String(l._id)) },
+            })
+              .select("elolegSzamlaIdk")
+              .lean<IBejovoSzamla[]>()
+          ).flatMap((v) => v.elolegSzamlaIdk ?? []),
+        )
+      : new Set<string>();
     return {
+      eloleg: Boolean(d.eloleg),
+      elolegek: elolegek.map(elolegSor),
+      vegszamla: vegszamla ? elolegSor(vegszamla) : undefined,
+      levonhatoElolegek: levonhato
+        .filter((l) => !lefoglalt.has(String(l._id)))
+        .map(elolegSor),
       id: String(d._id),
       szamlaszam: d.szamlaszam,
       szallitoNev: d.szallitoNev,

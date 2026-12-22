@@ -130,6 +130,8 @@ describe("finance data against MongoDB", () => {
         fizetesiHatarido: "2027-01-19",
         fizetesiMod: "TRANSFER",
         sorok: [],
+        elolegSzamla: false,
+        elolegHivatkozasok: [],
       }),
     };
     expect(await bejovoApi.kiegeszit(nav)).toMatchObject({ kesz: 2, maradt: 0 });

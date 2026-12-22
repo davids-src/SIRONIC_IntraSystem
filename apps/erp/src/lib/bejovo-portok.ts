@@ -9,7 +9,12 @@ import {
   type SorCel,
 } from "@erp/bizonylat/client";
 import { eszkozApi } from "@erp/eszkoz";
-import { ESZKOZ_PERMISSIONS as E } from "@erp/eszkoz/client";
+import {
+  BESZERZES_AFA_KULCSOK,
+  BESZERZES_ALAP_AFA,
+  BESZERZES_PENZNEMEK,
+  ESZKOZ_PERMISSIONS as E,
+} from "@erp/eszkoz/client";
 import { KESZLET_PERMISSIONS as K, keszletApi } from "@erp/keszlet";
 
 async function termek(userId: string, id: string) {
@@ -50,6 +55,26 @@ export function konyvelesPortok(userId: string): KonyvelesPortok {
           gyariSzam: undefined,
           jegyzet: be.jegyzet,
           fizikaiAllapot: "uj",
+          beszerzes: be.beszerzes
+            ? {
+                nap: be.beszerzes.nap,
+                netto: be.beszerzes.netto,
+                afaKulcs: (BESZERZES_AFA_KULCSOK as readonly number[]).includes(
+                  be.beszerzes.afaKulcs,
+                )
+                  ? be.beszerzes.afaKulcs
+                  : BESZERZES_ALAP_AFA,
+                penznem: (BESZERZES_PENZNEMEK as readonly string[]).includes(
+                  be.beszerzes.penznem,
+                )
+                  ? (be.beszerzes.penznem as (typeof BESZERZES_PENZNEMEK)[number])
+                  : "HUF",
+                fizetve: be.beszerzes.fizetve,
+                bejovoSzamlaId: be.beszerzes.bejovoSzamlaId,
+                szamlaszam: be.beszerzes.szamlaszam,
+                szallito: be.beszerzes.szallito,
+              }
+            : undefined,
         },
         be.actorId,
         be.forrasKulcs,

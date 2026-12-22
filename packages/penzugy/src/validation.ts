@@ -71,6 +71,8 @@ export const szabalySchema = z
     gyakorisag: z.enum(GYAKORISAGOK),
     minden: z.coerce.number().int().min(1, "Legalább 1").max(52).default(1),
     napAHonapban: ures(z.coerce.number().int().min(1).max(31)),
+    szamlazoAdoszam: szoveg(20),
+    tetelCim: szoveg(200),
   })
   .refine(illik, ILLIK)
   .refine((d) => !d.vege || d.vege >= d.kezdet, {

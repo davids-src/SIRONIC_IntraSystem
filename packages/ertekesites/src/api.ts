@@ -11,6 +11,7 @@ import {
   type TaskRef,
 } from "@erp/core";
 import { Ajanlat, type IAjanlat } from "./models/Ajanlat";
+import { Felmeres, type IFelmeres } from "./models/Felmeres";
 import { Megrendelolap, type IMegrendelolap } from "./models/Megrendelolap";
 import {
   Szerzodes,
@@ -24,6 +25,8 @@ import {
   AJANLAT_ATMENETEK,
   AJANLAT_KEZDO_ALLAPOT,
   ERTEKESITES_PERMISSIONS,
+  FELMERES_ALLAPOT_LABELS,
+  type FelmeresAllapot,
   MEGRENDELO_ALLAPOT_LABELS,
   MEGRENDELO_ATMENETEK,
   NemSzerkeszthetoError,
@@ -57,6 +60,8 @@ import type {
   AjanlatListItem,
   AjanlatSor,
   Eredmeny,
+  FelmeresDto,
+  FelmeresEredmeny,
   KeszletBevetelPort,
   MegrendeloDetail,
   MegrendeloListItem,
@@ -69,6 +74,7 @@ import type {
 import type {
   AjanlatAllapotInput,
   AjanlatInput,
+  FelmeresInput,
   MegrendeloInput,
   SzerzodesAllapotInput,
   SzerzodesInput,
@@ -81,6 +87,39 @@ const validId = (id: string) => Types.ObjectId.isValid(id);
 const iso = (d?: Date | null) => (d ? d.toISOString() : undefined);
 const fail = (message: string, code?: "nem_szerkesztheto" | "ervenytelen_atmenet") =>
   ({ ok: false, message, code }) as const;
+
+const felmeresDto = (d: IFelmeres): FelmeresDto => ({
+  id: String(d._id),
+  ajanlatId: d.ajanlatId,
+  ajanlatAzonosito: d.ajanlatAzonosito,
+  ajanlatCim: d.ajanlatCim,
+  partnerNev: d.partnerNev,
+  datum: d.datum,
+  kezdetIdo: d.kezdetIdo,
+  vegIdo: d.vegIdo ?? undefined,
+  felelosok: (d.felelosok ?? []).map((f) => ({ userId: f.userId, nev: f.nev })),
+  helyszin: d.helyszin ?? undefined,
+  megjegyzes: d.megjegyzes ?? undefined,
+  allapot: d.allapot,
+});
+
+const felmeresMikor = (d: { datum: string; kezdetIdo: string; vegIdo?: string }) =>
+  `${d.datum} ${d.kezdetIdo}${d.vegIdo ? `–${d.vegIdo}` : ""}`;
+
+function felmeresErtesites(
+  d: Pick<IFelmeres, "datum" | "kezdetIdo" | "vegIdo" | "ajanlatAzonosito" | "ajanlatId">,
+  userIds: string[],
+  title: string,
+  actorId: string,
+) {
+  return {
+    userIds: [...new Set(userIds)].filter((u) => u !== actorId),
+    title,
+    body: `${d.ajanlatAzonosito} · ${felmeresMikor(d)}`,
+    url: `/ertekesites/ajanlatok/${d.ajanlatId}`,
+    tag: `felmeres:${d.ajanlatId}`,
+  };
+}
 
 function archivSzuro(filter: Record<string, unknown>, archivaltakkal?: boolean) {
   if (archivaltakkal) return filter;
@@ -503,6 +542,138 @@ export const ertekesitesApi = {
     return res.matchedCount === 0
       ? fail("Az ajánlat nem található vagy archivált")
       : { ok: true };
+  },
+
+  // ── Felmérés ─────────────────────────────────────────────────────────────────
+  // Surveys live in their own collection: an offer is only editable as a draft, but a survey is
+  // scheduled (and rescheduled) in any state of it.
+
+  async listAjanlatFelmeresek(ajanlatId: string): Promise<FelmeresDto[]> {
+    if (!validId(ajanlatId)) return [];
+    await connectDB();
+    const rows = await Felmeres.find({ ajanlatId })
+      .sort({ datum: 1, kezdetIdo: 1 })
+      .lean<IFelmeres[]>()
+      .exec();
+    return rows.map(felmeresDto);
+  },
+
+  /** Surveys in a day range (`YYYY-MM-DD`, inclusive) for a calendar; cancelled ones are left out. */
+  async listFelmeresek(opciok: {
+    tol: string;
+    ig: string;
+    felelosId?: string;
+  }): Promise<FelmeresDto[]> {
+    await connectDB();
+    const rows = await Felmeres.find({
+      datum: { $gte: opciok.tol, $lte: opciok.ig },
+      allapot: { $ne: "lemondva" },
+      ...(opciok.felelosId ? { "felelosok.userId": opciok.felelosId } : {}),
+    })
+      .sort({ datum: 1, kezdetIdo: 1 })
+      .lean<IFelmeres[]>()
+      .exec();
+    return rows.map(felmeresDto);
+  },
+
+  async createFelmeres(
+    ajanlatId: string,
+    input: FelmeresInput,
+    felelosNevek: Record<string, string>,
+    szereplo: Szereplo,
+  ): Promise<FelmeresEredmeny> {
+    if (!validId(ajanlatId)) return fail("Az ajánlat nem található");
+    await connectDB();
+    const a = await Ajanlat.findById(ajanlatId).exec();
+    if (!a || a.archivalt) return fail("Az ajánlat nem található vagy archivált");
+    const doc = await Felmeres.create({
+      ajanlatId,
+      ajanlatAzonosito: a.azonosito,
+      ajanlatCim: a.cim,
+      partnerNev: a.partnerNev,
+      datum: input.datum,
+      kezdetIdo: input.kezdetIdo,
+      vegIdo: input.vegIdo,
+      felelosok: input.felelosIds.map((userId) => ({
+        userId,
+        nev: felelosNevek[userId] ?? "Ismeretlen",
+      })),
+      helyszin: input.helyszin ?? a.partnerCim,
+      megjegyzes: input.megjegyzes,
+    });
+    return {
+      ok: true,
+      id: String(doc._id),
+      ertesitesek: [
+        felmeresErtesites(doc, input.felelosIds, "Új felmérés ütemezve", szereplo.id),
+      ],
+    };
+  },
+
+  async updateFelmeres(
+    id: string,
+    input: FelmeresInput,
+    felelosNevek: Record<string, string>,
+    szereplo: Szereplo,
+  ): Promise<FelmeresEredmeny> {
+    if (!validId(id)) return fail("A felmérés nem található");
+    await connectDB();
+    const d = await Felmeres.findById(id).exec();
+    if (!d) return fail("A felmérés nem található");
+    if (d.allapot !== "tervezett") return fail("Csak tervezett felmérés szerkeszthető");
+    const regiak = d.felelosok.map((f) => f.userId);
+    d.set({
+      datum: input.datum,
+      kezdetIdo: input.kezdetIdo,
+      vegIdo: input.vegIdo ?? null,
+      felelosok: input.felelosIds.map((userId) => ({
+        userId,
+        nev: felelosNevek[userId] ?? "Ismeretlen",
+      })),
+      helyszin: input.helyszin ?? null,
+      megjegyzes: input.megjegyzes ?? null,
+    });
+    await d.save();
+    const ujak = input.felelosIds.filter((u) => !regiak.includes(u));
+    const maradtak = input.felelosIds.filter((u) => regiak.includes(u));
+    const elvesztettek = regiak.filter((u) => !input.felelosIds.includes(u));
+    return {
+      ok: true,
+      id,
+      ertesitesek: [
+        felmeresErtesites(d, ujak, "Új felmérés ütemezve", szereplo.id),
+        felmeresErtesites(d, maradtak, "Felmérés módosult", szereplo.id),
+        felmeresErtesites(d, elvesztettek, "Felmérés már nem rád vár", szereplo.id),
+      ],
+    };
+  },
+
+  async setFelmeresAllapot(
+    id: string,
+    allapot: FelmeresAllapot,
+    szereplo: Szereplo,
+  ): Promise<FelmeresEredmeny> {
+    if (!validId(id)) return fail("A felmérés nem található");
+    await connectDB();
+    const d = await Felmeres.findById(id).exec();
+    if (!d) return fail("A felmérés nem található");
+    d.allapot = allapot;
+    await d.save();
+    return {
+      ok: true,
+      id,
+      ertesitesek:
+        allapot === "lemondva"
+          ? [
+              felmeresErtesites(
+                d,
+                d.felelosok.map((f) => f.userId),
+                `Felmérés ${FELMERES_ALLAPOT_LABELS[allapot].toLowerCase()}`,
+                szereplo.id,
+              ),
+            ]
+          : [],
+    };
   },
 
   async archivAjanlat(id: string, ok: string, szereplo: Szereplo): Promise<Eredmeny> {

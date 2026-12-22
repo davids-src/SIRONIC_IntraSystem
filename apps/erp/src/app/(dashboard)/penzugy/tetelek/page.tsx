@@ -12,6 +12,7 @@ import {
 } from "@erp/penzugy/client";
 import { bizonylatCashflowApi } from "@erp/bizonylat";
 import { BIZONYLAT_PERMISSIONS as B } from "@erp/bizonylat/client";
+import { eszkozApi } from "@erp/eszkoz";
 import { projektKapcsolatApi } from "@erp/projekt";
 import { budapestNap } from "@erp/lib/utils";
 import {
@@ -22,7 +23,12 @@ import {
 } from "@/app/(dashboard)/partner/_components/form-ui";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
 import { koltsegBrutto } from "@/lib/penzugy/cashflow";
-import { lehetsegesDuplikatumok } from "@/lib/penzugy/duplikatum";
+import {
+  lehetsegesDuplikatumok,
+  lehetsegesEszkozDuplikatumok,
+} from "@/lib/penzugy/duplikatum";
+import { eszkozBrutto } from "@/lib/penzugy/eszkoz-koltseg";
+import { cimToredek, ismetlodoIllesztes } from "@/lib/penzugy/illesztes";
 import { ActionButton, ActionForm } from "../_components/urlapok";
 import { TetelMezok } from "./mezok";
 import {
@@ -30,6 +36,7 @@ import {
   bejovoFizetveAction,
   bejovoPotlasAction,
   bejovoRegiFizetveAction,
+  eszkozParositasAction,
   kivetelAction,
   koltsegKapcsolasAction,
   koltsegLevalasztasAction,
@@ -47,21 +54,37 @@ const ismetles = (s: Szabaly) =>
 export default async function TetelekPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tetel?: string; szabaly?: string }>;
+  /** `szamla` + `sor`: a new recurring item pre-filled from an invoice line. */
+  searchParams: Promise<{
+    tetel?: string;
+    szabaly?: string;
+    szamla?: string;
+    sor?: string;
+  }>;
 }) {
   const q = await searchParams;
   const ma = budapestNap(new Date());
-  const [tetelek, szabalyok, bejovo, koltsegek, kapcsolatok, projektek, irhat, potolhat] =
-    await Promise.all([
-      penzugyApi.listTetelek(),
-      penzugyApi.listSzabalyok(),
-      bizonylatCashflowApi.listBejovo(),
-      projektKapcsolatApi.listKoltsegek(),
-      penzugyApi.listKoltsegKapcsolatok(),
-      projektKapcsolatApi.list(),
-      hasPermission(P.write),
-      hasPermission(B.bejovoWrite),
-    ]);
+  const [
+    tetelek,
+    szabalyok,
+    bejovo,
+    koltsegek,
+    kapcsolatok,
+    projektek,
+    irhat,
+    potolhat,
+    eszkozok,
+  ] = await Promise.all([
+    penzugyApi.listTetelek(),
+    penzugyApi.listSzabalyok(),
+    bizonylatCashflowApi.listBejovo(),
+    projektKapcsolatApi.listKoltsegek(),
+    penzugyApi.listKoltsegKapcsolatok(),
+    projektKapcsolatApi.list(),
+    hasPermission(P.write),
+    hasPermission(B.bejovoWrite),
+    eszkozApi.listBeszerzesek(),
+  ]);
   const projektOpciok = projektek.map((p) => ({
     value: p.id,
     label: `${p.azonosito} · ${p.nev}`,
@@ -72,6 +95,36 @@ export default async function TetelekPage({
   }));
   const szerkTetel: KeziTetel | undefined = tetelek.find((t) => t.id === q.tetel);
   const szerkSzabaly = szabalyok.find((s) => s.id === q.szabaly);
+  const illesztes = ismetlodoIllesztes(szabalyok, bejovo.szamlak);
+  const szallitok = new Map(
+    bejovo.szamlak.flatMap((s) =>
+      s.szallitoAdoszam ? [[s.szallitoAdoszam, s.szallitoNev] as const] : [],
+    ),
+  );
+  if (szerkSzabaly?.szamlazoAdoszam && !szallitok.has(szerkSzabaly.szamlazoAdoszam))
+    szallitok.set(szerkSzabaly.szamlazoAdoszam, "Korábbi szállító");
+  const minta = bejovo.szamlak.find((s) => s.id === q.szamla);
+  const mintaSor = minta?.sorok?.[Number(q.sor)];
+  const kulcs = Math.round((mintaSor?.afaKulcs ?? 0) * 100);
+  const vazlat: Szabaly | undefined =
+    !szerkSzabaly && minta && mintaSor
+      ? {
+          id: "",
+          irany: "kiadas",
+          megnevezes: cimToredek(mintaSor.megnevezes),
+          kategoria: "fix",
+          osszeg: Math.round((mintaSor.netto ?? 0) * (1 + (mintaSor.afaKulcs ?? 0))),
+          penznem: minta.penznem,
+          kezdet: minta.teljesites ?? minta.kiallitas,
+          gyakorisag: "havi",
+          minden: 1,
+          afaKulcs: [27, 18, 5].includes(kulcs) ? kulcs : undefined,
+          szamlazoAdoszam: minta.szallitoAdoszam,
+          tetelCim: cimToredek(mintaSor.megnevezes),
+          kivetelek: [],
+        }
+      : undefined;
+  const urlap = szerkSzabaly ?? vazlat;
   const fizetetlen = bejovo.szamlak
     .filter((s) => !s.fizetve)
     .sort((a, b) => (a.hatarido ?? a.kiallitas).localeCompare(b.hatarido ?? b.kiallitas));
@@ -80,6 +133,7 @@ export default async function TetelekPage({
   );
   const szamlaNev = new Map(szamlaOpciok.map((o) => [o.value, o.label]));
   const duplikatumok = lehetsegesDuplikatumok(koltsegek, bejovo.szamlak, kapcsolatok);
+  const eszkozDuplikatumok = lehetsegesEszkozDuplikatumok(eszkozok, bejovo.szamlak);
 
   return (
     <Container className="flex max-w-5xl flex-col gap-4 md:gap-5">
@@ -94,12 +148,12 @@ export default async function TetelekPage({
           description="Például bér minden hónap 10-én. A hétvégére eső nap hétfőre csúszik."
         >
           <ActionForm
-            key={szerkSzabaly?.id ?? "uj"}
+            key={szerkSzabaly?.id ?? (vazlat ? `${q.szamla}:${q.sor}` : "uj")}
             action={szabalyAction.bind(null, szerkSzabaly?.id)}
             gomb={szerkSzabaly ? "Mentés" : "Felvétel"}
             urit={!szerkSzabaly}
           >
-            <TetelMezok ertek={szerkSzabaly} projektek={projektOpciok} />
+            <TetelMezok ertek={urlap} projektek={projektOpciok} />
             <div className="grid gap-3 sm:grid-cols-5">
               <Field label="Kezdete" htmlFor="kezdet" required>
                 <Input
@@ -107,22 +161,17 @@ export default async function TetelekPage({
                   name="kezdet"
                   type="date"
                   required
-                  defaultValue={szerkSzabaly?.kezdet}
+                  defaultValue={urlap?.kezdet}
                 />
               </Field>
               <Field label="Vége" htmlFor="vege">
-                <Input
-                  id="vege"
-                  name="vege"
-                  type="date"
-                  defaultValue={szerkSzabaly?.vege}
-                />
+                <Input id="vege" name="vege" type="date" defaultValue={urlap?.vege} />
               </Field>
               <Field label="Gyakoriság" htmlFor="gyakorisag">
                 <NativeSelect
                   id="gyakorisag"
                   name="gyakorisag"
-                  defaultValue={szerkSzabaly?.gyakorisag ?? "havi"}
+                  defaultValue={urlap?.gyakorisag ?? "havi"}
                   options={[
                     { value: "havi", label: "Havonta" },
                     { value: "heti", label: "Hetente" },
@@ -136,7 +185,7 @@ export default async function TetelekPage({
                   type="number"
                   min="1"
                   max="52"
-                  defaultValue={szerkSzabaly?.minden ?? 1}
+                  defaultValue={urlap?.minden ?? 1}
                 />
               </Field>
               <Field label="A hónap napja" htmlFor="napAHonapban">
@@ -147,7 +196,29 @@ export default async function TetelekPage({
                   min="1"
                   max="31"
                   placeholder="mint a kezdet"
-                  defaultValue={szerkSzabaly?.napAHonapban}
+                  defaultValue={urlap?.napAHonapban}
+                />
+              </Field>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Számlázó partner (NAV-számlák)" htmlFor="szamlazoAdoszam">
+                <NativeSelect
+                  id="szamlazoAdoszam"
+                  name="szamlazoAdoszam"
+                  defaultValue={urlap?.szamlazoAdoszam ?? ""}
+                  placeholder="— nem várunk számlát —"
+                  options={[...szallitok].map(([value, nev]) => ({
+                    value,
+                    label: `${nev} (${value})`,
+                  }))}
+                />
+              </Field>
+              <Field label="Tételcím a számlán (egy része elég)" htmlFor="tetelCim">
+                <Input
+                  id="tetelCim"
+                  name="tetelCim"
+                  placeholder="üres = a partner minden tétele"
+                  defaultValue={urlap?.tetelCim}
                 />
               </Field>
             </div>
@@ -182,11 +253,51 @@ export default async function TetelekPage({
                   </ActionButton>
                 </div>
               )}
+              {s.szamlazoAdoszam && (
+                <div className="flex flex-col gap-1">
+                  <p className="font-medium">
+                    Számlák ettől: {szallitok.get(s.szamlazoAdoszam) ?? s.szamlazoAdoszam}
+                    {s.tetelCim ? ` · „${s.tetelCim}”` : ""}
+                  </p>
+                  {illesztes.parok
+                    .filter((p) => p.szabaly.id === s.id)
+                    .slice(-6)
+                    .reverse()
+                    .map((p) => {
+                      const elteres = Math.round(p.brutto - p.terv);
+                      return (
+                        <p key={`${p.szamla.id}:${p.eredetiNap}`}>
+                          {p.eredetiNap} ←{" "}
+                          <Link
+                            className="underline"
+                            href={`/bizonylat/bejovo/${p.szamla.id}`}
+                          >
+                            {p.szamla.szamlaszam}
+                          </Link>{" "}
+                          {penz(p.brutto, s.penznem)}{" "}
+                          {elteres !== 0 && (
+                            <Badge variant="warning">
+                              {elteres > 0 ? "+" : ""}
+                              {penz(elteres, s.penznem)} a tervhez képest
+                            </Badge>
+                          )}
+                        </p>
+                      );
+                    })}
+                  {!illesztes.parok.some((p) => p.szabaly.id === s.id) && (
+                    <p className="text-muted-foreground">Még nincs illeszkedő számla.</p>
+                  )}
+                </div>
+              )}
               <p className="text-muted-foreground text-xs">
                 Egy-egy alkalom kihagyható, átírható, áttehető vagy fizetettnek jelölhető.
               </p>
               {elofordulasok(s, napHozzaad(ma, 100))
-                .filter((e) => e.nap >= napHozzaad(ma, -35))
+                .filter(
+                  (e) =>
+                    e.nap >= napHozzaad(ma, -35) &&
+                    !illesztes.kivaltva(s.id, e.eredetiNap),
+                )
                 .map((e) => {
                   const k = s.kivetelek.find((x) => x.nap === e.eredetiNap);
                   return (
@@ -407,6 +518,42 @@ export default async function TetelekPage({
               />
             </div>
           </ActionForm>
+        )}
+        {eszkozDuplikatumok.length > 0 && (
+          <div className="flex flex-col gap-1 text-sm">
+            <p className="font-medium">
+              Eszköz és számla ugyanaz lehet ({eszkozDuplikatumok.length}) — azonos
+              összeg, közeli nap:
+            </p>
+            <ul className="flex flex-col gap-1">
+              {eszkozDuplikatumok.map((d) => (
+                <li
+                  key={d.eszkoz.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t pt-1"
+                >
+                  <span>
+                    <Badge variant="warning">Ellenőrizd</Badge>{" "}
+                    <Link className="underline" href={`/eszkoz/${d.eszkoz.id}`}>
+                      {d.eszkoz.megnevezes}
+                    </Link>{" "}
+                    ({penz(eszkozBrutto(d.eszkoz.beszerzes), d.eszkoz.beszerzes.penznem)})
+                    ≈{" "}
+                    <Link className="underline" href={`/bizonylat/bejovo/${d.szamla.id}`}>
+                      {d.szamla.szallitoNev} · {d.szamla.szamlaszam}
+                    </Link>{" "}
+                    ({d.szamla.kiallitas}, {penz(d.szamla.brutto, d.szamla.penznem)})
+                  </span>
+                  {irhat && (
+                    <ActionButton
+                      action={eszkozParositasAction.bind(null, d.eszkoz.id, d.szamla.id)}
+                    >
+                      Ugyanaz — összekapcsolás
+                    </ActionButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {duplikatumok.length > 0 && (
           <div className="flex flex-col gap-1 text-sm">

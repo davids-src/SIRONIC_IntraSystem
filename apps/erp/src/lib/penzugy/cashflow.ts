@@ -14,6 +14,10 @@
 import type { CashflowAjanlat, Utemezes, UtemezesTetel } from "@erp/ertekesites";
 import type { KoltsegTipus, ProjektKapcsolat, ProjektKoltsegSor } from "@erp/projekt";
 import type { CashflowBejovo, CashflowSzamla } from "@erp/bizonylat";
+import type { EszkozBeszerzesSor } from "@erp/eszkoz";
+import { elolegLevonas } from "./eloleg";
+import { ismetlodoIllesztes, parResz } from "./illesztes";
+import { eszkozBrutto, eszkozNetto, eszkozResz, onalloEszkozok } from "./eszkoz-koltseg";
 import {
   ALAP_AFA_KULCS,
   ALAP_BEALLITAS,
@@ -50,6 +54,7 @@ export const TETEL_FAJTAK = [
   "kezi",
   "ismetlodo",
   "koltseg",
+  "eszkoz",
   "afa",
 ] as const;
 export type TetelFajta = (typeof TETEL_FAJTAK)[number];
@@ -63,6 +68,7 @@ export const TETEL_FAJTA_LABELS: Record<TetelFajta, string> = {
   kezi: "Egyedi tétel",
   ismetlodo: "Ismétlődő tétel",
   koltseg: "Projekt költség",
+  eszkoz: "Eszközbeszerzés",
   afa: "ÁFA becslés",
 };
 
@@ -187,6 +193,8 @@ export type CashflowBemenet = {
   szabalyok?: Szabaly[];
   bejovo?: CashflowBejovo[];
   koltsegek?: ProjektKoltsegSor[];
+  /** Tools with a recorded cost. */
+  eszkozok?: EszkozBeszerzesSor[];
   koltsegKapcsolatok?: KoltsegKapcsolat[];
   beallitas?: Beallitas;
 };
@@ -265,7 +273,9 @@ function reszletNapja(
     : esemeny(undefined, legkesobbi(x.projektek.flatMap((p) => p.hatarido ?? [])));
 }
 
-export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
+export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
+  // A final invoice is paid for what the advances left.
+  const b = { ...bemenet, bejovo: elolegLevonas(bemenet.bejovo ?? []) };
   const ma = budapestNap(b.most);
   const beallitas = b.beallitas ?? ALAP_BEALLITAS;
   const egyenlegek = [...(b.egyenlegek ?? [])].sort((x, y) => x.nap.localeCompare(y.nap));
@@ -550,9 +560,12 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
     });
   }
 
+  // An invoice that arrived stands in for its occurrence of a recurring item.
+  const illesztes = ismetlodoIllesztes(b.szabalyok ?? [], b.bejovo ?? []);
   for (const s of b.szabalyok ?? []) {
     const hatar = lezart(s.penznem) ?? napHozzaad(ma, -1);
     for (const e of elofordulasok(s, horizont)) {
+      if (illesztes.kivaltva(s.id, e.eredetiNap)) continue;
       const rendezve = Boolean(e.fizetve) || e.nap <= hatar;
       felvesz({
         nap: e.fizetve ?? e.nap,
@@ -569,18 +582,77 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
     }
   }
 
+  const eszkozok = b.eszkozok ?? [];
+  // An advance follows its final invoice: same project and asset share.
+  const vegszamlaja = new Map(
+    (b.bejovo ?? []).flatMap((s) => (s.elolegIdk ?? []).map((id) => [id, s] as const)),
+  );
   for (const s of b.bejovo ?? []) {
-    felvesz({
+    const vegso = s.eloleg ? vegszamlaja.get(s.id) : undefined;
+    const alap = vegso ?? s;
+    const reszek = eszkozResz(
+      s.brutto,
+      alap.teljesNetto ?? alap.netto,
+      eszkozNetto(alap, eszkozok),
+    );
+    const kozos = {
       nap: s.fizetve ?? s.hatarido ?? napHozzaad(s.kiallitas, 8),
       penznem: s.penznem,
-      osszeg: s.brutto,
-      kategoria: s.keszlet ? "anyag" : "szallito",
-      fajta: "bejovo",
+      fajta: "bejovo" as const,
       fizetve: Boolean(s.fizetve),
       partnerNev: s.szallitoNev,
-      megnevezes: s.szamlaszam,
+      megnevezes: s.eloleg
+        ? `${s.szamlaszam} · előleg`
+        : s.teljesNetto === undefined
+          ? s.szamlaszam
+          : `${s.szamlaszam} · végszámla (előleg levonva)`,
       href: `/bizonylat/bejovo/${s.id}`,
-      projektId: s.projektId ?? szamlaProjekt.get(s.id),
+      projektId:
+        s.projektId ??
+        szamlaProjekt.get(s.id) ??
+        vegso?.projektId ??
+        (vegso && szamlaProjekt.get(vegso.id)),
+    };
+    if (reszek.eszkoz !== 0)
+      felvesz({ ...kozos, osszeg: reszek.eszkoz, kategoria: "eszkoz" });
+    let maradek = reszek.egyeb;
+    const parok = illesztes.szamlankent.get(s.id) ?? [];
+    for (const p of parok) {
+      const osszeg = parResz(maradek, p.brutto, p.teljes);
+      if (osszeg === 0) continue;
+      maradek = kerek(maradek - osszeg);
+      const fizetve = s.fizetve ?? p.fizetve;
+      felvesz({
+        ...kozos,
+        ...(fizetve ? { nap: fizetve, fizetve: true } : {}),
+        megnevezes: `${s.szamlaszam} · ${p.szabaly.megnevezes}`,
+        projektId: p.szabaly.projektId ?? kozos.projektId,
+        osszeg,
+        kategoria: p.szabaly.kategoria,
+      });
+    }
+    if (maradek !== 0 || (reszek.eszkoz === 0 && !parok.length))
+      felvesz({
+        ...kozos,
+        osszeg: maradek,
+        kategoria: alap.keszlet ? "anyag" : "szallito",
+      });
+  }
+
+  // A hand-added tool with a price is an expense of its own, on the day it was paid.
+  for (const e of onalloEszkozok(eszkozok, b.bejovo ?? [])) {
+    const nap = e.beszerzes.fizetve ?? e.beszerzes.nap ?? e.felveve;
+    felvesz({
+      nap,
+      penznem: e.beszerzes.penznem,
+      osszeg: eszkozBrutto(e.beszerzes),
+      kategoria: "eszkoz",
+      fajta: "eszkoz",
+      fizetve: Boolean(e.beszerzes.fizetve) || nap <= ma,
+      partnerNev: e.beszerzes.szallito ?? "",
+      megnevezes: e.megnevezes,
+      href: `/eszkoz/${e.id}`,
+      ...(e.beszerzes.fizetve ? {} : { feltetelezett: true }),
     });
   }
 

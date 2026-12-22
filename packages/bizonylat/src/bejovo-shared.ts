@@ -95,7 +95,24 @@ export type BejovoSzamlaDetail = {
   projektId?: string;
   afaNemLevonhato: boolean;
   forditottAdozas: boolean;
+  /** An advance (előleg) invoice: a payment on account, not a cost by itself. */
+  eloleg: boolean;
+  /** Advance invoices deducted from this (final) invoice. */
+  elolegek: ElolegSor[];
+  /** The final invoice that deducts this advance, if any. */
+  vegszamla?: ElolegSor;
+  /** Unlinked advances of the same supplier that could be deducted here. */
+  levonhatoElolegek: ElolegSor[];
   sorok: BejovoSorDto[];
+};
+
+export type ElolegSor = {
+  id: string;
+  szamlaszam: string;
+  brutto?: number;
+  afa?: number;
+  kiallitas: string;
+  penznem: string;
 };
 
 export type BejovoListItem = {
@@ -183,6 +200,18 @@ export type LetoltesEredmeny = {
   maradt: boolean;
 };
 
+/** Purchase data a booked invoice line hands to the asset it creates (net per piece). */
+export type EszkozBeszerzesAdat = {
+  nap?: string;
+  netto: number;
+  afaKulcs: number;
+  penznem: string;
+  fizetve?: string;
+  bejovoSzamlaId: string;
+  szamlaszam: string;
+  szallito: string;
+};
+
 /** Ports implemented by the app: this package imports neither stock nor asset code. */
 export type KonyvelesPortok = {
   keszlet(be: {
@@ -200,6 +229,8 @@ export type KonyvelesPortok = {
     jegyzet: string;
     forrasKulcs: string;
     actorId: string;
+    /** The cost of this one piece, from the invoice line. */
+    beszerzes?: EszkozBeszerzesAdat;
   }): Promise<{ ok: true; id: string } | { ok: false; message: string }>;
   /** Unit of a price-list product — automatic booking refuses a mismatch. */
   termek(id: string): Promise<{ nev: string; egyseg: string } | null>;

@@ -1,7 +1,9 @@
 import { requirePermission } from "@erp/auth";
 import { Container } from "@erp/ui";
 import { projektApi } from "@erp/projekt";
-import { PROJEKT_PERMISSIONS as P, hetekSzama, isoHet } from "@erp/projekt/client";
+import { ertekesitesApi } from "@erp/ertekesites";
+import { ERTEKESITES_PERMISSIONS as E } from "@erp/ertekesites/client";
+import { PROJEKT_PERMISSIONS as P, hetHetfo, hetekSzama, isoHet } from "@erp/projekt/client";
 import { HetiBoard } from "../_components/heti-board";
 
 const szam = (v: string | string[] | undefined) =>
@@ -20,7 +22,14 @@ export default async function HetiTervPage({
   const felelos = typeof params.felelos === "string" ? params.felelos : "";
   const archivaltakkal = params.archivalt === "1";
 
-  const [tervek, felhasznalok, projektek] = await Promise.all([
+  const nap = (d: Date) => d.toISOString().slice(0, 10);
+  const hetfo = hetHetfo({ ev, het });
+  const vasarnap = new Date(hetfo);
+  vasarnap.setUTCDate(hetfo.getUTCDate() + 6);
+  // Offer surveys share the calendar; the sales module stays independent, so they are composed here.
+  const felmeresOlvas = user.permissions.includes(E.ajanlatRead);
+
+  const [tervek, felhasznalok, projektek, felmeresek] = await Promise.all([
     projektApi.listHetiTervek({
       ev,
       het,
@@ -29,6 +38,13 @@ export default async function HetiTervPage({
     }),
     projektApi.listFelhasznalok(),
     projektApi.listProjektOpciok(),
+    felmeresOlvas
+      ? ertekesitesApi.listFelmeresek({
+          tol: nap(hetfo),
+          ig: nap(vasarnap),
+          felelosId: felelos || undefined,
+        })
+      : Promise.resolve([]),
   ]);
   const delegalhat = user.permissions.includes(P.hetitervDelegal);
   const irhat = delegalhat || user.permissions.includes(P.hetitervWrite);
@@ -45,6 +61,8 @@ export default async function HetiTervPage({
       </div>
       <HetiBoard
         tervek={tervek}
+        felmeresek={felmeresek}
+        hetfo={nap(hetfo)}
         ev={ev}
         het={het}
         felhasznalok={felhasznalok}

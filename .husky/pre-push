@@ -1,3 +1,12 @@
 #!/bin/sh
 # Fast gate before push (matches CI).
+
+# Apple Silicon: git is often an x86_64 (Intel Homebrew) binary, so hooks run under Rosetta and
+# Node misses the arm64 native bindings (lightningcss, rollup). Re-exec the hook as arm64.
+if [ -z "$PREPUSH_ARM64" ] && sysctl -n hw.optional.arm64 2>/dev/null | grep -q 1; then
+  PREPUSH_ARM64=1
+  export PREPUSH_ARM64
+  exec arch -arm64 /bin/sh "$0" "$@"
+fi
+
 pnpm run preflight
