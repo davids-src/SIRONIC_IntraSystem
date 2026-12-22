@@ -306,24 +306,52 @@ const datum = (iso?: string) =>
  * totals) — it never looks anything up, so a later price-list change cannot alter it.
  */
 export function ajanlatHtml(ajanlat: AjanlatHtmlAdat, ceg: CegAdatok): string {
-  const sorok = ajanlat.sorok
-    .filter((s) => !(s.csomagId && !s.csomagSzulo))
-    .map((s, i) => {
-      const kedv = clamp01_100(s.kedvezmenySzazalek);
-      const netto = s.mennyiseg * s.nettoEgysegar * (1 - kedv / 100);
-      return `<tr><td>${i + 1}</td><td>${escapeHtml(s.leiras)}<div class="kicsi">${escapeHtml(
-        SOR_TIPUS_LABELS[s.sorTipus],
-      )}</div></td><td class="r">${FT.format(s.mennyiseg)} ${escapeHtml(
-        s.egyseg,
-      )}</td><td class="r">${penz(s.nettoEgysegar, ajanlat.penznem)}</td><td class="r">${
-        kedv ? `${kedv}%` : ""
-      }</td><td class="r">${s.afaKulcs}%</td><td class="r">${penz(
-        netto,
-        ajanlat.penznem,
-      )}</td></tr>`;
-    })
-    .join("");
   const o = ajanlat.osszegek;
+  const lathato = ajanlat.sorok.filter((s) => !(s.csomagId && !s.csomagSzulo));
+  const sorNetto = (s: AjanlatSor) =>
+    s.mennyiseg * s.nettoEgysegar * (1 - clamp01_100(s.kedvezmenySzazalek) / 100);
+  const tabla = (lista: AjanlatSor[], elsoSorszam: number, reszosszeg?: number) => {
+    const sorok = lista
+      .map((s, i) => {
+        const kedv = clamp01_100(s.kedvezmenySzazalek);
+        return `<tr><td>${elsoSorszam + i}</td><td>${escapeHtml(s.leiras)}<div class="kicsi">${escapeHtml(
+          SOR_TIPUS_LABELS[s.sorTipus],
+        )}</div></td><td class="r">${FT.format(s.mennyiseg)} ${escapeHtml(
+          s.egyseg,
+        )}</td><td class="r">${penz(s.nettoEgysegar, ajanlat.penznem)}</td><td class="r">${
+          kedv ? `${kedv}%` : ""
+        }</td><td class="r">${s.afaKulcs}%</td><td class="r">${penz(
+          sorNetto(s),
+          ajanlat.penznem,
+        )}</td></tr>`;
+      })
+      .join("");
+    const lab =
+      reszosszeg === undefined
+        ? ""
+        : `<tr><td colspan="6" class="r"><strong>Részösszeg (nettó)</strong></td><td class="r"><strong>${penz(
+            reszosszeg,
+            ajanlat.penznem,
+          )}</strong></td></tr>`;
+    return `<table><thead><tr><th>#</th><th>Megnevezés</th><th class="r">Mennyiség</th><th class="r">Nettó egységár</th><th class="r">Kedv.</th><th class="r">ÁFA</th><th class="r">Nettó összesen</th></tr></thead><tbody>${sorok}${lab}</tbody></table>`;
+  };
+  // Products and everything else (services, labour, fees) are listed apart so the customer
+  // can tell them apart; the grand total below covers both.
+  const termekek = lathato.filter((s) => s.sorTipus === "termek");
+  const dijak = lathato.filter((s) => s.sorTipus !== "termek");
+  let tetelek: string;
+  if (termekek.length && dijak.length) {
+    const termekNetto = kerek(termekek.reduce((n, s) => n + sorNetto(s), 0));
+    // Derived from the total so the two printed subtotals always add up to it.
+    const dijNetto = o.nettoOsszeg - termekNetto;
+    tetelek = `<h3>Termékek</h3>${tabla(termekek, 1, termekNetto)}<h3>Szolgáltatások és díjak</h3>${tabla(
+      dijak,
+      termekek.length + 1,
+      dijNetto,
+    )}`;
+  } else {
+    tetelek = tabla(lathato, 1);
+  }
   const bontas = o.afaBontas
     .map(
       (b) =>
@@ -347,7 +375,7 @@ export function ajanlatHtml(ajanlat: AjanlatHtmlAdat, ceg: CegAdatok): string {
     ajanlat.partnerCim ?? "",
   )}<br>${escapeHtml(ajanlat.partnerAdoszam ? `Adószám: ${ajanlat.partnerAdoszam}` : "")}</p>
 <h2>${escapeHtml(ajanlat.cim)}</h2>
-<table><thead><tr><th>#</th><th>Megnevezés</th><th class="r">Mennyiség</th><th class="r">Nettó egységár</th><th class="r">Kedv.</th><th class="r">ÁFA</th><th class="r">Nettó összesen</th></tr></thead><tbody>${sorok}</tbody></table>
+${tetelek}
 <table style="width:50%;margin-left:auto;margin-top:12px"><tr><td>Nettó összesen</td><td class="r" colspan="2">${penz(
     o.nettoOsszeg,
     ajanlat.penznem,

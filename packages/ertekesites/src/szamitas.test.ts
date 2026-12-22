@@ -219,6 +219,33 @@ describe("ajanlatHtml / PdfRenderer", () => {
     expect(h.replace(/\s/g, " ")).toContain("88 900 Ft");
   });
 
+  it("a szolgáltatás és díj tételek külön listában, a végösszegben benne", () => {
+    const vegyes = [
+      sor({ leiras: "Telepítés", sorTipus: "munkadij", nettoEgysegar: 20000 }),
+      sor({ leiras: "Kamera", mennyiseg: 2, nettoEgysegar: 35000 }),
+    ];
+    const h = ajanlatHtml(
+      {
+        ...adat,
+        sorok: vegyes,
+        osszegek: { ...adat.osszegek, nettoOsszeg: 90000, bruttoOsszeg: 114300 },
+      },
+      { nev: "SIRONIC" },
+    ).replace(/\s/g, " ");
+    const [termekResz = "", dijResz = ""] = h.split("<h3>Szolgáltatások és díjak</h3>");
+    expect(termekResz).toContain("<h3>Termékek</h3>");
+    expect(termekResz).toContain("Kamera");
+    expect(termekResz).not.toContain("Telepítés");
+    expect(termekResz).toContain("70 000 Ft</strong>");
+    expect(dijResz).toContain("Telepítés");
+    expect(dijResz).toContain("20 000 Ft</strong>");
+    expect(dijResz).toContain("114 300 Ft");
+  });
+
+  it("csak egyféle tételnél nincs szétbontás", () => {
+    expect(ajanlatHtml(adat, { nev: "SIRONIC" })).not.toContain("<h3>");
+  });
+
   it("a renderer seamen át megy", async () => {
     const hivasok: Array<[string, string]> = [];
     const renderer: PdfRenderer = {

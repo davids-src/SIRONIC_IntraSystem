@@ -43,6 +43,8 @@ Az árlistából felvett tételek ára a felvétel pillanatában **befagyasztott
 
 Az adatlap **PDF / nyomtatás** gombja a nyomtatási ablakot nyitja, ahol a „Mentés PDF-be” opciót választhatod. A PDF kizárólag az ajánlatba mentett értékekből készül.
 
+Ha az ajánlatban termék és más jellegű tétel is van, a PDF két külön listában mutatja őket: **Termékek**, illetve **Szolgáltatások és díjak** (szolgáltatás, munkadíj – például telepítés –, egyéb). Mindkét lista alatt nettó részösszeg áll (a globális kedvezmény előtt), és mindkettő benne van a végösszegben. A besorolást a tétel **Típus** mezője adja: a kézzel felvett tétel alapból **Termék**, ezért díj rögzítésekor állítsd át.
+
 ## Archiválás
 
 Az ajánlat nem törölhető, csak **archiválható**, az **ok megadásával**. Az archivált ajánlat nem szerkeszthető; a **Visszaállítás** az **Ajánlat archiválás visszaállítása** (`ertekesites:ajanlat:delete`) jogosultságot kéri.
@@ -54,4 +56,4 @@ Az ajánlat nem törölhető, csak **archiválható**, az **ok megadásával**. 
 - [Termék árlista](/help/arlista-termekek)
 - [Listák és táblázatok használata](/help/tablazatok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_
