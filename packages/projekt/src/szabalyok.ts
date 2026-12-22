@@ -12,6 +12,16 @@ export function normalizalFazis(
   return { allapot, szazalek: sz };
 }
 
+/** Percentage a phase takes when it is moved to another column, so the move sticks. */
+export function fazisAthelyezes(
+  cel: FazisAllapot,
+  szazalek: number,
+): { allapot: FazisAllapot; szazalek: number } {
+  if (cel === "kesz") return { allapot: cel, szazalek: 100 };
+  if (cel === "fuggoben") return { allapot: cel, szazalek: 0 };
+  return { allapot: cel, szazalek: szazalek >= 100 ? 50 : szazalek };
+}
+
 /** Overall progress: average of the phases (0 without phases). */
 export function projektSzazalek(fazisok: Array<{ szazalek: number }>): number {
   if (fazisok.length === 0) return 0;

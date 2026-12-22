@@ -20,6 +20,8 @@ A lap tetején négy csempe mutatja a helyzetet:
 - **Lezárt** — befejezett projektek;
 - **Lejárt határidejű** — nyitott projektek, amelyek határideje elmúlt.
 
+Egy csempére kattintva a táblázat az adott projektekre szűkül.
+
 Alatta a projektek táblázata: azonosító (`PRJ-000001`), név, partner, **állapot**, felelős, határidő, készültség százalékban és az, hogy látható-e a partnernek. A keresés, szűrés és az oszlopbeállítás a többi listáéval azonos. A sorra kattintva megnyílik a projekt adatlapja.
 
 Az **Archiváltak mutatása** gombbal az archivált projektek is megjelennek; alapból el vannak rejtve.
@@ -36,4 +38,4 @@ Az új projekt **nyitott** állapotban jön létre. Fázisokat és ellenőrzőli
 - [Projektköltségek](/help/projekt-koltsegek)
 - [Listák és táblázatok használata](/help/tablazatok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

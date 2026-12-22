@@ -18,6 +18,10 @@ export {
 } from "../../eszkoz/_components/form/form-layout";
 export { ConfirmDeleteButton } from "../../eszkoz/_components/confirm-delete-button";
 
+/** Today as `YYYY-MM-DD` in Hungary — a deadline is overdue only once its day has passed. */
+export const maiNap = () =>
+  new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Budapest" });
+
 export const datum = (iso?: string) =>
   iso
     ? new Date(iso).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest" })

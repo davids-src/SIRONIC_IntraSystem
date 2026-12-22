@@ -28,6 +28,8 @@ export default async function ProjektekPage({
     projektApi.getOsszegzes(),
   ]);
 
+  const ma = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Budapest" });
+
   return (
     <Container className="flex max-w-6xl flex-col gap-4 md:gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -54,24 +56,28 @@ export default async function ProjektekPage({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiTile
           label="Nyitott"
+          href="/projekt?f.allapot=nyitott"
           value={osszegzes.nyitott}
           tone="info"
           icon={<FolderOpenIcon className="size-5" />}
         />
         <KpiTile
           label="Felfüggesztett"
+          href="/projekt?f.allapot=felfuggesztett"
           value={osszegzes.felfuggesztett}
           tone={osszegzes.felfuggesztett > 0 ? "warning" : "success"}
           icon={<PauseCircleIcon className="size-5" />}
         />
         <KpiTile
           label="Lezárt"
+          href="/projekt?f.allapot=lezart"
           value={osszegzes.lezart}
           tone="success"
           icon={<CheckCircle2Icon className="size-5" />}
         />
         <KpiTile
           label="Lejárt határidejű"
+          href={`/projekt?f.allapot=nyitott&f.hatarido=&f.hatarido=${ma}`}
           hint="nyitott projektek"
           value={osszegzes.keso}
           tone={osszegzes.keso > 0 ? "danger" : "success"}

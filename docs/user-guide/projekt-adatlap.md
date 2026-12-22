@@ -19,7 +19,15 @@ A **Látható a partnernek** kapcsolóval állítod, hogy a projekt megjelenjen-
 
 ## Fázisok
 
-A fázisok három oszlopban jelennek meg: **Függőben**, **Folyamatban**, **Kész**. Minden fázisnak lehet határideje és százalékos készültsége. A kész fázis automatikusan 100%-os, a 100%-os fázis automatikusan kész. A projekt összkészültsége a fázisok átlaga.
+A fázisok a lap tetején, teljes szélességben, három oszlopban jelennek meg: **Függőben**, **Folyamatban**, **Kész**. Szerkesztési jogosultsággal:
+
+- **Áthelyezés:** húzd a kártyát egy másik oszlopba. Érintőképernyőn a kártya legördülőjét használd.
+- **Új fázis:** a **Függőben** oszlop alján az **Új fázis** gomb.
+- **Szerkesztés és törlés:** kattints a fázis nevére; a felugró ablakban a név, az állapot, a készültség és a határidő módosítható, a fázis törölhető.
+
+A kész fázis automatikusan 100%-os, a 100%-os fázis automatikusan kész. Kész fázist visszahúzva a **Folyamatban** oszlopba 50%-ra, a **Függőben** oszlopba helyezve 0%-ra áll a készültség. A lejárt határidejű, még nem kész fázis **Lejárt** jelölést kap. A projekt összkészültsége a fázisok átlaga.
+
+Az ellenőrzőlistánál, a staging linkeknél és az alaprajzoknál a felvételi mezők a **…hozzáadása** gombra nyílnak le.
 
 ## Ellenőrzőlista
 
@@ -43,4 +51,4 @@ A projekt nem törölhető, hanem archiválható — az **ok megadása kötelez�
 - [Projektköltségek](/help/projekt-koltsegek)
 - [Ellenőrzőlista-sablonok](/help/projekt-sablonok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_
