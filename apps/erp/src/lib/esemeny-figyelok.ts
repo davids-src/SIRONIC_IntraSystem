@@ -26,6 +26,7 @@ export type FigyeloFuggosegek = {
     uzenet: { title: string; body?: string; url: string },
   ): Promise<void>;
   feladatLetrehoz: typeof feladatApi.createKapcsoltFeladat;
+  feladatLezar: typeof feladatApi.lezarKapcsoltFeladatok;
   igazolas(id: string): Promise<{
     partnerId: string;
     cim: string;
@@ -79,6 +80,24 @@ export function ajanlatElfogadvaFigyelo(d: FigyeloFuggosegek) {
       });
     } catch (e) {
       console.error("[esemeny] ajanlat.elfogadva", e);
+    }
+  };
+}
+
+/** `ajanlat.elfogadas_visszavonva` → the still open contract task is withdrawn, with the reason. */
+export function ajanlatElfogadasVisszavonvaFigyelo(d: FigyeloFuggosegek) {
+  return async (
+    p: DomainEventPayloads["ajanlat.elfogadas_visszavonva"],
+  ): Promise<void> => {
+    try {
+      await d.feladatLezar(
+        { modul: "ertekesites", tipus: "ajanlat", id: p.ajanlatId },
+        p.visszavontaUserId,
+        `Az ajánlat (${p.azonosito}) elfogadását visszavonták: ${p.indok}`,
+        "visszavonva",
+      );
+    } catch (e) {
+      console.error("[esemeny] ajanlat.elfogadas_visszavonva", e);
     }
   };
 }
@@ -180,6 +199,7 @@ export const VALOS_FUGGOSEGEK: FigyeloFuggosegek = {
   ertesit: (userIds, u) =>
     kuldErtesitesek([{ userIds, title: u.title, body: u.body, url: u.url }]),
   feladatLetrehoz: (i) => feladatApi.createKapcsoltFeladat(i),
+  feladatLezar: (...a) => feladatApi.lezarKapcsoltFeladatok(...a),
   igazolas: (id) => bizonylatApi.getIgazolas(id, { kind: "staff", userId: "rendszer" }),
   partner: (id) => bizonylatPartner(id),
   szamlaLetrehoz: (i, p, s) => bizonylatApi.createSzamla(i, p, s),
@@ -189,6 +209,7 @@ export const VALOS_FUGGOSEGEK: FigyeloFuggosegek = {
 /** Registers the listeners (called once per process from `ensureCoreBootstrapped`). */
 export function regisztralEsemenyFigyelok(d: FigyeloFuggosegek = VALOS_FUGGOSEGEK): void {
   onDomainEvent("ajanlat.elfogadva", ajanlatElfogadvaFigyelo(d));
+  onDomainEvent("ajanlat.elfogadas_visszavonva", ajanlatElfogadasVisszavonvaFigyelo(d));
   onDomainEvent("teljesitesigazolas.elfogadva", igazolasElfogadvaFigyelo(d));
   onDomainEvent("keszlet.alacsony", keszletAlacsonyFigyelo(d));
 }

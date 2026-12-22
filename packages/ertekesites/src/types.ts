@@ -152,11 +152,22 @@ export type AjanlatDetail = {
   kuldveAt?: string;
   elvesztesOka?: ElvesztesOk;
   elvesztesMegjegyzes?: string;
+  dontesAt?: string;
+  levaltoAjanlatId?: string;
+  levaltoAzonosito?: string;
+  /** The status an undo would return to. */
+  visszavonhatoIde?: AjanlatAllapot;
   kovetkezoLepes?: string;
   kovetkezoLepesIdopont?: string;
   archivalt: boolean;
   archivalasOka?: string;
-  elozmenyek: Array<{ allapot: AjanlatAllapot; idopont: string; megjegyzes?: string }>;
+  elozmenyek: Array<{
+    allapot: AjanlatAllapot;
+    idopont: string;
+    megjegyzes?: string;
+    visszavonas?: boolean;
+    hatalyos?: string;
+  }>;
   /** Present only for viewers with the write permission (margin is internal). */
   fedezet?: { koltseg: number; fedezet: number; fedezetSzazalek: number };
   createdAt: string;

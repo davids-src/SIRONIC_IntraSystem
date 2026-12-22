@@ -14,6 +14,12 @@ export type AllapotLehetoseg = {
   /** Extra input the transition needs. */
   mezo?: "elvesztes" | "alairo";
   kiemelt?: boolean;
+  /** Label of an optional date input: the real date of the event (defaults to today). */
+  datumCimke?: string;
+  /** Offers that can be named as the replacement. */
+  levaltok?: Array<{ value: string; label: string }>;
+  /** Undo: the current status, plus a required reason. */
+  visszavonasInnen?: string;
 };
 
 type Action = (prev: ErtekesitesFormState, fd: FormData) => Promise<ErtekesitesFormState>;
@@ -46,6 +52,34 @@ function Lehetoseg({ action, l }: { action: Action; l: AllapotLehetoseg }) {
             className="w-48"
           />
           <Input name="elvesztesMegjegyzes" placeholder="Megjegyzés" className="w-56" />
+        </>
+      )}
+      {l.levaltok && (
+        <NativeSelect
+          name="levaltoAjanlatId"
+          aria-label="Leváltó ajánlat"
+          placeholder="Leváltó ajánlat (nem kötelező)"
+          options={l.levaltok}
+          className="w-64"
+        />
+      )}
+      {l.datumCimke && (
+        <label className="flex items-center gap-2 text-sm">
+          {l.datumCimke}
+          <Input name="datum" type="date" className="w-40" />
+        </label>
+      )}
+      {l.visszavonasInnen && (
+        <>
+          <input type="hidden" name="innen" value={l.visszavonasInnen} />
+          <Input
+            name="indok"
+            aria-label="Visszavonás indoka"
+            placeholder="Indok (kötelező)"
+            required
+            maxLength={1000}
+            className="w-72"
+          />
         </>
       )}
       {l.mezo === "alairo" && (

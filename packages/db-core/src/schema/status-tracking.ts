@@ -13,6 +13,10 @@ export interface StatusEntry {
   changedAt: Date;
   changedBy: Types.ObjectId;
   note?: string;
+  /** The entry takes back the previous change (it is not a forward step). */
+  visszavonas?: boolean;
+  /** When the change really happened, if it was recorded later than that. */
+  hatalyos?: Date;
 }
 
 export interface AssigneeRef {
@@ -41,6 +45,8 @@ const statusEntrySchema = new Schema<StatusEntry>(
     changedAt: { type: Date, required: true },
     changedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     note: { type: String },
+    visszavonas: { type: Boolean },
+    hatalyos: { type: Date },
   },
   { _id: false },
 );
@@ -83,12 +89,14 @@ export function appendStatusChange<T extends StatusTrackingFields>(
   key: string,
   changedBy: Types.ObjectId | string,
   note?: string,
+  extra?: Pick<StatusEntry, "visszavonas" | "hatalyos">,
 ): void {
   const entry = {
     key,
     changedAt: new Date(),
     changedBy: changedBy as Types.ObjectId,
     note,
+    ...extra,
   } as StatusEntry;
   doc.statusHistory = [...(doc.statusHistory ?? []), entry];
   doc.status = entry;

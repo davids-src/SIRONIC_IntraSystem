@@ -1812,6 +1812,8 @@ export const feladatApi = {
     kapcsolat: { modul: string; tipus: string; id: string; szakasz?: string },
     actorId: string,
     megjegyzes?: string,
+    /** `visszavonva` when the task is no longer needed rather than done. */
+    ujAllapot: "lezarva" | "visszavonva" = "lezarva",
   ): Promise<{ db: number }> {
     await connectDB();
     const rows = await Feladat.find({
@@ -1821,7 +1823,7 @@ export const feladatApi = {
     for (const f of rows) {
       appendStatusChange(
         f,
-        "lezarva",
+        ujAllapot,
         actorId,
         cleanSzoveg(megjegyzes) ?? "Lezárva a kapcsolt tételnél",
       );

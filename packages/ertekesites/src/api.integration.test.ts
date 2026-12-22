@@ -5,7 +5,12 @@ import { createTestMongo } from "@erp/test-utils/mongo-memory";
 import { connectDB } from "@erp/db-core";
 import { clearDomainEventListenersForTests, onDomainEvent } from "@erp/core";
 import { ertekesitesApi } from "./api";
-import { ERTEKESITES_PERMISSIONS as P, type Szereplo } from "./constants";
+import {
+  ERTEKESITES_PERMISSIONS as P,
+  elozoAjanlatAllapot,
+  type AjanlatAllapot,
+  type Szereplo,
+} from "./constants";
 import {
   ajanlatSchema,
   megrendeloSchema,
@@ -197,6 +202,75 @@ describe("Ajánlat", () => {
       expect.objectContaining({ ajanlatId: id, partnerId: "p1", bruttoOsszeg: 127000 }),
     );
     expect((await ertekesitesApi.getAjanlat(iro, id))?.allapot).toBe("elfogadva");
+  });
+
+  const allit = (id: string, allapot: AjanlatAllapot, o: object = {}) =>
+    ertekesitesApi.changeAjanlatAllapot(id, { allapot, ...o }, szereplo);
+  const visszavon = (id: string, innen: AjanlatAllapot, indok = "Téves kattintás") =>
+    ertekesitesApi.visszavonAjanlatAllapot(id, { innen, indok }, szereplo);
+
+  it("a visszavonás lépésenként hátrál, indokot kér, és törli a lépés adatait", async () => {
+    const esemeny = vi.fn();
+    onDomainEvent("ajanlat.elfogadas_visszavonva", esemeny);
+    const id = await ujAjanlat();
+    expect((await visszavon(id, "piszkozat")).ok).toBe(false);
+    await allit(id, "elkuldve");
+    await allit(id, "elfogadva");
+    expect((await visszavon(id, "elfogadva", "  ")).ok).toBe(false);
+    expect((await visszavon(id, "elfogadva")).ok).toBe(true);
+    expect((await visszavon(id, "elfogadva")).ok).toBe(false); // dupla beküldés
+    let d = await ertekesitesApi.getAjanlat(iro, id);
+    expect(d).toMatchObject({ allapot: "elkuldve", visszavonhatoIde: "piszkozat" });
+    expect(d?.dontesAt).toBeUndefined();
+    expect(d?.kuldveAt).toBeDefined();
+    expect(d?.elozmenyek.at(-1)).toMatchObject({
+      visszavonas: true,
+      megjegyzes: "Téves kattintás",
+    });
+    expect(esemeny).toHaveBeenCalledOnce();
+
+    expect((await visszavon(id, "elkuldve")).ok).toBe(true);
+    d = await ertekesitesApi.getAjanlat(iro, id);
+    expect(d?.allapot).toBe("piszkozat");
+    expect(d?.kuldveAt).toBeUndefined();
+    expect(d?.utankovetes).toBeUndefined();
+    expect(d?.visszavonhatoIde).toBeUndefined();
+  });
+
+  it("valós dátum rögzíthető, jövőbeli és a kiküldés előtti döntés nem", async () => {
+    const id = await ujAjanlat();
+    const holnap = new Date(Date.now() + 2 * 86_400_000);
+    expect((await allit(id, "elkuldve", { datum: holnap })).ok).toBe(false);
+    const kuldve = new Date("2026-03-10T00:00:00Z");
+    expect((await allit(id, "elkuldve", { datum: kuldve })).ok).toBe(true);
+    const korabbi = new Date("2026-03-09T00:00:00Z");
+    expect((await allit(id, "elfogadva", { datum: korabbi })).ok).toBe(false);
+    expect((await allit(id, "elfogadva", { datum: kuldve })).ok).toBe(true);
+    const d = await ertekesitesApi.getAjanlat(iro, id);
+    expect(d?.kuldveAt).toBe(kuldve.toISOString());
+    expect(d?.dontesAt).toBe(kuldve.toISOString());
+    expect(d?.elozmenyek.at(-1)?.hatalyos).toBe(kuldve.toISOString());
+  });
+
+  it("leváltás: csak azonos partner ajánlata adható meg, és visszavonható", async () => {
+    const id = await ujAjanlat();
+    const uj = await ujAjanlat();
+    await allit(id, "elkuldve");
+    expect((await allit(id, "levaltva", { levaltoAjanlatId: id })).ok).toBe(false);
+    expect((await ertekesitesApi.listLevaltoJeloltek(id)).map((j) => j.id)).toEqual([uj]);
+    expect((await allit(id, "levaltva", { levaltoAjanlatId: uj })).ok).toBe(true);
+    expect((await ertekesitesApi.getAjanlat(iro, id))?.levaltoAjanlatId).toBe(uj);
+    expect((await visszavon(id, "levaltva")).ok).toBe(true);
+    const d = await ertekesitesApi.getAjanlat(iro, id);
+    expect(d?.allapot).toBe("elkuldve");
+    expect(d?.levaltoAjanlatId).toBeUndefined();
+  });
+
+  it("az appon kívüli javítás után sem a téves állapotra lép vissza", () => {
+    const elozmeny = (["piszkozat", "elkuldve", "elfogadva", "elkuldve"] as const).map(
+      (allapot) => ({ allapot }),
+    );
+    expect(elozoAjanlatAllapot(elozmeny)).toBe("piszkozat");
   });
 
   it("archiválás okkal, listából eltűnik, visszaállítható", async () => {

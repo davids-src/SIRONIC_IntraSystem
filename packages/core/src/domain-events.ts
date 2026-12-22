@@ -20,6 +20,13 @@ export type DomainEventPayloads = {
     penznem: string;
     elfogadtaUserId: string;
   };
+  /** Értékesítés: an acceptance was taken back (consumer: closes the contract task, app). */
+  "ajanlat.elfogadas_visszavonva": {
+    ajanlatId: string;
+    azonosito: string;
+    indok: string;
+    visszavontaUserId: string;
+  };
   /** Bizonylat: a customer signed a completion certificate (consumer: invoice draft task, wired by the app). */
   "teljesitesigazolas.elfogadva": {
     igazolasId: string;

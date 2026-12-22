@@ -19,6 +19,7 @@ export const AJANLAT_ALLAPOTOK = [
   "elkuldve",
   "elfogadva",
   "elutasitva",
+  "levaltva",
 ] as const;
 export type AjanlatAllapot = (typeof AJANLAT_ALLAPOTOK)[number];
 export const AJANLAT_KEZDO_ALLAPOT: AjanlatAllapot = "piszkozat";
@@ -29,6 +30,7 @@ export const AJANLAT_ALLAPOT_LABELS: Record<AjanlatAllapot, string> = {
   elkuldve: "Elküldve",
   elfogadva: "Elfogadva",
   elutasitva: "Elutasítva",
+  levaltva: "Leváltva",
 };
 export const AJANLAT_ALLAPOT_TONES: Record<AjanlatAllapot, BadgeTone> = {
   piszkozat: "neutral",
@@ -36,16 +38,49 @@ export const AJANLAT_ALLAPOT_TONES: Record<AjanlatAllapot, BadgeTone> = {
   elkuldve: "warning",
   elfogadva: "success",
   elutasitva: "danger",
+  levaltva: "neutral",
 };
 
 /** Guarded status transitions — the facade rejects anything not listed. */
 export const AJANLAT_ATMENETEK: Record<AjanlatAllapot, readonly AjanlatAllapot[]> = {
   piszkozat: ["kesz", "elkuldve"],
-  kesz: ["piszkozat", "elkuldve"],
-  elkuldve: ["elfogadva", "elutasitva"],
+  kesz: ["piszkozat", "elkuldve", "levaltva"],
+  elkuldve: ["elfogadva", "elutasitva", "levaltva"],
   elfogadva: [],
-  elutasitva: ["piszkozat"],
+  elutasitva: ["piszkozat", "levaltva"],
+  levaltva: [],
 };
+
+/** Transitions that may carry the real (earlier) date of the event. */
+export const AJANLAT_DATUMOS_ALLAPOTOK: readonly AjanlatAllapot[] = [
+  "elkuldve",
+  "elfogadva",
+  "elutasitva",
+];
+
+/**
+ * The status an undo returns to, or `undefined` if there is nothing to take back. The history is
+ * replayed as a stack, so repeated undos walk back instead of flipping between two states. A step
+ * that is not a legal transition (a correction made outside the app) also unwinds the stack.
+ */
+export function elozoAjanlatAllapot(
+  elozmenyek: ReadonlyArray<{ allapot: AjanlatAllapot; visszavonas?: boolean }>,
+): AjanlatAllapot | undefined {
+  const verem: AjanlatAllapot[] = [];
+  for (const { allapot, visszavonas } of elozmenyek) {
+    const teto = verem.at(-1);
+    if (visszavonas) verem.pop();
+    else if (teto === allapot) continue;
+    else if (
+      teto &&
+      !AJANLAT_ATMENETEK[teto].includes(allapot) &&
+      verem.includes(allapot)
+    )
+      verem.length = verem.lastIndexOf(allapot) + 1;
+    else verem.push(allapot);
+  }
+  return verem.at(-2);
+}
 
 export const ELVESZTES_OKOK = [
   "ar",
@@ -180,6 +215,7 @@ export const ERTEKESITES_PERMISSIONS = {
   ajanlatWrite: "ertekesites:ajanlat:write",
   ajanlatDelete: "ertekesites:ajanlat:delete",
   ajanlatKuld: "ertekesites:ajanlat:kuld",
+  ajanlatVisszavonas: "ertekesites:ajanlat:visszavonas",
   szerzodesRead: "ertekesites:szerzodes:read",
   szerzodesWrite: "ertekesites:szerzodes:write",
   szerzodesDelete: "ertekesites:szerzodes:delete",

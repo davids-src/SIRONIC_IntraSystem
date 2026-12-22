@@ -29,6 +29,10 @@ export interface IAjanlat extends Document, StatusTrackingFields {
   kuldveAt?: Date;
   elvesztesOka?: ElvesztesOk;
   elvesztesMegjegyzes?: string;
+  /** Date of the acceptance / rejection (may be earlier than when it was recorded). */
+  dontesAt?: Date;
+  levaltoAjanlatId?: string;
+  levaltoAzonosito?: string;
   kovetkezoLepes?: string;
   kovetkezoLepesIdopont?: Date;
   archivalt: boolean;
@@ -96,6 +100,9 @@ const AjanlatSchema = withStatusTracking(
       kuldveAt: Date,
       elvesztesOka: { type: String, enum: ELVESZTES_OKOK },
       elvesztesMegjegyzes: String,
+      dontesAt: Date,
+      levaltoAjanlatId: String,
+      levaltoAzonosito: String,
       kovetkezoLepes: String,
       kovetkezoLepesIdopont: Date,
       archivalt: { type: Boolean, default: false },

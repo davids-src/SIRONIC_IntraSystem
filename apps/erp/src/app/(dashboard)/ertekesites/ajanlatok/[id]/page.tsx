@@ -8,6 +8,7 @@ import { ertekesitesApi } from "@erp/ertekesites";
 import {
   AJANLAT_ALLAPOT_LABELS,
   AJANLAT_ATMENETEK,
+  AJANLAT_DATUMOS_ALLAPOTOK,
   ELVESZTES_OK_LABELS,
   ERTEKESITES_PERMISSIONS as P,
   SOR_FORRAS_LABELS,
@@ -21,6 +22,7 @@ import {
 import { ArchiveControls } from "@/app/(dashboard)/partner/_components/archive-controls";
 import {
   ajanlatAllapotAction,
+  ajanlatVisszavonasAction,
   archivAjanlatAction,
   visszaallitAjanlatAction,
 } from "../../actions";
@@ -43,13 +45,21 @@ export default async function AjanlatPage({
   const viewer = { userId: user.id, permissions: user.permissions };
   const a = await ertekesitesApi.getAjanlat(viewer, id);
   if (!a) notFound();
-  const [canWrite, canKuld, canDelete, branding] = await Promise.all([
+  const [canWrite, canKuld, canVisszavon, canDelete, branding] = await Promise.all([
     hasPermission(P.ajanlatWrite),
     hasPermission(P.ajanlatKuld),
+    hasPermission(P.ajanlatVisszavonas),
     hasPermission(P.ajanlatDelete),
     getBranding(),
   ]);
   const szerkesztheto = canWrite && a.allapot === "piszkozat" && !a.archivalt;
+  const levaltok =
+    canWrite && !a.archivalt && AJANLAT_ATMENETEK[a.allapot].includes("levaltva")
+      ? (await ertekesitesApi.listLevaltoJeloltek(a.id)).map((j) => ({
+          value: j.id,
+          label: `${j.azonosito} · ${j.cim}`,
+        }))
+      : [];
   const lehetosegek: AllapotLehetoseg[] = a.archivalt
     ? []
     : AJANLAT_ATMENETEK[a.allapot]
@@ -57,9 +67,25 @@ export default async function AjanlatPage({
         .map((n) => ({
           allapot: n,
           label: `${AJANLAT_ALLAPOT_LABELS[n]} állapotba`,
+          datumCimke: AJANLAT_DATUMOS_ALLAPOTOK.includes(n)
+            ? n === "elkuldve"
+              ? "Kiküldés napja"
+              : "Döntés napja"
+            : undefined,
+          levaltok: n === "levaltva" ? levaltok : undefined,
           mezo: n === "elutasitva" ? ("elvesztes" as const) : undefined,
           kiemelt: n === "elkuldve" || n === "elfogadva",
         }));
+  const visszavonas: AllapotLehetoseg[] =
+    canVisszavon && !a.archivalt && a.visszavonhatoIde
+      ? [
+          {
+            allapot: a.visszavonhatoIde,
+            label: `Visszavonás „${AJANLAT_ALLAPOT_LABELS[a.visszavonhatoIde]}” állapotra`,
+            visszavonasInnen: a.allapot,
+          },
+        ]
+      : [];
   const html = ajanlatHtml(a, { nev: branding.companyName });
 
   return (
@@ -97,7 +123,19 @@ export default async function AjanlatPage({
             { label: "Érvényes", value: datum(a.ervenyesseg) },
             { label: "Üzleti egység", value: a.uzletiEgyseg },
             { label: "Elküldve", value: datum(a.kuldveAt) },
+            { label: "Döntés", value: datum(a.dontesAt) },
             { label: "Utánkövetés", value: datum(a.utankovetes) },
+            {
+              label: "Leváltó ajánlat",
+              value: a.levaltoAjanlatId && (
+                <Link
+                  href={`/ertekesites/ajanlatok/${a.levaltoAjanlatId}`}
+                  className="underline"
+                >
+                  {a.levaltoAzonosito}
+                </Link>
+              ),
+            },
             {
               label: "Elvesztés oka",
               value: a.elvesztesOka && ELVESZTES_OK_LABELS[a.elvesztesOka],
@@ -188,6 +226,18 @@ export default async function AjanlatPage({
         </Section>
       )}
 
+      {visszavonas.length > 0 && (
+        <Section
+          title="Téves állapot visszavonása"
+          description="Egy lépést visszaléptet. Az indok bekerül az előzményekbe."
+        >
+          <AllapotPanel
+            action={ajanlatVisszavonasAction.bind(null, a.id)}
+            lehetosegek={visszavonas}
+          />
+        </Section>
+      )}
+
       {canWrite && !a.archivalt && (
         <Section title="Utánkövetés">
           <UtankovetesForm
@@ -207,7 +257,9 @@ export default async function AjanlatPage({
           {a.elozmenyek.map((e, i) => (
             <li key={i}>
               <span className="text-muted-foreground">{datumIdo(e.idopont)}</span> ·{" "}
+              {e.visszavonas ? "Visszavonva erre: " : ""}
               {AJANLAT_ALLAPOT_LABELS[e.allapot]}
+              {e.hatalyos ? ` (${datum(e.hatalyos)} napjával)` : ""}
               {e.megjegyzes ? ` — ${e.megjegyzes}` : ""}
             </li>
           ))}

@@ -7,6 +7,7 @@ import { ERTEKESITES_PERMISSIONS as P, type Szereplo } from "@erp/ertekesites/cl
 import {
   ajanlatAllapotSchema,
   ajanlatSchema,
+  ajanlatVisszavonasSchema,
   archivalasSchema,
   megrendeloAllapotSchema,
   megrendeloSchema,
@@ -123,6 +124,8 @@ export async function ajanlatAllapotAction(
     megjegyzes: szoveg(fd, "megjegyzes"),
     elvesztesOka: szoveg(fd, "elvesztesOka") || undefined,
     elvesztesMegjegyzes: szoveg(fd, "elvesztesMegjegyzes"),
+    datum: szoveg(fd, "datum"),
+    levaltoAjanlatId: szoveg(fd, "levaltoAjanlatId"),
   });
   // Sending is its own permission; every other transition needs the write permission.
   const user = await requirePermission(
@@ -134,6 +137,28 @@ export async function ajanlatAllapotAction(
   revalidatePath("/ertekesites/ajanlatok");
   revalidatePath(`/ertekesites/ajanlatok/${id}`);
   return { success: true, id, message: "Állapot módosítva." };
+}
+
+export async function ajanlatVisszavonasAction(
+  id: string,
+  _prev: ErtekesitesFormState,
+  fd: FormData,
+): Promise<ErtekesitesFormState> {
+  const user = await requirePermission(P.ajanlatVisszavonas);
+  const parsed = ajanlatVisszavonasSchema.safeParse({
+    innen: szoveg(fd, "innen"),
+    indok: szoveg(fd, "indok"),
+  });
+  if (!parsed.success) return { success: false, fieldErrors: hibak(parsed.error.issues) };
+  const r = await ertekesitesApi.visszavonAjanlatAllapot(
+    id,
+    parsed.data,
+    szereploOf(user),
+  );
+  if (!r.ok) return { success: false, message: r.message };
+  revalidatePath("/ertekesites/ajanlatok");
+  revalidatePath(`/ertekesites/ajanlatok/${id}`);
+  return { success: true, id, message: "Állapot visszavonva." };
 }
 
 export async function utankovetesAction(
