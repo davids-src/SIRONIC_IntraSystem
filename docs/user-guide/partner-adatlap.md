@@ -17,6 +17,8 @@ permissions:
 - **Kapcsolattartók** — több személy is felvehető; egyikük az **elsődleges**, ő jelenik meg a partnerlistában.
 - **Árazási profil** — a partner szerepe (ügyfél, alvállalkozó-megbízó, beszállító, vegyes), ügyfélkategória (magánszemély, kkv, nagyvállalat), árazási szerződéstípus (eseti, 6 hónapos, 1 éves, 2 éves), a szerződés kezdete és vége, valamint hány nappal a lejárat előtt kérsz emlékeztetőt. Az Árlista modul ezekből választja ki a partnerre érvényes árszorzót.
 - **Alvállalkozói adatok** — munkaterületek, jelenlét típusa és számlázási ciklus; csak akkor jelenik meg, ha kitöltötted.
+- **Ajánlatok** — a partner nem archivált ajánlatai, állapottal és bruttó összeggel (**Ajánlatok megtekintése** jogosultsággal látható).
+- **Érdeklődői előzmények** — ha a partner érdeklődőből lett vevő: a kapcsolattartó, a megjegyzés, a forrás adatai és a teljes tevékenységnapló (**Érdeklődők megtekintése** jogosultsággal látható).
 
 ## Partner szerkesztése
 
@@ -31,4 +33,4 @@ A partner nem törölhető, csak **archiválható**. Az **Archiválás** blokkba
 - [Partnerek — lista](/help/partner-lista)
 - [Érdeklődők](/help/erdeklodok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

@@ -4,11 +4,17 @@ import { PencilIcon } from "lucide-react";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { Badge, Button, Container } from "@erp/ui";
 import { partnerApi } from "@erp/partner";
+import { ertekesitesApi } from "@erp/ertekesites";
+import {
+  AJANLAT_ALLAPOT_LABELS,
+  ERTEKESITES_PERMISSIONS,
+} from "@erp/ertekesites/client";
 import {
   ALVALLALKOZOI_JELENLET_LABELS,
   ALVALLALKOZOI_MUNKATERULET_LABELS,
   ALVALLALKOZOI_SZAMLAZASI_CIKLUS_LABELS,
   ARAZASI_SZERZODES_TIPUS_LABELS,
+  ERDEKLODO_TEVEKENYSEG_LABELS,
   PARTNER_PERMISSIONS,
   PARTNER_SZEREP_LABELS,
   PARTNER_TIPUS_LABELS,
@@ -30,9 +36,15 @@ export default async function PartnerDetailPage({
   await requirePermission(PARTNER_PERMISSIONS.partnerRead);
   const p = await partnerApi.getPartner(id);
   if (!p) notFound();
-  const [canWrite, canDelete] = await Promise.all([
+  const [canWrite, canDelete, canReadLeads, canReadOffers] = await Promise.all([
     hasPermission(PARTNER_PERMISSIONS.partnerWrite),
     hasPermission(PARTNER_PERMISSIONS.partnerDelete),
+    hasPermission(PARTNER_PERMISSIONS.erdeklodoRead),
+    hasPermission(ERTEKESITES_PERMISSIONS.ajanlatRead),
+  ]);
+  const [erdeklodok, ajanlatok] = await Promise.all([
+    canReadLeads ? partnerApi.listPartnerErdeklodoi(p.id) : [],
+    canReadOffers ? ertekesitesApi.listPartnerAjanlatok(p.id) : [],
   ]);
 
   return (
@@ -175,6 +187,61 @@ export default async function PartnerDetailPage({
           </Section>
         )}
       </div>
+
+      {canReadOffers && (
+        <Section title="Ajánlatok">
+          {ajanlatok.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Még nincs ajánlat.</p>
+          ) : (
+            <ul className="flex flex-col gap-2 text-sm">
+              {ajanlatok.map((a) => (
+                <li key={a.id} className="border-b pb-2 last:border-b-0 last:pb-0">
+                  <Link href={`/ertekesites/ajanlatok/${a.id}`} className="underline">
+                    {a.azonosito} · {a.cim}
+                  </Link>
+                  <div className="text-muted-foreground text-xs">
+                    {AJANLAT_ALLAPOT_LABELS[a.allapot]} ·{" "}
+                    {a.bruttoOsszeg.toLocaleString("hu-HU")} {a.penznem}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
+
+      {erdeklodok.length > 0 && (
+        <Section title="Érdeklődői előzmények">
+          {erdeklodok.map((e) => (
+            <div key={e.id} className="flex flex-col gap-2 text-sm">
+              <Link href={`/partner/erdeklodok/${e.id}`} className="underline">
+                {e.azonosito} · {e.cegNev}
+              </Link>
+              <Facts
+                items={[
+                  { label: "Kapcsolattartó", value: e.kapcsolattartoNev },
+                  { label: "Weboldal", value: e.weboldal },
+                  { label: "Forrás", value: e.forras },
+                  { label: "Iparág", value: e.iparag },
+                  { label: "Üzletág", value: e.uzletiEgyseg },
+                ]}
+              />
+              {e.megjegyzes && <p className="whitespace-pre-line">{e.megjegyzes}</p>}
+              <ul className="flex flex-col gap-2">
+                {e.tevekenysegek.map((t) => (
+                  <li key={t.id} className="border-b pb-2 last:border-b-0 last:pb-0">
+                    <div className="text-muted-foreground text-xs">
+                      {new Date(t.idopont).toLocaleString("hu-HU")} · {t.felhasznaloNev} ·{" "}
+                      {ERDEKLODO_TEVEKENYSEG_LABELS[t.tipus]}
+                    </div>
+                    <div className="whitespace-pre-line">{t.szoveg}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </Section>
+      )}
 
       {canDelete && (
         <Section

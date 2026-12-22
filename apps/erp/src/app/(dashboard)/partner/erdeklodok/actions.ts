@@ -155,7 +155,7 @@ export async function convertErdeklodoAction(
   if (!result.ok) return { success: false, message: result.message };
   refresh(id);
   revalidatePath("/partner");
-  return { success: true, message: "Partner létrehozva.", id: result.partnerId };
+  return { success: true, message: "Vevő létrehozva.", id: result.partnerId };
 }
 
 export async function archiveErdeklodoAction(

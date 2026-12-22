@@ -273,6 +273,7 @@ function erdeklodoMezok(input: ErdeklodoAdatok) {
 function partnerFromErdeklodo(e: IErdeklodo): PartnerAdatok {
   return partnerSchema.parse({
     tipus: "ceg",
+    partnerSzerep: "ugyfel",
     nev: e.cegNev,
     email: e.email,
     telefon: e.telefon,
@@ -458,6 +459,16 @@ export const partnerApi = {
     return doc ? toErdeklodoDetail(doc) : null;
   },
 
+  /** Leads converted to / belonging to a partner, archived ones included (history). */
+  async listPartnerErdeklodoi(partnerId: string): Promise<ErdeklodoDetail[]> {
+    if (!validId(partnerId)) return [];
+    await connectDB();
+    const docs = await Erdeklodo.find({ partnerId: oid(partnerId) })
+      .sort({ createdAt: -1 })
+      .exec();
+    return docs.map(toErdeklodoDetail);
+  },
+
   async listErdeklodok(
     query: DataTableQuery,
     opciok: ListaOpciok = {},
@@ -591,10 +602,10 @@ export const partnerApi = {
     if (!created.ok) return created;
     doc.partnerId = oid(created.id);
     if (doc.status.key !== "megnyert") {
-      appendStatusChange(doc, "megnyert", oid(szereplo.id), "Partnerré alakítva");
+      appendStatusChange(doc, "megnyert", oid(szereplo.id), "Vevővé átemelve");
     }
     doc.tevekenysegek.push(
-      tevekenyseg("allapotvaltas", "Partnerré alakítva", szereplo, {
+      tevekenyseg("allapotvaltas", "Vevővé átemelve", szereplo, {
         tipus: "partner",
         id: created.id,
       }),

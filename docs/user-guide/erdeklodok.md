@@ -28,7 +28,7 @@ Az **Új érdeklődő** gombhoz és a szerkesztéshez **Érdeklődők kezelése*
 - **Állapot módosítása** — minden váltás bekerül a tevékenységnaplóba.
 - **Tevékenység rögzítése** — telefonhívás, e-mail, találkozó, jegyzet vagy utánkövetés, rövid leírással.
 - **Én leszek a felelős** / **Felelős törlése**.
-- **Partnerré alakítás** — létrehoz egy partnert az érdeklődő adataiból, összekapcsolja vele, és az érdeklődőt „Megnyert” állapotba teszi. Ehhez a **Partnerek kezelése** jogosultság is kell. Ha már át van alakítva, a gomb nem jelenik meg.
+- **Átemelés vevőnek** — „Ügyfél” szerepű partnert hoz létre az érdeklődő adataiból (cégnév, kapcsolattartó, elérhetőségek, megjegyzés), összekapcsolja vele, és az érdeklődőt „Megnyert” állapotba teszi. A tevékenységnapló a partner adatlapján is olvasható. Ha már van ilyen nevű partner, az átemelés nem történik meg. Ehhez a **Partnerek kezelése** jogosultság is kell. Ha már át van alakítva, a gomb nem jelenik meg.
 
 ## Archiválás
 
@@ -40,4 +40,4 @@ Az érdeklődő nem törölhető, csak archiválható (ok megadásával), és vi
 - [Partner adatlapja](/help/partner-adatlap)
 - [Feladatok — teendőim](/help/feladatok)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_
