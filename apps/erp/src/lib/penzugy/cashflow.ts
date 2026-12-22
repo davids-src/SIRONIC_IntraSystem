@@ -435,6 +435,36 @@ export function cashflowSzamitas(b: CashflowBemenet): Cashflow {
     const tetelek =
       terv.get(`ajanlat:${a.id}`) ??
       sajat.map((p) => terv.get(`projekt:${p.id}`)).find(Boolean);
+    // Closed work without a payment plan was settled in full on the day of closing.
+    if (
+      a.allapot === "elfogadva" &&
+      !tetelek?.length &&
+      sajat.length &&
+      sajat.every((p) => p.lezarva)
+    ) {
+      const kulcs = `ajanlat:${a.id}`;
+      const osszeg = kerek(a.brutto - (szamlazva.get(kulcs) ?? 0));
+      if (osszeg >= 1) {
+        befolyt.set(kulcs, (befolyt.get(kulcs) ?? 0) + osszeg);
+        felvesz({
+          nap: sajat
+            .map((p) => p.lezarva!)
+            .sort()
+            .at(-1)!,
+          penznem: a.penznem,
+          osszeg,
+          kategoria: "vevo",
+          fedezet: resz(osszeg, arany(a)),
+          fajta: "beerkezett",
+          fizetve: true,
+          partnerNev: a.partnerNev,
+          megnevezes: `${a.azonosito} · ${a.cim}`,
+          href: `/ertekesites/ajanlatok/${a.id}`,
+          projektId: sajat[0]!.id,
+        });
+      }
+      continue;
+    }
     // An unanswered offer can be accepted today at the earliest.
     const elfogadas = a.elfogadva ? napja(a.elfogadva) : ma;
     tervbol({

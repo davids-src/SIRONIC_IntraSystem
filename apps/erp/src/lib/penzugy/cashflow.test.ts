@@ -76,6 +76,33 @@ describe("cashflow", () => {
     expect(c.ajanlatok[0]).toMatchObject({ szamlazva: 635, befolyt: 0 });
   });
 
+  it("counts closed work without a plan as paid on the day of closing", () => {
+    const p = { id: "p1", azonosito: "PRJ-1", nev: "P", ajanlatId: "a1" };
+    const egyenlegek = [
+      { id: "e", nap: "2027-01-05", penznem: "HUF", osszeg: 5000, elorejelzes: [] },
+    ];
+    const zarva = (lezarva: string, o: Partial<CashflowBemenet> = {}) =>
+      run({
+        ajanlatok: [ajanlat()],
+        projektek: [{ ...p, lezarva }],
+        egyenlegek,
+        ...o,
+      });
+    // Closed before the balance entry: already inside it.
+    const regi = zarva("2026-09-26");
+    expect(regi.tetelek).toEqual([]);
+    expect(regi.penznemek[0]!.maiEgyenleg).toBe(5000);
+    expect(regi.ajanlatok[0]!.befolyt).toBe(1270);
+    // Closed after it: added to the balance, only for what was not invoiced.
+    const uj = zarva("2027-01-06", { szamlak: [szamla({ ajanlatId: "a1" })] });
+    expect(uj.mozgasok.filter((m) => m.fizetve).map((m) => [m.nap, m.osszeg])).toEqual([
+      ["2027-01-06", 635],
+    ]);
+    // A payment plan still decides when the money comes.
+    const tervvel = zarva("2027-01-06", { utemezesek: [felekben] });
+    expect(tervvel.tetelek.map((t) => t.fajta)).toEqual(["terv", "terv"]);
+  });
+
   it("finds the offer of an invoice through the project", () => {
     const c = run({
       ajanlatok: [ajanlat()],

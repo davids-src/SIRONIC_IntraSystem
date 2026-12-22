@@ -25,11 +25,12 @@ permissions:
 
 1. **Kimenő számla**: a fizetési határidő napján; a kifizetett a fizetés napján. A piszkozat is látszik.
 2. **Fizetési ütemterv**: ami még nincs kiszámlázva. A kiszámlázott összeg a legkorábbi részletekből levonódik.
-3. **Becslés**: ütemterv nélkül a hátralék az elfogadás után 30 nappal.
-4. **Szállítói (NAV) számla**: a fizetési határidő napján (határidő nélkül kiállítás + 8 nap).
-5. **Projektköltség**: **bruttó** összeggel (nettó × a költségnél megadott ÁFA-kulcs). A kifizetett a fizetés napján, a még ki nem fizetett a költség napján. A típus adja a kategóriát: anyag → „Projekt anyag”, üzemanyag / parkolás / autópálya / szállás → „Utazás”, egyéb → „Egyéb kiadás”. A régebben, ÁFA-kulcs nélkül rögzített költségnél a rendszer 27 %-ot és a költség napján történt fizetést **feltételez** — ezt a költség szerkesztésével pontosíthatod.
-6. **Egyedi és ismétlődő tételek**: lásd [Kiadások és tételek](/help/penzugy-tetelek).
-7. **ÁFA becslés**: lásd lent.
+3. **Lezárt munka**: ha az elfogadott ajánlat minden projektje le van zárva és nincs fizetési ütemterv, a ki nem számlázott hátralék **a lezárás napján kifizetettnek** számít. A kezdő egyenleg napján vagy előtte lezárt munka már benne van az egyenlegben, a későbbi hozzáadódik.
+4. **Becslés**: minden más esetben ütemterv nélkül a hátralék az elfogadás után 30 nappal.
+5. **Szállítói (NAV) számla**: a fizetési határidő napján (határidő nélkül kiállítás + 8 nap).
+6. **Projektköltség**: **bruttó** összeggel (nettó × a költségnél megadott ÁFA-kulcs). A kifizetett a fizetés napján, a még ki nem fizetett a költség napján. A típus adja a kategóriát: anyag → „Projekt anyag”, üzemanyag / parkolás / autópálya / szállás → „Utazás”, egyéb → „Egyéb kiadás”. A régebben, ÁFA-kulcs nélkül rögzített költségnél a rendszer 27 %-ot és a költség napján történt fizetést **feltételez** — ezt a költség szerkesztésével pontosíthatod.
+7. **Egyedi és ismétlődő tételek**: lásd [Kiadások és tételek](/help/penzugy-tetelek).
+8. **ÁFA becslés**: lásd lent.
 
 Ami le van járva és nincs fizetettnek jelölve, az az első hétben marad, „Lejárt” jelzéssel.
 
