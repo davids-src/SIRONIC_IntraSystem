@@ -6,11 +6,17 @@ import { revalidatePath } from "next/cache";
 import { bizonylatApi } from "@erp/bizonylat";
 import {
   acceptPortalInvitation,
+  listPortalMemberships,
   portalLogin,
   requestPortalPasswordReset,
   resetPortalPassword,
 } from "@erp/portal-auth";
-import { getPortalNezo, endPortalSession, startPortalSession } from "./portal-nezo";
+import {
+  getPortalNezo,
+  endPortalSession,
+  startPortalSession,
+  switchPortalPartner,
+} from "./portal-nezo";
 import {
   portalCsapattagAktiv,
   portalCsapattagSzerepkor,
@@ -39,7 +45,27 @@ export async function loginAction(formData: FormData): Promise<ActionResult> {
   const r = await portalLogin(str(formData, "email"), str(formData, "password"));
   if (!r.ok) return { ok: false, message: r.message };
   await startPortalSession(r.identity);
-  redirect("/");
+  // Several partners: start on the overview of all of them.
+  const partnerek = await listPortalMemberships(r.identity.portalUserId);
+  redirect(partnerek.length > 1 ? "/partnerek" : "/");
+}
+
+/** Only these in-app targets may follow a partner switch (no open redirect). */
+const SWITCH_TARGETS = [
+  "/",
+  "/hibajegyek",
+  "/teljesitesigazolasok",
+  "/munkalapok",
+  "/projektek",
+  "/oldalak",
+  "/szamlak",
+];
+
+export async function switchPartnerAction(formData: FormData): Promise<void> {
+  const ok = await switchPortalPartner(str(formData, "partnerId"));
+  if (!ok) redirect("/partnerek");
+  const next = str(formData, "next");
+  redirect(SWITCH_TARGETS.includes(next) ? next : "/");
 }
 
 export async function logoutAction(): Promise<void> {

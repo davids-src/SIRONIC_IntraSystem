@@ -59,7 +59,7 @@ export function LoginForm({
               )}
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Jelszó</Label>
               <Input
                 id="password"
                 name="password"
@@ -78,16 +78,16 @@ export function LoginForm({
               className="w-full"
               data-testid="login-submit"
             >
-              {pending ? "Signing in..." : "Sign in"}
+              {pending ? "Belépés..." : "Belépés"}
             </Button>
             {showRegisterLink && (
               <p className="text-muted-foreground text-center text-sm">
-                No account?{" "}
+                Nincs fiókod?{" "}
                 <Link
                   href="/register"
                   className="text-primary underline-offset-4 hover:underline"
                 >
-                  Register
+                  Regisztráció
                 </Link>
               </p>
             )}

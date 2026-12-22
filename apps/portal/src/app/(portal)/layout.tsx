@@ -2,12 +2,14 @@ import { Button } from "@erp/ui";
 import type { PortalMenu } from "@erp/partner/client";
 import { PORTAL_PERMISSIONS } from "@erp/portal-auth/constants";
 import { TopNav, type NavItem } from "@/components/top-nav";
-import { logoutAction } from "@/lib/actions";
+import Link from "next/link";
+import { logoutAction, switchPartnerAction } from "@/lib/actions";
 import { can, lathato } from "@/lib/nezo";
-import { getPortalNezo } from "@/lib/portal-nezo";
+import { getPortalNezo, getPortalPartnerek } from "@/lib/portal-nezo";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const nezo = await getPortalNezo();
+  const partnerek = await getPortalPartnerek(nezo.portalUserId);
   const menu = (m: PortalMenu, href: string, label: string): NavItem[] =>
     lathato(nezo, m) ? [{ href, label }] : [];
   const items: NavItem[] = [
@@ -37,9 +39,35 @@ export default async function PortalLayout({ children }: { children: React.React
             <TopNav items={items} />
           </div>
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground">
-              {nezo.nev} · {nezo.partnerNev}
-            </span>
+            {partnerek.length > 1 ? (
+              <details className="relative" data-testid="partner-valto">
+                <summary className="cursor-pointer select-none">
+                  {nezo.nev} · {nezo.partnerNev} ▾
+                </summary>
+                <div className="bg-card absolute right-0 z-20 mt-2 flex min-w-56 flex-col gap-1 rounded-md border p-2 shadow-md">
+                  {partnerek.map((p) => (
+                    <form key={p.partnerId} action={switchPartnerAction}>
+                      <input type="hidden" name="partnerId" value={p.partnerId} />
+                      <Button
+                        type="submit"
+                        variant={p.partnerId === nezo.partnerId ? "secondary" : "ghost"}
+                        size="sm"
+                        className="w-full justify-start"
+                      >
+                        {p.partnerNev}
+                      </Button>
+                    </form>
+                  ))}
+                  <Link href="/partnerek" className="px-2 py-1 text-xs underline">
+                    Összes partnerem áttekintése
+                  </Link>
+                </div>
+              </details>
+            ) : (
+              <span className="text-muted-foreground">
+                {nezo.nev} · {nezo.partnerNev}
+              </span>
+            )}
             <form action={logoutAction}>
               <Button type="submit" variant="outline" size="sm">
                 Kilépés

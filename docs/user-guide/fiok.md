@@ -23,6 +23,8 @@ Ha egy menüpontot vagy műveletet nem látsz, valószínűleg nincs hozzá jogo
 1. Nézze meg a **Szerepkörök és jogosultságok** oldalt (`/admin/permissions`) — részletek: [Szerepkörök és jogosultságok](/help/admin-szerepkorok).
 2. Rendelje hozzád a megfelelő szerepkört, vagy adjon hozzá egyedi jogkulcsot a fiókodhoz.
 
+Ha olyan oldalt nyitsz meg, amelyhez nincs jogosultságod, a **Nincs jogosultságod ehhez az oldalhoz** képernyőt kapod: látod, melyik fiókkal vagy bejelentkezve, és a **Kijelentkezés** gombbal átléphetsz egy másik fiókra, vagy a **Vissza a főoldalra** gombbal visszatérhetsz.
+
 A változás **azonnal** érvénybe lép a következő oldalfrissítésnél — nem kell újra bejelentkezni.
 
 ## Kapcsolódó fejezetek

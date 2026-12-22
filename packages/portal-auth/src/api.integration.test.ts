@@ -10,6 +10,7 @@ import {
   getPortalIdentity,
   invitePortalUser,
   listPortalColleagues,
+  listPortalMemberships,
   listPortalUsers,
   sendPortalAccessInvite,
   setPortalUserActive,
@@ -74,11 +75,11 @@ describe("invitation + set-password", () => {
     expect(login.ok && login.identity.partnerAdmin).toBe(true);
   });
 
-  it("refuses duplicate e-mails across partners", async () => {
-    await invite("a@acme.hu");
+  it("refuses a second invitation of a member of the same partner", async () => {
+    const { token } = await invite("a@acme.hu");
+    await acceptPortalInvitation(token, PW);
     const r = await invitePortalUser({
       ...base,
-      partnerId: "p2",
       email: "a@acme.hu",
       name: "X",
       rolak: ["partner-viewer"],
@@ -222,5 +223,90 @@ describe("staff management", () => {
     expect((await setPortalUserRoles("masik", id, ["partner-viewer"])).ok).toBe(false);
     expect((await setPortalUserRoles("p1", id, ["partner-viewer"])).ok).toBe(true);
     expect((await listPortalUsers())[0].rolak).toEqual(["partner-viewer"]);
+  });
+});
+
+describe("one e-mail, several partners (T-28)", () => {
+  const second = { ...base, partnerId: "p2", partnerNev: "Beta Zrt." };
+
+  async function twoPartners() {
+    const { id, token } = await invite("a@acme.hu", ["partner-admin"], "p1");
+    await acceptPortalInvitation(token, PW);
+    const r = await invitePortalUser({
+      ...second,
+      email: "A@acme.hu",
+      name: "Más név",
+      rolak: ["partner-viewer"],
+    });
+    if (!r.ok) throw new Error(r.message);
+    return { id, r };
+  }
+
+  it("an invitation for a known e-mail adds a membership, keeping password and name", async () => {
+    const { id, r } = await twoPartners();
+    expect(r.id).toBe(id);
+    expect(r.emailSent).toBe(false); // already has a password: no mail needed
+    expect(await PortalUser.countDocuments()).toBe(1);
+    const u = await PortalUser.findById(id).lean();
+    expect(u?.name).toBe("Teszt");
+    expect(u?.partnerek.map((m) => m.partnerId)).toEqual(["p1", "p2"]);
+    expect((await listPortalMemberships(id)).map((m) => m.partnerId)).toEqual(["p1", "p2"]);
+  });
+
+  it("the identity is scoped by the ACTIVE partner; a foreign partner cannot be selected", async () => {
+    const { id } = await twoPartners();
+    const a = await getPortalIdentity(id, "p1");
+    const b = await getPortalIdentity(id, "p2");
+    expect(a).toMatchObject({ partnerId: "p1", partnerAdmin: true });
+    expect(b).toMatchObject({ partnerId: "p2", partnerAdmin: false, partnerNev: "Beta Zrt." });
+    expect(b?.rolak).toEqual(["partner-viewer"]);
+    expect(await getPortalIdentity(id, "p3")).toBeNull();
+    expect((await getPortalIdentity(id))?.partnerId).toBe("p1");
+  });
+
+  it("colleague lists and edits stay inside the partner they are called for", async () => {
+    const { id } = await twoPartners();
+    expect((await listPortalColleagues("p1")).map((c) => c.id)).toEqual([id]);
+    expect((await listPortalColleagues("p2"))[0]?.rolak).toEqual(["partner-viewer"]);
+    // a role change at p2 must not touch the membership at p1
+    expect((await setPortalColleagueRoles("p2", "other", id, ["partner-admin"])).ok).toBe(true);
+    expect((await getPortalIdentity(id, "p1"))?.rolak).toEqual(["partner-admin"]);
+    expect((await getPortalIdentity(id, "p2"))?.rolak).toEqual(["partner-admin"]);
+    expect((await setPortalColleagueRoles("p3", "x", id, ["partner-viewer"])).ok).toBe(false);
+  });
+
+  it("deactivating one partner keeps the other usable; the staff list shows the other partners", async () => {
+    const { id } = await twoPartners();
+    expect((await setPortalUserActive("p2", id, false)).ok).toBe(true);
+    expect(await getPortalIdentity(id, "p2")).toBeNull();
+    expect(await getPortalIdentity(id, "p1")).not.toBeNull();
+    const login = await portalLogin("a@acme.hu", PW);
+    expect(login.ok && login.identity.partnerId).toBe("p1");
+    const rows = await listPortalUsers("p1");
+    expect(rows[0]?.tobbiPartner).toEqual([{ partnerId: "p2", partnerNev: "Beta Zrt." }]);
+    expect((await listPortalUsers()).length).toBe(2);
+    expect((await setPortalUserActive("p1", id, false)).ok).toBe(true);
+    expect((await portalLogin("a@acme.hu", PW)).ok).toBe(false);
+  });
+
+  it("reads and edits a not yet migrated single-partner row", async () => {
+    const hash = await bcrypt.hash(PW, 4);
+    const legacy = await PortalUser.collection.insertOne({
+      email: "old@acme.hu",
+      name: "Régi",
+      partnerId: "p1",
+      partnerNev: "Acme Kft.",
+      rolak: ["partner-viewer"],
+      isActive: true,
+      passwordHash: hash,
+      failedLoginCount: 0,
+    });
+    const id = String(legacy.insertedId);
+    expect((await portalLogin("old@acme.hu", PW)).ok).toBe(true);
+    expect((await listPortalColleagues("p1")).map((c) => c.id)).toEqual([id]);
+    expect((await setPortalColleagueRoles("p1", "x", id, ["partner-admin"])).ok).toBe(true);
+    expect((await getPortalIdentity(id, "p1"))?.rolak).toEqual(["partner-admin"]);
+    const u = await PortalUser.findById(id).lean();
+    expect(u?.partnerek).toHaveLength(1);
   });
 });

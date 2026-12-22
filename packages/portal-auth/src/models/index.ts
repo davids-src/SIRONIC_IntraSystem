@@ -1,12 +1,26 @@
 import mongoose, { Schema, type Document, type Types } from "mongoose";
 
+/** One partner the account belongs to, with its own roles and its own on/off switch. */
+export interface IPortalMembership {
+  partnerId: string;
+  /** Snapshot of the partner's name (shown in the UI, copied into new tickets). */
+  partnerNev: string;
+  rolak: string[];
+  isActive: boolean;
+}
+
 export interface IPortalUser extends Document {
   _id: Types.ObjectId;
   email: string;
   name: string;
-  partnerId: string;
-  /** Snapshot of the partner's name (shown in the UI, copied into new tickets). */
-  partnerNev: string;
+  /**
+   * One account per e-mail address; the partners it belongs to live in `partnerek`.
+   * `partnerId` / `partnerNev` / `rolak` are the pre-T-28 single-partner fields: read only as a
+   * fallback while `partnerek` is empty (not migrated yet), never written for new accounts.
+   */
+  partnerek: IPortalMembership[];
+  partnerId?: string;
+  partnerNev?: string;
   rolak: string[];
   passwordHash?: string;
   isActive: boolean;
@@ -20,12 +34,23 @@ export interface IPortalUser extends Document {
   updatedAt: Date;
 }
 
+const MembershipSchema = new Schema<IPortalMembership>(
+  {
+    partnerId: { type: String, required: true },
+    partnerNev: { type: String, required: true },
+    rolak: { type: [String], default: [] },
+    isActive: { type: Boolean, default: true },
+  },
+  { _id: false },
+);
+
 const PortalUserSchema = new Schema<IPortalUser>(
   {
     email: { type: String, required: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
-    partnerId: { type: String, required: true, index: true },
-    partnerNev: { type: String, required: true },
+    partnerek: { type: [MembershipSchema], default: [] },
+    partnerId: { type: String, index: true },
+    partnerNev: { type: String },
     rolak: { type: [String], default: [] },
     passwordHash: { type: String },
     isActive: { type: Boolean, default: true },
@@ -38,6 +63,7 @@ const PortalUserSchema = new Schema<IPortalUser>(
   { timestamps: true, collection: "portal_users" },
 );
 PortalUserSchema.index({ email: 1 }, { unique: true });
+PortalUserSchema.index({ "partnerek.partnerId": 1 });
 PortalUserSchema.index(
   { platformUserId: 1 },
   { unique: true, partialFilterExpression: { platformUserId: { $type: "string" } } },
