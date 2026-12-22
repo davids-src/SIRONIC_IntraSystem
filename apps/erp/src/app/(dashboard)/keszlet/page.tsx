@@ -7,9 +7,13 @@ import {
   MOZGAS_TIPUS_LABELS,
   MOZGAS_TIPUS_TONES,
   NINCS_HELY_LABEL,
+  RMA_AKTIV_ALLAPOTOK,
   keszletApi,
 } from "@erp/keszlet";
+import { AlertList, type DetailAlert } from "@/components/alert-list";
 import { KpiTile } from "@/components/kpi-tile";
+import { szuroUrl } from "@/lib/szuro-url";
+import { sortByTone } from "@/lib/tone";
 import { Section, EmptyNote } from "../eszkoz/_components/detail/detail-layout";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +24,23 @@ const datum = (iso: string) =>
 
 export default async function KeszletDashboardPage() {
   const user = await requirePermission(P.keszletRead);
-  const [d, canBevetel, canLeltar] = await Promise.all([
+  const [d, canBevetel, canLeltar, canRma] = await Promise.all([
     keszletApi.getDashboard({ userId: user.id, permissions: user.permissions }),
     hasPermission(P.bevetelWrite),
     hasPermission(P.leltarWrite),
+    hasPermission(P.rmaRead),
   ]);
   const maxErtek = Math.max(1, ...d.eloszlas.map((e) => e.ertek ?? e.darab));
+  const alacsonyUrl = szuroUrl("/keszlet/lista", { alacsony: "igen" });
+  const rmaUrl = szuroUrl("/keszlet/rma", { allapot: [...RMA_AKTIV_ALLAPOTOK] });
+  const alerts: DetailAlert[] = [];
+  if (d.alacsonyDb > 0)
+    alerts.push({
+      tone: "danger",
+      title: `${d.alacsonyDb} tétel a beállított minimumon vagy az alatt`,
+      href: alacsonyUrl,
+      hrefLabel: "Lista",
+    });
 
   return (
     <Container className="flex max-w-6xl flex-col gap-4 md:gap-6">
@@ -53,71 +68,49 @@ export default async function KeszletDashboardPage() {
         </div>
       </div>
 
+      <AlertList alerts={alerts} />
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {d.osszErtek !== null && (
-          <KpiTile
-            label="Teljes készletérték"
-            value={`${FT.format(Math.round(d.osszErtek))} Ft`}
-            hint="utolsó beszerzési áron"
-            icon={<WalletIcon className="size-5" />}
-          />
-        )}
-        <KpiTile
-          label="Alacsony készletű tételek"
-          value={d.alacsonyDb}
-          tone={d.alacsonyDb > 0 ? "danger" : "success"}
-          icon={<AlertTriangleIcon className="size-5" />}
-        />
-        <KpiTile
-          label="Aktív RMA ügyek"
-          value={d.aktivRma}
-          tone={d.aktivRma > 0 ? "warning" : "success"}
-          href="/keszlet/rma"
-          icon={<RotateCcwIcon className="size-5" />}
-        />
-        <KpiTile
-          label="Raktárhelyek"
-          value={d.raktarhelyDb}
-          href="/keszlet/raktarhelyek"
-          icon={<MapPinIcon className="size-5" />}
-        />
+        {sortByTone([
+          ...(d.osszErtek !== null
+            ? [
+                {
+                  label: "Teljes készletérték",
+                  value: `${FT.format(Math.round(d.osszErtek))} Ft`,
+                  hint: "utolsó beszerzési áron",
+                  tone: "neutral" as const,
+                  href: "/keszlet/lista",
+                  icon: <WalletIcon className="size-5" />,
+                },
+              ]
+            : []),
+          {
+            label: "Alacsony készletű tételek",
+            value: d.alacsonyDb,
+            tone: d.alacsonyDb > 0 ? ("danger" as const) : ("success" as const),
+            href: alacsonyUrl,
+            icon: <AlertTriangleIcon className="size-5" />,
+          },
+          {
+            label: "Aktív RMA ügyek",
+            value: d.aktivRma,
+            tone: d.aktivRma > 0 ? ("warning" as const) : ("success" as const),
+            href: canRma ? rmaUrl : undefined,
+            icon: <RotateCcwIcon className="size-5" />,
+          },
+          {
+            label: "Raktárhelyek",
+            value: d.raktarhelyDb,
+            tone: "neutral" as const,
+            href: "/keszlet/raktarhelyek",
+            icon: <MapPinIcon className="size-5" />,
+          },
+        ]).map((t) => (
+          <KpiTile key={t.label} {...t} />
+        ))}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Section
-          title="Készlet raktárhelyenként"
-          description={d.osszErtek !== null ? "Érték szerint" : "Darabszám szerint"}
-        >
-          {d.eloszlas.length === 0 ? (
-            <EmptyNote>Még nincs raktárhely vagy készlet.</EmptyNote>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {d.eloszlas.map((e) => {
-                const v = e.ertek ?? e.darab;
-                return (
-                  <li key={e.kod || "none"} className="text-sm">
-                    <div className="flex justify-between gap-2">
-                      <span className="font-medium">
-                        {e.kod ? `${e.kod} — ${e.nev}` : NINCS_HELY_LABEL}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {FT.format(e.darab)} db
-                        {e.ertek !== null && ` · ${FT.format(Math.round(e.ertek))} Ft`}
-                      </span>
-                    </div>
-                    <div className="bg-muted mt-1 h-2 rounded-full">
-                      <div
-                        className="bg-primary h-2 rounded-full"
-                        style={{ width: `${Math.round((v / maxErtek) * 100)}%` }}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Section>
-
         <Section
           title="Kritikus szintű tételek"
           description="A beállított minimum alatt vagy azon"
@@ -142,6 +135,47 @@ export default async function KeszletDashboardPage() {
                   </Badge>
                 </li>
               ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section
+          title="Készlet raktárhelyenként"
+          description={d.osszErtek !== null ? "Érték szerint" : "Darabszám szerint"}
+        >
+          {d.eloszlas.length === 0 ? (
+            <EmptyNote>Még nincs raktárhely vagy készlet.</EmptyNote>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {d.eloszlas.map((e) => {
+                const v = e.ertek ?? e.darab;
+                return (
+                  <li key={e.kod || "none"} className="text-sm">
+                    <div className="flex justify-between gap-2">
+                      {e.kod ? (
+                        <Link
+                          href={szuroUrl("/keszlet/lista", { raktarhelyKod: e.kod })}
+                          className="font-medium hover:underline"
+                        >
+                          {e.kod} — {e.nev}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{NINCS_HELY_LABEL}</span>
+                      )}
+                      <span className="text-muted-foreground">
+                        {FT.format(e.darab)} db
+                        {e.ertek !== null && ` · ${FT.format(Math.round(e.ertek))} Ft`}
+                      </span>
+                    </div>
+                    <div className="bg-muted mt-1 h-2 rounded-full">
+                      <div
+                        className="bg-primary h-2 rounded-full"
+                        style={{ width: `${Math.round((v / maxErtek) * 100)}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Section>

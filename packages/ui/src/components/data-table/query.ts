@@ -207,3 +207,22 @@ export function buildDataTableMongoQuery<T>(
 
   return { filter, sort, skip, limit: pageSize };
 }
+
+/**
+ * A yes/no column that is not stored (`igen` / `nem`): `buildDataTableMongoQuery` puts the raw
+ * value on the filter, this swaps it for the condition that defines "igen". Lets the number on an
+ * overview open exactly the rows it counted.
+ */
+export function szamitottSzuro(
+  filter: Record<string, unknown>,
+  key: string,
+  igen: Record<string, unknown>,
+): void {
+  const ertek = filter[key];
+  delete filter[key];
+  if (ertek !== "igen" && ertek !== "nem") return;
+  filter.$and = [
+    ...((filter.$and as unknown[]) ?? []),
+    ertek === "igen" ? igen : { $nor: [igen] },
+  ];
+}

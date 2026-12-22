@@ -15,7 +15,7 @@ export const shellTourSteps: TourStep[] = [
   {
     selector: '[data-tour="dashboard"]',
     title: "Vezérlőpult",
-    description: "A főoldal — innen éred el a hozzád rendelt gyors műveleteket.",
+    description: "A főoldal — a teendőid, a rád váró kérések és a modulok fontos számai.",
   },
   {
     selector: '[data-tour="help"]',

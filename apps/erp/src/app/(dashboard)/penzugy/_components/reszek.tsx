@@ -1,23 +1,26 @@
 import Link from "next/link";
-import { Badge, type BadgeTone } from "@erp/ui";
+import { Badge } from "@erp/ui";
 import { KATEGORIA_LABELS } from "@erp/penzugy/client";
 import { TETEL_FAJTA_LABELS, type CashflowTetel } from "@/lib/penzugy/cashflow";
 import { penz, type Figyelmeztetes } from "@/lib/penzugy/figyelmeztetesek";
-import { Section } from "@/app/(dashboard)/partner/_components/form-ui";
+import { Panel } from "@/components/panel";
+import { sortByTone, worstTone } from "@/lib/tone";
 
 export const rovidNap = (n: string) => n.slice(5).replace("-", ".") + ".";
 
 export function Figyelmeztetesek({ lista }: { lista: Figyelmeztetes[] }) {
   return (
-    <Section
+    <Panel
+      id="figyelmeztetesek"
       title={`Figyelmeztetések (${lista.length})`}
       description="Fedezethiány, lejárt tételek, hiányzó adatok."
+      tone={worstTone(lista)}
     >
       {lista.length === 0 && (
         <p className="text-muted-foreground text-sm">Nincs teendő.</p>
       )}
       <ul className="flex flex-col gap-2 text-sm">
-        {lista.map((f) => (
+        {sortByTone(lista).map((f) => (
           <li key={f.kulcs} className="flex flex-wrap items-start gap-2 border-t pt-2">
             <Badge variant={f.tone}>{f.tone === "danger" ? "Sürgős" : "Figyelem"}</Badge>
             <div className="min-w-0 flex-1">
@@ -29,31 +32,7 @@ export function Figyelmeztetesek({ lista }: { lista: Figyelmeztetes[] }) {
           </li>
         ))}
       </ul>
-    </Section>
-  );
-}
-
-export function Csempek({
-  elemek,
-}: {
-  elemek: Array<{ cimke: string; ertek: string; megjegyzes?: string; tone?: BadgeTone }>;
-}) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {elemek.map((e) => (
-        <div key={e.cimke} className="bg-card rounded-xl border p-4 shadow-sm">
-          <p className="text-muted-foreground text-xs">{e.cimke}</p>
-          <p
-            className={`text-xl font-bold ${e.tone === "danger" ? "text-destructive" : ""}`}
-          >
-            {e.ertek}
-          </p>
-          {e.megjegyzes && (
-            <p className="text-muted-foreground text-xs">{e.megjegyzes}</p>
-          )}
-        </div>
-      ))}
-    </div>
+    </Panel>
   );
 }
 

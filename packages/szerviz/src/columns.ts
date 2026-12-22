@@ -11,6 +11,9 @@ import {
   MUNKALAP_ALLAPOTOK,
   MUNKALAP_ALLAPOT_LABELS,
   MUNKALAP_ALLAPOT_TONES,
+  KARBANTARTAS_ALLAPOTOK,
+  KARBANTARTAS_ALLAPOT_LABELS,
+  KARBANTARTAS_ALLAPOT_TONES,
 } from "./constants";
 import type { HibajegyListItem, KarbantartasListItem, MunkalapListItem } from "./types";
 
@@ -128,6 +131,17 @@ export const MUNKALAP_LIST_COLUMNS: Array<ColumnDef<MunkalapListItem>> = [
     sortable: true,
   },
   { key: "munkaOra", label: "Munkaóra", type: "number", align: "right", sortable: false },
+  {
+    key: "keszletHiba",
+    label: "Sikertelen készletkiadás",
+    type: "enum",
+    enumValues: [
+      { value: "igen", label: "Igen" },
+      { value: "nem", label: "Nem" },
+    ],
+    filterable: true,
+    defaultVisible: false,
+  },
 ];
 
 export const KARBANTARTAS_LIST_COLUMNS: Array<ColumnDef<KarbantartasListItem>> = [
@@ -160,5 +174,16 @@ export const KARBANTARTAS_LIST_COLUMNS: Array<ColumnDef<KarbantartasListItem>> =
     label: "Következő esedékesség",
     type: "string",
     sortable: false,
+  },
+  {
+    key: "allapot",
+    label: "Esedékesség",
+    type: "enum",
+    enumValues: KARBANTARTAS_ALLAPOTOK.map((v) => ({
+      value: v,
+      label: KARBANTARTAS_ALLAPOT_LABELS[v],
+    })),
+    badgeTones: KARBANTARTAS_ALLAPOT_TONES,
+    filterable: true,
   },
 ];

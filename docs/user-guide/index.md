@@ -17,7 +17,7 @@ A SIRONIC belső ERP rendszer. Ez az útmutató lépésről lépésre segít a n
 
 1. Ha ez az első indítás és még nincs rendszergazda, a rendszer a **Beállítás varázslóra** (`/setup`) irányít — itt hozod létre az első adminisztrátori fiókot.
 2. Jelentkezz be a szervezeti e-mail címeddel és jelszavaddal a bejelentkezési oldalon.
-3. A **Vezérlőpult** (`/`) mutatja a számodra elérhető gyors műveleteket — csak azok jelennek meg, amelyekhez jogosultságod van.
+3. A **Vezérlőpult** (`/`) mutatja a teendőidet, a rád váró kéréseket és modulonként a fontos számokat — csak azt, amihez jogosultságod van.
 4. A bal oldali menü csoportokban található:
    - **Általános** — Vezérlőpult, [Feladatok](/help/feladatok) (Teendőim), [Értesítések](/help/jelzesek), Súgó
    - **Beállítások** — Fiók
@@ -78,6 +78,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Eszközök — lista és összesítő](/help/eszkoz-lista)
 - [Eszköz adatlapja — kiadás, visszavétel, szerviz](/help/eszkoz-adatlap)
 - [Projektek — lista és összesítő](/help/projekt-lista)
+- [Szerviz áttekintés](/help/szerviz-attekintes)
 - [Hibajegyek](/help/szerviz-hibajegyek)
 - [Munkalapok](/help/szerviz-munkalapok)
 - [Karbantartási tervek](/help/szerviz-karbantartas)

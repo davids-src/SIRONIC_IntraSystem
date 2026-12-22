@@ -22,6 +22,8 @@ export type KeszletListItem = {
   /** keszlet × utolsó beszerzési ár — absent unless the viewer holds `keszlet:ertek:read`. */
   ertek?: number;
   utolsoMozgasAt?: string;
+  /** At or below the set minimum — the filter behind the overview tile. */
+  alacsony: "igen" | "nem";
 };
 
 export const KESZLET_LIST_COLUMNS: Array<ColumnDef<KeszletListItem>> = [
@@ -47,6 +49,17 @@ export const KESZLET_LIST_COLUMNS: Array<ColumnDef<KeszletListItem>> = [
     label: "Utolsó mozgás",
     type: "date",
     sortable: true,
+    defaultVisible: false,
+  },
+  {
+    key: "alacsony",
+    label: "Minimum alatt",
+    type: "enum",
+    enumValues: [
+      { value: "igen", label: "Igen" },
+      { value: "nem", label: "Nem" },
+    ],
+    filterable: true,
     defaultVisible: false,
   },
 ];

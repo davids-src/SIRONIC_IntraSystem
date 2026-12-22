@@ -21,6 +21,7 @@ export type {
 export {
   parseDataTableQuery,
   buildDataTableMongoQuery,
+  szamitottSzuro,
   resolveClientDataTableQuery,
   DATA_TABLE_PAGE_SIZES,
   DEFAULT_DATA_TABLE_PAGE_SIZE,

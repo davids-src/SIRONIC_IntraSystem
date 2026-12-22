@@ -9,7 +9,9 @@ import { hasPermission, requirePermission } from "@erp/auth";
 import { Button, Container, parseDataTableQuery } from "@erp/ui";
 import { projektApi } from "@erp/projekt";
 import { PROJEKT_PERMISSIONS as P } from "@erp/projekt/client";
-import { KpiTile } from "@/components/kpi-tile";
+import { KpiTile, toneFor } from "@/components/kpi-tile";
+import { szuroUrl } from "@/lib/szuro-url";
+import { sortByTone } from "@/lib/tone";
 import { ProjektekTable } from "./_components/projektek-table";
 
 export default async function ProjektekPage({
@@ -52,31 +54,39 @@ export default async function ProjektekPage({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile
-          label="Nyitott"
-          value={osszegzes.nyitott}
-          tone="info"
-          icon={<FolderOpenIcon className="size-5" />}
-        />
-        <KpiTile
-          label="Felfüggesztett"
-          value={osszegzes.felfuggesztett}
-          tone={osszegzes.felfuggesztett > 0 ? "warning" : "success"}
-          icon={<PauseCircleIcon className="size-5" />}
-        />
-        <KpiTile
-          label="Lezárt"
-          value={osszegzes.lezart}
-          tone="success"
-          icon={<CheckCircle2Icon className="size-5" />}
-        />
-        <KpiTile
-          label="Lejárt határidejű"
-          hint="nyitott projektek"
-          value={osszegzes.keso}
-          tone={osszegzes.keso > 0 ? "danger" : "success"}
-          icon={<AlarmClockIcon className="size-5" />}
-        />
+        {sortByTone([
+          {
+            label: "Nyitott",
+            value: osszegzes.nyitott,
+            tone: "info" as const,
+            href: szuroUrl("/projekt", { allapot: "nyitott" }),
+            icon: <FolderOpenIcon className="size-5" />,
+          },
+          {
+            label: "Felfüggesztett",
+            value: osszegzes.felfuggesztett,
+            tone: toneFor(osszegzes.felfuggesztett, "warning"),
+            href: szuroUrl("/projekt", { allapot: "felfuggesztett" }),
+            icon: <PauseCircleIcon className="size-5" />,
+          },
+          {
+            label: "Lezárt",
+            value: osszegzes.lezart,
+            tone: "success" as const,
+            href: szuroUrl("/projekt", { allapot: "lezart" }),
+            icon: <CheckCircle2Icon className="size-5" />,
+          },
+          {
+            label: "Lejárt határidejű",
+            value: osszegzes.keso,
+            hint: "nyitott projektek",
+            tone: toneFor(osszegzes.keso),
+            href: szuroUrl("/projekt", { keso: "igen" }),
+            icon: <AlarmClockIcon className="size-5" />,
+          },
+        ]).map((t) => (
+          <KpiTile key={t.label} {...t} />
+        ))}
       </div>
 
       <ProjektekTable data={data} query={query} total={total} />

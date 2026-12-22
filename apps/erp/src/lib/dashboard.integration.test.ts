@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { connectDB, User } from "@erp/db-core";
 import { szervizApi } from "@erp/szerviz";
-import { DASHBOARD_PROVIDERS, loadDashboard } from "./dashboard";
+import { DASHBOARD_PROVIDERS, loadDashboard, modulSzekciok } from "./dashboard";
 
 let mongo: MongoMemoryServer;
 
@@ -25,7 +25,7 @@ const ALL = [...new Set(DASHBOARD_PROVIDERS.flatMap((p) => [p.permission].flat()
 describe("vezérlőpult szolgáltatók", () => {
   it("jogosultság nélkül semmit nem mutat", async () => {
     const d = await loadDashboard({ userId: "u", permissions: [] });
-    expect(d).toEqual({ tiles: [], activity: [], quickActions: [] });
+    expect(d).toEqual({ tiles: [], activity: [], figyelmeztetesek: [] });
   });
 
   it("minden modul csempét ad a saját olvasási jogával, és csak azzal", async () => {
@@ -44,7 +44,29 @@ describe("vezérlőpult szolgáltatók", () => {
     );
   });
 
-  it("a gyors művelet külön írási jogot kér, a tevékenység a státuszváltásból jön", async () => {
+  it("modulonként egy szekció, a legsürgősebb elöl", () => {
+    const tile = (label: string, tone?: "danger" | "warning") => ({
+      label,
+      value: 1,
+      icon: "alert" as const,
+      tone,
+    });
+    const m = (key: string) => ({ key, title: key, href: `/${key}` });
+    const sz = modulSzekciok([
+      { ...tile("a"), modul: m("nyugodt") },
+      { ...tile("b"), modul: m("surgos") },
+      { ...tile("c", "danger"), modul: m("surgos") },
+      { ...tile("d", "warning"), modul: m("figyelem") },
+    ]);
+    expect(sz.map((x) => [x.key, x.tone])).toEqual([
+      ["surgos", "danger"],
+      ["figyelem", "warning"],
+      ["nyugodt", "neutral"],
+    ]);
+    expect(sz[0]!.tiles.map((t) => t.label)).toEqual(["c", "b"]);
+  });
+
+  it("a tevékenység a státuszváltásból jön", async () => {
     const u = await User.create({
       email: "d@x.hu",
       name: "D",
@@ -69,16 +91,10 @@ describe("vezérlőpult szolgáltatók", () => {
       userId: String(u._id),
       permissions: ["szerviz:hibajegy:read"],
     });
-    expect(olvas.quickActions).toEqual([]);
     expect(olvas.activity).toHaveLength(1);
     expect(olvas.activity[0]).toMatchObject({
       module: "szerviz",
       changedBy: String(u._id),
     });
-    const ir = await loadDashboard({
-      userId: String(u._id),
-      permissions: ["szerviz:hibajegy:read", "szerviz:hibajegy:write"],
-    });
-    expect(ir.quickActions.map((a) => a.href)).toEqual(["/szerviz/hibajegyek/new"]);
   });
 });

@@ -19,9 +19,11 @@ Az **Infrastruktúra** menü egy helyen mutatja a saját üzemeltetésű szolgá
 
 ## Az áttekintés oldal
 
-- Számlálók: stackek, konténerek, oldalak, SSL tanúsítványok.
+- Legfelül a figyelmeztetések: hibás stack, lejárt tanúsítvány, figyelmet igénylő konténer.
+- Számlálók: stackek, konténerek, oldalak, SSL tanúsítványok; a piros és sárga áll elöl. A csempe a listához, illetve az oldalon lévő blokkhoz visz.
 - **Figyelmet igénylő konténerek**: leállt vagy újraindulgató konténerek.
 - **SSL tanúsítványok**: a lejárt vagy hamarosan lejáró tanúsítványok.
+- **Stackek állapot szerint**: sáv és jelmagyarázat; egy sorra kattintva a szűrt stacklista nyílik.
 - **Stackhez nem tartozó konténerek**: pl. maga a Portainer.
 - **Legutóbbi műveletek**: ki mit csinált.
 
@@ -32,3 +34,5 @@ A **Szinkron** gomb beolvassa a Portainer stackeket és az NPM proxy hostokat, �
 ## Jogosultságok
 
 Az áttekintés a „stack olvasása" joggal látható. A szerepkörök: infra-viewer (olvasás), infra-operator (műveletek), infra-admin (minden, törlés is).
+
+*Utolsó frissítés: 2026-12*

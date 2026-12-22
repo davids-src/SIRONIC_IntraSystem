@@ -61,6 +61,19 @@ describe("projekt lifecycle", () => {
     expect(my.map((t) => t.entityType)).toEqual(["projekt"]);
   });
 
+  it("the overdue filter opens exactly the projects the overview counts", async () => {
+    const a = await felhasznalo("Admin");
+    const keso = await ujProjekt(a, { hatarido: "2020-01-01" });
+    await ujProjekt(a, { hatarido: "2099-01-01" });
+    await ujProjekt(a);
+    const szurt = await projektApi.listProjektek(
+      { page: 1, pageSize: 10, filters: { keso: "igen" } },
+      staff(),
+    );
+    expect(szurt.total).toBe((await projektApi.getOsszegzes()).keso);
+    expect(szurt.data.map((p) => [p._id, p.keso])).toEqual([[keso, "igen"]]);
+  });
+
   it("status moves, closing blocked by open required checklist items", async () => {
     const a = await felhasznalo("Admin");
     const id = await ujProjekt(a);

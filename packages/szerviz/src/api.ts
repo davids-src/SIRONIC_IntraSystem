@@ -9,7 +9,7 @@
  */
 import { Types } from "mongoose";
 import { connectDB, nextSequence, User } from "@erp/db-core";
-import { buildDataTableMongoQuery } from "@erp/ui";
+import { buildDataTableMongoQuery, szamitottSzuro } from "@erp/ui";
 import type { DataTableQuery } from "@erp/ui";
 import {
   SEARCH_PER_TYPE,
@@ -278,6 +278,12 @@ function munkalapListItem(d: IMunkalap): MunkalapListItem {
     allapot: d.status.key as MunkalapListItem["allapot"],
     munkaOra: munkalapOsszesites(d.sorok).munkaOra,
     keszletKiadva: d.keszletKiadva,
+    keszletHiba:
+      d.status.key === "lezart" &&
+      !d.keszletKiadva &&
+      d.sorok.some((s) => s.keszletbolKiad)
+        ? "igen"
+        : "nem",
     archivalt: d.archivalt,
     createdAt: d.createdAt.toISOString(),
   };
@@ -893,6 +899,11 @@ const munkalapFacade = {
       query,
       MUNKALAP_LIST_COLUMNS,
     );
+    szamitottSzuro(filter, "keszletHiba", {
+      "status.key": "lezart",
+      keszletKiadva: false,
+      "sorok.keszletbolKiad": true,
+    });
     const teljes = archivSzuro(
       { $and: [filter, munkalapNezoSzuro(nezo)] },
       !isPortal(nezo) && opciok.archivaltakkal,
@@ -1150,6 +1161,16 @@ const karbantartasFacade = {
       query,
       KARBANTARTAS_LIST_COLUMNS,
     );
+    // The due state is computed from the plan's dates, never stored: match it in code.
+    const kert = [query.filters?.allapot ?? []].flat().filter(Boolean);
+    delete filter.allapot;
+    if (kert.length > 0) {
+      const tervek = await KarbantartasiTerv.find().exec();
+      const idk = tervek
+        .filter((d) => kert.includes(karbantartasAllapot(tervIdo(d), ma)))
+        .map((d) => d._id);
+      filter.$and = [...((filter.$and as unknown[]) ?? []), { _id: { $in: idk } }];
+    }
     const teljes = archivSzuro(filter, opciok.archivaltakkal);
     const [rows, total] = await Promise.all([
       KarbantartasiTerv.find(teljes).sort(sort).skip(skip).limit(limit).exec(),

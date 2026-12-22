@@ -17,6 +17,8 @@ export type ProjektListItem = {
   hatarido?: string;
   szazalek: number;
   portalLathato: boolean;
+  /** Open and past its deadline — the filter behind the overview tile. */
+  keso: "igen" | "nem";
   archivalt: boolean;
   createdAt: string;
 };
@@ -77,6 +79,17 @@ export const PROJEKT_LIST_COLUMNS: Array<ColumnDef<ProjektListItem>> = [
     label: "Felvéve",
     type: "date",
     sortable: true,
+    defaultVisible: false,
+  },
+  {
+    key: "keso",
+    label: "Lejárt határidejű",
+    type: "enum",
+    enumValues: [
+      { value: "igen", label: "Igen" },
+      { value: "nem", label: "Nem" },
+    ],
+    filterable: true,
     defaultVisible: false,
   },
 ];

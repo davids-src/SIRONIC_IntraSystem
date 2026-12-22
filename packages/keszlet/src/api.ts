@@ -8,7 +8,7 @@
  */
 import { Types } from "mongoose";
 import { connectDB, nextSequence, User } from "@erp/db-core";
-import { buildDataTableMongoQuery } from "@erp/ui";
+import { buildDataTableMongoQuery, szamitottSzuro } from "@erp/ui";
 import type { DataTableQuery } from "@erp/ui";
 import {
   SEARCH_PER_TYPE,
@@ -227,6 +227,7 @@ function toListItem(t: IKeszletTetel, viewer: KeszletViewer): KeszletListItem {
     foglalt: t.foglalt,
     szabad: t.keszlet - t.foglalt,
     minimum: t.minimum ?? undefined,
+    alacsony: t.minimum !== null && t.keszlet <= t.minimum ? "igen" : "nem",
     // Value / purchase price is cut here, not in the UI.
     ...(canSeeErtek(viewer) && t.utolsoBeszerzesiAr !== undefined
       ? { ertek: t.keszlet * t.utolsoBeszerzesiAr }
@@ -420,6 +421,11 @@ export const keszletApi = {
       query,
       KESZLET_LIST_COLUMNS,
     );
+    szamitottSzuro(filter, "alacsony", {
+      // Same rule as the overview: a minimum is set and the stock is at or below it.
+      minimum: { $ne: null },
+      $expr: { $lte: ["$keszlet", "$minimum"] },
+    });
     const [rows, total] = await Promise.all([
       KeszletTetel.find(filter)
         .sort(sort)

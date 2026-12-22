@@ -8,7 +8,7 @@
  */
 import { Types } from "mongoose";
 import { connectDB, nextSequence, User } from "@erp/db-core";
-import { buildDataTableMongoQuery } from "@erp/ui";
+import { buildDataTableMongoQuery, szamitottSzuro } from "@erp/ui";
 import type { DataTableQuery } from "@erp/ui";
 import type { TaskRef } from "@erp/core";
 import { Projekt, type IProjekt } from "./models/Projekt";
@@ -150,6 +150,10 @@ function toListItem(p: IProjekt | (Record<string, unknown> & { _id: unknown })) 
     felelosNev: d.felelosNev,
     allapot: d.status.key,
     hatarido: iso(d.hatarido),
+    keso:
+      d.status.key === "nyitott" && d.hatarido && d.hatarido < new Date()
+        ? ("igen" as const)
+        : ("nem" as const),
     szazalek: d.szazalek ?? 0,
     portalLathato: d.portalLathato,
     archivalt: d.archivalt,
@@ -336,6 +340,10 @@ export const projektFacade = {
       query,
       PROJEKT_LIST_COLUMNS,
     );
+    szamitottSzuro(filter, "keso", {
+      "status.key": "nyitott",
+      hatarido: { $lt: new Date() },
+    });
     const teljes = archivSzuro(
       { $and: [filter, nezoFilter(nezo)] },
       !isPortal(nezo) && opciok.archivaltakkal,
@@ -509,7 +517,9 @@ export const projektFacade = {
       return hiba("A projekthez költség tartozik, ezért nem törölhető — archiváld.");
     }
     if (await Projekt.exists({ _id: id, "szuksegesAnyagok.foglalt": { $gt: 0 } })) {
-      return hiba("A projekthez lefoglalt készlet tartozik — előbb oldd fel a foglalást.");
+      return hiba(
+        "A projekthez lefoglalt készlet tartozik — előbb oldd fel a foglalást.",
+      );
     }
     const res = await Projekt.deleteOne({ _id: id }).exec();
     if (!res.deletedCount) return hiba(NEM_TALALHATO);
