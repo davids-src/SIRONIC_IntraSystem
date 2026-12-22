@@ -26,10 +26,10 @@ import {
   AllapotGombok,
   AlaprajzPanel,
   ChecklistPanel,
-  FazisokPanel,
   StagingPanel,
 } from "../_components/projekt-panelek";
 import { AnyagSzekcio } from "../_components/anyag-szekcio";
+import { FazisTabla } from "../_components/fazis-tabla";
 import {
   archiveProjektAction,
   deleteProjektAction,
@@ -75,7 +75,7 @@ export default async function ProjektAdatlapPage({
       : [[], null];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:gap-5 md:p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:gap-5 md:p-6">
       <DetailHeader
         title={projekt.nev}
         subtitle={[projekt.azonosito, projekt.partnerNev].filter(Boolean).join(" · ")}
@@ -116,6 +116,14 @@ export default async function ProjektAdatlapPage({
         />
       )}
 
+      <Section title="Fázisok" mode={szerkeszthet ? "editable" : "readonly"}>
+        <FazisTabla
+          id={projekt.id}
+          fazisok={projekt.fazisok}
+          szerkeszthet={szerkeszthet}
+        />
+      </Section>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
           {ajanlatId && latAjanlat && (
@@ -144,13 +152,6 @@ export default async function ProjektAdatlapPage({
               <KifizetesForm forras="projekt" forrasId={id} kifizetes={kifizetes} />
             </Section>
           )}
-          <Section title="Fázisok" mode={szerkeszthet ? "editable" : "readonly"}>
-            <FazisokPanel
-              id={projekt.id}
-              fazisok={projekt.fazisok}
-              szerkeszthet={szerkeszthet}
-            />
-          </Section>
           <AnyagSzekcio
             projektId={projekt.id}
             user={user}

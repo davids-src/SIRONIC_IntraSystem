@@ -28,6 +28,14 @@ export const ertekesitesPermissions: PermissionModule = {
       isSystem: true,
     },
     {
+      key: P.ajanlatVisszavonas,
+      label: "Ajánlat állapot visszavonása",
+      group: "ertekesites",
+      description:
+        "Tévesen beállított ajánlatállapot visszaléptetése, indoklással — önálló jogosultság",
+      isSystem: true,
+    },
+    {
       key: P.ajanlatDelete,
       label: "Ajánlat archiválás visszaállítása",
       group: "ertekesites",

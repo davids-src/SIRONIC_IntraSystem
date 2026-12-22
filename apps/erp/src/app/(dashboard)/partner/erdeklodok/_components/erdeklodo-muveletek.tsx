@@ -170,7 +170,7 @@ export function ErdeklodoMuveletek({
       </form>
 
       <div className="bg-card flex flex-col gap-3 rounded-xl border p-5 shadow-sm lg:col-span-2">
-        <h2 className="text-base font-semibold">Felelős, partner és ajánlat</h2>
+        <h2 className="text-base font-semibold">Felelős, ajánlat és átemelés vevőnek</h2>
         <div className="flex flex-wrap gap-2">
           {!felelosVagyok && (
             <Button
@@ -197,7 +197,7 @@ export function ErdeklodoMuveletek({
           {canConvert && !partnerId && (
             <form action={convAction}>
               <Button type="submit" size="sm" disabled={convPending}>
-                Partnerré alakítás
+                Átemelés vevőnek
               </Button>
             </form>
           )}

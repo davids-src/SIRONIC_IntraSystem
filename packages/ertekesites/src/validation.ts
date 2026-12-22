@@ -117,8 +117,19 @@ export const ajanlatAllapotSchema = z.object({
   megjegyzes: optText(1000),
   elvesztesOka: z.enum(ELVESZTES_OKOK).optional(),
   elvesztesMegjegyzes: optText(1000),
+  /** Real date of sending / decision, if it was not today. */
+  datum: optDate,
+  /** `levaltva`: the offer that replaces this one. */
+  levaltoAjanlatId: optText(60),
 });
 export type AjanlatAllapotInput = z.infer<typeof ajanlatAllapotSchema>;
+
+export const ajanlatVisszavonasSchema = z.object({
+  /** The status the user saw — guards against undoing two steps with a double submit. */
+  innen: z.enum(AJANLAT_ALLAPOTOK),
+  indok: z.string().trim().min(1, "Az indok megadása kötelező").max(1000),
+});
+export type AjanlatVisszavonasInput = z.infer<typeof ajanlatVisszavonasSchema>;
 
 export const utankovetesSchema = z.object({
   utankovetes: optDate,

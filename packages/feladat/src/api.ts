@@ -1870,8 +1870,13 @@ export const feladatApi = {
     /**
      * `kiveveFelelosId`: leave this felelős's copy open (the one who took the step over, T-57).
      * `tobbiekVisszavonva`: copies of others than the actor end `visszavonva` (T-59).
+     * `ujAllapot`: `visszavonva` when the task is no longer needed rather than done.
      */
-    opts: { kiveveFelelosId?: string; tobbiekVisszavonva?: boolean } = {},
+    opts: {
+      kiveveFelelosId?: string;
+      tobbiekVisszavonva?: boolean;
+      ujAllapot?: "lezarva" | "visszavonva";
+    } = {},
   ): Promise<{ db: number; felelosIds: string[] }> {
     await connectDB();
     const kiveveFelelosId = opts.kiveveFelelosId;
@@ -1906,7 +1911,7 @@ export const feladatApi = {
             .join(" — "),
         );
       } else {
-        appendStatusChange(f, "lezarva", actorId, szoveg);
+        appendStatusChange(f, opts.ujAllapot ?? "lezarva", actorId, szoveg);
       }
       await f.save();
     }

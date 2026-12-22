@@ -30,6 +30,7 @@ export default async function ProjektekPage({
     projektApi.getOsszegzes(),
   ]);
 
+
   return (
     <Container className="flex max-w-6xl flex-col gap-4 md:gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">

@@ -217,6 +217,10 @@ describe("partnerApi — Érdeklődő", () => {
     expect(p?.kapcsolattartok[0]).toMatchObject({ nev: "Kiss Pista", elsodleges: true });
     expect((await partnerApi.getErdeklodo(r.id))?.allapot).toBe("megnyert");
     expect((await partnerApi.listPartnerek(query)).total).toBe(1);
+    expect(p?.partnerSzerep).toBe("ugyfel");
+    const elozmeny = await partnerApi.listPartnerErdeklodoi(c1.partnerId);
+    expect(elozmeny.map((e) => e.id)).toEqual([r.id]);
+    expect(elozmeny[0]?.tevekenysegek.length).toBeGreaterThan(0);
   });
 });
 

@@ -19,9 +19,9 @@ Egy négy oszlopos tábla: **Teendő**, **Folyamatban**, **Kész**, **Blokkolt**
 
 Bárki, aki látja a lapot, minden munkatárs tervét **megtekintheti** (koordináció). Új tervet és módosítást **csak a saját nevedre** vehetsz fel (`projekt:hetiterv:write`). Ha van **delegálási** jogosultságod (`projekt:hetiterv:delegal`), bárki számára felvehetsz és bárkiét módosíthatod; a megkapott kolléga értesítést kap. A szabályt a rendszer ellenőrzi, nem csak a gombokat rejti el.
 
-## Gyors állapotváltás és archiválás
+## Állapotváltás, szerkesztés és archiválás
 
-A kártyán lévő legördülőből azonnal váltasz állapotot. Archiváláskor az **ok megadása kötelező**; az archivált kártya visszaállítható. A rád váró, még nem kész tervek a [Feladatok](/help/feladatok) lapon, a Teendőim között is megjelennek.
+Állapotot úgy váltasz, hogy a kártyát áthúzod egy másik oszlopba (érintőképernyőn a kártya legördülőjével). Új tervet a **Teendő** oszlop alján is felvehetsz. A kártya címére kattintva szerkeszted a tervet, és ugyanitt archiválod; archiváláskor az **ok megadása kötelező**, az archivált kártya visszaállítható. A **Keresés** mező a címben és a leírásban keres, a projektszűrő egy projekt terveire szűkít. A lejárt határidejű, még nem kész kártya **Lejárt** jelölést kap. A rád váró, még nem kész tervek a [Feladatok](/help/feladatok) lapon, a Teendőim között is megjelennek.
 
 ## Kapcsolódó fejezetek
 
@@ -29,4 +29,4 @@ A kártyán lévő legördülőből azonnal váltasz állapotot. Archiváláskor
 - [Projekt adatlapja](/help/projekt-adatlap)
 - [Ajánlat felmérése](/help/ajanlat-felmeres) — az ütemezett felmérések a hét tetején látszanak
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

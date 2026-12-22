@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { budapestNap } from "@erp/lib/utils";
 import { appendStatusChange, connectDB, nextSequence } from "@erp/db-core";
 import { buildDataTableMongoQuery } from "@erp/ui";
 import type { DataTableQuery } from "@erp/ui";
@@ -23,6 +24,7 @@ import {
   AJANLAT_ALLAPOTOK,
   AJANLAT_ALLAPOT_LABELS,
   AJANLAT_ATMENETEK,
+  AJANLAT_DATUMOS_ALLAPOTOK,
   AJANLAT_KEZDO_ALLAPOT,
   ERTEKESITES_PERMISSIONS,
   FELMERES_ALLAPOT_LABELS,
@@ -34,6 +36,7 @@ import {
   SZERZODES_ATMENETEK,
   UTANKOVETES_MUNKANAP,
   assertSzerkesztheto,
+  elozoAjanlatAllapot,
   type AjanlatAllapot,
   type ErtekesitesViewer,
   type MegrendeloAllapot,
@@ -73,6 +76,7 @@ import type {
 } from "./types";
 import type {
   AjanlatAllapotInput,
+  AjanlatVisszavonasInput,
   AjanlatInput,
   FelmeresInput,
   MegrendeloInput,
@@ -191,7 +195,11 @@ function toAjanlatDetail(d: IAjanlat, viewer: ErtekesitesViewer): AjanlatDetail 
     kovetkezoLepesIdopont: iso(d.kovetkezoLepesIdopont),
     archivalt: Boolean(d.archivalt),
     archivalasOka: d.archivalasOka,
-    elozmenyek: elozmenyek<AjanlatAllapot>(d.statusHistory),
+    dontesAt: iso(d.dontesAt),
+    levaltoAjanlatId: d.levaltoAjanlatId,
+    levaltoAzonosito: d.levaltoAzonosito,
+    visszavonhatoIde: elozoAjanlatAllapot(ajanlatElozmenyek(d)),
+    elozmenyek: ajanlatElozmenyek(d),
     ...(lathatjaKoltseg
       ? {
           fedezet: {
@@ -204,6 +212,16 @@ function toAjanlatDetail(d: IAjanlat, viewer: ErtekesitesViewer): AjanlatDetail 
     createdAt: d.createdAt.toISOString(),
     updatedAt: d.updatedAt.toISOString(),
   };
+}
+
+function ajanlatElozmenyek(d: IAjanlat): AjanlatDetail["elozmenyek"] {
+  return d.statusHistory.map((e) => ({
+    allapot: e.key as AjanlatAllapot,
+    idopont: e.changedAt.toISOString(),
+    megjegyzes: e.note,
+    visszavonas: e.visszavonas || undefined,
+    hatalyos: iso(e.hatalyos),
+  }));
 }
 
 function toSablon(d: ISzerzodesSablon): SzerzodesSablonDto {
@@ -329,6 +347,23 @@ export type TetelFelhasznalas<Allapot extends string = string> = {
 
 export const ertekesitesApi = {
   // ── Ajánlat ──────────────────────────────────────────────────────────────────
+
+  /** Non-archived offers of one partner, newest first. */
+  async listPartnerAjanlatok(partnerId: string) {
+    await connectDB();
+    const docs = await Ajanlat.find({ partnerId, archivalt: { $ne: true } })
+      .sort({ createdAt: -1 })
+      .lean<IAjanlat[]>()
+      .exec();
+    return docs.map((d) => ({
+      id: String(d._id),
+      azonosito: d.azonosito,
+      cim: d.cim,
+      allapot: d.status?.key as AjanlatAllapot,
+      bruttoOsszeg: d.osszegek?.bruttoOsszeg ?? 0,
+      penznem: d.penznem,
+    }));
+  },
 
   async listAjanlatok(
     query: DataTableQuery,
@@ -492,11 +527,38 @@ export const ertekesitesApi = {
     if (input.allapot === "elutasitva" && !input.elvesztesOka)
       return fail("Elutasításnál az okot meg kell adni");
 
-    appendStatusChange(d, input.allapot, oid(szereplo.id), input.megjegyzes);
+    const datum = AJANLAT_DATUMOS_ALLAPOTOK.includes(input.allapot)
+      ? input.datum
+      : undefined;
+    if (datum) {
+      const nap = budapestNap(datum);
+      if (nap > budapestNap(new Date())) return fail("A dátum nem lehet jövőbeli");
+      if (input.allapot !== "elkuldve" && d.kuldveAt && nap < budapestNap(d.kuldveAt))
+        return fail("A döntés dátuma nem lehet korábbi a kiküldésnél");
+    }
+    let levalto: IAjanlat | null = null;
+    if (input.allapot === "levaltva" && input.levaltoAjanlatId) {
+      if (validId(input.levaltoAjanlatId) && input.levaltoAjanlatId !== id)
+        levalto = await Ajanlat.findOne({
+          _id: oid(input.levaltoAjanlatId),
+          partnerId: d.partnerId,
+        }).exec();
+      if (!levalto) return fail("A leváltó ajánlat nem található ennél a partnernél");
+    }
+
+    appendStatusChange(d, input.allapot, oid(szereplo.id), input.megjegyzes, {
+      hatalyos: datum,
+    });
     if (input.allapot === "elkuldve") {
-      d.kuldveAt = new Date();
+      d.kuldveAt = datum ?? new Date();
       if (!d.utankovetes)
-        d.utankovetes = munkanapHozzaad(new Date(), UTANKOVETES_MUNKANAP);
+        d.utankovetes = munkanapHozzaad(d.kuldveAt, UTANKOVETES_MUNKANAP);
+    }
+    if (input.allapot === "elfogadva" || input.allapot === "elutasitva")
+      d.dontesAt = datum ?? new Date();
+    if (input.allapot === "levaltva") {
+      d.levaltoAjanlatId = levalto ? String(levalto._id) : undefined;
+      d.levaltoAzonosito = levalto?.azonosito;
     }
     if (input.allapot === "elutasitva") {
       d.elvesztesOka = input.elvesztesOka;
@@ -522,6 +584,87 @@ export const ertekesitesApi = {
       }
     }
     return { ok: true };
+  },
+
+  /**
+   * Takes back the last status change (reason required, recorded in the history) and clears what
+   * that step had set. The permission is checked by the action.
+   */
+  async visszavonAjanlatAllapot(
+    id: string,
+    input: AjanlatVisszavonasInput,
+    szereplo: Szereplo,
+  ): Promise<Eredmeny> {
+    if (!validId(id)) return fail("Az ajánlat nem található");
+    const indok = input.indok.trim();
+    if (!indok) return fail("Az indok megadása kötelező");
+    await connectDB();
+    const d = await Ajanlat.findById(id).exec();
+    if (!d) return fail("Az ajánlat nem található");
+    if (d.archivalt) return fail("Archivált ajánlat állapota nem módosítható");
+    const regi = d.status.key as AjanlatAllapot;
+    if (regi !== input.innen)
+      return fail("Az ajánlat állapota közben megváltozott — frissítsd az oldalt");
+    const cel = elozoAjanlatAllapot(ajanlatElozmenyek(d));
+    if (!cel) return fail("Nincs visszavonható állapotváltás", "ervenytelen_atmenet");
+
+    appendStatusChange(d, cel, oid(szereplo.id), indok, { visszavonas: true });
+    if (regi === "elkuldve") {
+      // Only the automatically set follow-up goes; a date the user chose stays.
+      if (
+        d.kuldveAt &&
+        d.utankovetes?.getTime() ===
+          munkanapHozzaad(d.kuldveAt, UTANKOVETES_MUNKANAP).getTime()
+      )
+        d.utankovetes = undefined;
+      d.kuldveAt = undefined;
+    }
+    if (regi === "elfogadva" || regi === "elutasitva") d.dontesAt = undefined;
+    if (regi === "elutasitva") {
+      d.elvesztesOka = undefined;
+      d.elvesztesMegjegyzes = undefined;
+    }
+    if (regi === "levaltva") {
+      d.levaltoAjanlatId = undefined;
+      d.levaltoAzonosito = undefined;
+    }
+    await d.save();
+
+    if (regi === "elfogadva") {
+      try {
+        await emitDomainEvent("ajanlat.elfogadas_visszavonva", {
+          ajanlatId: String(d._id),
+          azonosito: d.azonosito,
+          indok,
+          visszavontaUserId: szereplo.id,
+        });
+      } catch (e) {
+        console.error("[ertekesites] ajanlat.elfogadas_visszavonva event failed", e);
+      }
+    }
+    return { ok: true };
+  },
+
+  /** Other offers of the same partner that can be named as the replacement. */
+  async listLevaltoJeloltek(
+    id: string,
+  ): Promise<Array<{ id: string; azonosito: string; cim: string }>> {
+    if (!validId(id)) return [];
+    await connectDB();
+    const d = await Ajanlat.findById(id).select("partnerId").lean<IAjanlat>().exec();
+    if (!d) return [];
+    const rows = await Ajanlat.find({
+      partnerId: d.partnerId,
+      _id: { $ne: oid(id) },
+      archivalt: { $ne: true },
+      "status.key": { $ne: "levaltva" },
+    })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .select("azonosito cim")
+      .lean<IAjanlat[]>()
+      .exec();
+    return rows.map((a) => ({ id: String(a._id), azonosito: a.azonosito, cim: a.cim }));
   },
 
   /** Follow-up and next-step notes — allowed in any state (not content). */

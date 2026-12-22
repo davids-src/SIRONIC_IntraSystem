@@ -12,3 +12,4 @@ export {
 } from "./columns";
 export * from "./constants";
 export { isoHet, hetHetfo, hetekSzama, hetEltolas, hetCimke, type Het } from "./het";
+export { fazisAthelyezes } from "./szabalyok";

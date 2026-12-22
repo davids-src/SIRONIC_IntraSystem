@@ -1,32 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLinkIcon, PaperclipIcon, Trash2Icon } from "lucide-react";
+import {
+  ExternalLinkIcon,
+  PaperclipIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { Badge, Button, Input, Label, SearchSelect } from "@erp/ui";
-import type { AlaprajzSor, ChecklistSor, FazisSor, StagingSor } from "@erp/projekt";
+import type { AlaprajzSor, ChecklistSor, StagingSor } from "@erp/projekt";
 import {
   CHECKLIST_KATEGORIAK,
   CHECKLIST_KATEGORIA_LABELS,
-  FAZIS_ALLAPOTOK,
-  FAZIS_ALLAPOT_LABELS,
-  FAZIS_ALLAPOT_TONES,
   JELOLO_TIPUS_LABELS,
   PROJEKT_ALLAPOT_LABELS,
   STAGING_JOVAHAGYASOK,
   STAGING_JOVAHAGYAS_LABELS,
   STAGING_JOVAHAGYAS_TONES,
-  type FazisAllapot,
   type ProjektAllapot,
 } from "@erp/projekt/client";
 import {
   addChecklistTetelAction,
-  addFazisAction,
   addMellekletAction,
   addStagingAction,
   archiveAlaprajzAction,
   createAlaprajzAction,
   removeChecklistTetelAction,
-  removeFazisAction,
   removeMellekletAction,
   removeStagingAction,
   restoreAlaprajzAction,
@@ -35,10 +35,9 @@ import {
   setChecklistKeszAction,
   setPortalLathatoAction,
   setStagingJovahagyasAction,
-  updateFazisAction,
 } from "../actions";
 import { ArchivGombok, FajlFeltolto, mediaUrl, useMuvelet } from "./kozos";
-import { EmptyNote, SELECT_CLASS, datum } from "./layout";
+import { EmptyNote, SELECT_CLASS } from "./layout";
 
 // ── Állapot és portál-kapcsoló ──────────────────────────────────────────────────────────────
 const ATMENETEK: Record<ProjektAllapot, ProjektAllapot[]> = {
@@ -93,159 +92,23 @@ export function AllapotGombok({
   );
 }
 
-// ── Fázisok (Kanban-szerű) ──────────────────────────────────────────────────────────────────
-function FazisKartya({
-  id,
-  fazis,
-  szerkeszthet,
-}: {
-  id: string;
-  fazis: FazisSor;
-  szerkeszthet: boolean;
-}) {
-  const { futtat, pending } = useMuvelet();
-  const [sz, setSz] = useState(String(fazis.szazalek));
-  const mentes = (allapot: FazisAllapot, szazalek: string) =>
-    futtat(() =>
-      updateFazisAction(id, fazis.id, {
-        nev: fazis.nev,
-        allapot,
-        szazalek,
-        hatarido: fazis.hatarido,
-      }),
-    );
+// ── Rejtett felvételi űrlap ─────────────────────────────────────────────────────────────────
+/** Keeps an add form closed until asked for, so the page shows content instead of inputs. */
+function Hozzaado({ cimke, children }: { cimke: string; children: React.ReactNode }) {
+  const [nyitva, setNyitva] = useState(false);
   return (
-    <div className="bg-card flex flex-col gap-2 rounded-lg border p-3 text-sm shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-medium">{fazis.nev}</span>
-        {szerkeszthet && (
-          <button
-            type="button"
-            aria-label="Fázis törlése"
-            className="text-muted-foreground hover:text-destructive"
-            disabled={pending}
-            onClick={() => futtat(() => removeFazisAction(id, fazis.id))}
-          >
-            <Trash2Icon className="size-4" />
-          </button>
-        )}
-      </div>
-      {fazis.hatarido && (
-        <span className="text-muted-foreground text-xs">
-          Határidő: {datum(fazis.hatarido)}
-        </span>
-      )}
-      <div className="bg-muted h-2 overflow-hidden rounded-full">
-        <div className="bg-primary h-full" style={{ width: `${fazis.szazalek}%` }} />
-      </div>
-      <span className="text-muted-foreground text-xs">{fazis.szazalek}%</span>
-      {szerkeszthet && (
-        <div className="flex flex-wrap items-center gap-1">
-          <SearchSelect
-            aria-label="Fázis állapota"
-            className={`${SELECT_CLASS} !h-8 !w-auto`}
-            value={fazis.allapot}
-            disabled={pending}
-            onChange={(e) => mentes(e.target.value as FazisAllapot, sz)}
-          >
-            {FAZIS_ALLAPOTOK.map((a) => (
-              <option key={a} value={a}>
-                {FAZIS_ALLAPOT_LABELS[a]}
-              </option>
-            ))}
-          </SearchSelect>
-          <Input
-            aria-label="Készültség százalék"
-            type="number"
-            min={0}
-            max={100}
-            className="!h-8 w-20"
-            value={sz}
-            onChange={(e) => setSz(e.target.value)}
-            onBlur={() => sz !== String(fazis.szazalek) && mentes(fazis.allapot, sz)}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function FazisokPanel({
-  id,
-  fazisok,
-  szerkeszthet,
-}: {
-  id: string;
-  fazisok: FazisSor[];
-  szerkeszthet: boolean;
-}) {
-  const { futtat, pending } = useMuvelet();
-  const [nev, setNev] = useState("");
-  const [hatarido, setHatarido] = useState("");
-  return (
-    <div className="flex flex-col gap-3">
-      {fazisok.length === 0 ? (
-        <EmptyNote>Még nincs fázis.</EmptyNote>
-      ) : (
-        <div className="grid gap-3 md:grid-cols-3">
-          {FAZIS_ALLAPOTOK.map((a) => (
-            <div key={a} className="bg-muted/30 flex flex-col gap-2 rounded-lg p-2">
-              <Badge variant={FAZIS_ALLAPOT_TONES[a]} className="w-fit">
-                {FAZIS_ALLAPOT_LABELS[a]} ·{" "}
-                {fazisok.filter((f) => f.allapot === a).length}
-              </Badge>
-              {fazisok
-                .filter((f) => f.allapot === a)
-                .map((f) => (
-                  <FazisKartya key={f.id} id={id} fazis={f} szerkeszthet={szerkeszthet} />
-                ))}
-            </div>
-          ))}
-        </div>
-      )}
-      {szerkeszthet && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="fazis-nev">Új fázis</Label>
-            <Input
-              id="fazis-nev"
-              value={nev}
-              onChange={(e) => setNev(e.target.value)}
-              placeholder="Fázis neve"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="fazis-hat">Határidő</Label>
-            <Input
-              id="fazis-hat"
-              type="date"
-              value={hatarido}
-              onChange={(e) => setHatarido(e.target.value)}
-            />
-          </div>
-          <Button
-            size="sm"
-            disabled={pending || !nev.trim()}
-            onClick={() =>
-              futtat(
-                () =>
-                  addFazisAction(id, {
-                    nev,
-                    allapot: "fuggoben",
-                    szazalek: 0,
-                    hatarido: hatarido || undefined,
-                  }),
-                () => {
-                  setNev("");
-                  setHatarido("");
-                },
-              )
-            }
-          >
-            Hozzáadás
-          </Button>
-        </div>
-      )}
+    <div className="flex flex-col gap-2">
+      <Button
+        size="sm"
+        variant="ghost"
+        className="w-fit"
+        aria-expanded={nyitva}
+        onClick={() => setNyitva(!nyitva)}
+      >
+        {nyitva ? <XIcon className="size-4" /> : <PlusIcon className="size-4" />}
+        {nyitva ? "Bezárás" : cimke}
+      </Button>
+      {nyitva && children}
     </div>
   );
 }
@@ -373,7 +236,7 @@ export function ChecklistPanel({
         </>
       )}
       {szerkeszthet && (
-        <>
+        <Hozzaado cimke="Tétel vagy sablon hozzáadása">
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-1">
               <Label htmlFor="cl-cimke">Új tétel</Label>
@@ -461,7 +324,7 @@ export function ChecklistPanel({
               </Button>
             </div>
           )}
-        </>
+        </Hozzaado>
       )}
     </div>
   );
@@ -545,40 +408,42 @@ export function StagingPanel({
         </ul>
       )}
       {szerkeszthet && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="st-cimke">Címke</Label>
-            <Input
-              id="st-cimke"
-              value={cimke}
-              onChange={(e) => setCimke(e.target.value)}
-            />
+        <Hozzaado cimke="Staging link hozzáadása">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="st-cimke">Címke</Label>
+              <Input
+                id="st-cimke"
+                value={cimke}
+                onChange={(e) => setCimke(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="st-url">URL</Label>
+              <Input
+                id="st-url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://…"
+              />
+            </div>
+            <Button
+              size="sm"
+              disabled={pending || !cimke.trim() || !url.trim()}
+              onClick={() =>
+                futtat(
+                  () => addStagingAction(id, { cimke, url }),
+                  () => {
+                    setCimke("");
+                    setUrl("");
+                  },
+                )
+              }
+            >
+              Hozzáadás
+            </Button>
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="st-url">URL</Label>
-            <Input
-              id="st-url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://…"
-            />
-          </div>
-          <Button
-            size="sm"
-            disabled={pending || !cimke.trim() || !url.trim()}
-            onClick={() =>
-              futtat(
-                () => addStagingAction(id, { cimke, url }),
-                () => {
-                  setCimke("");
-                  setUrl("");
-                },
-              )
-            }
-          >
-            Hozzáadás
-          </Button>
-        </div>
+        </Hozzaado>
       )}
     </div>
   );
@@ -652,34 +517,36 @@ export function AlaprajzPanel({
         </ul>
       )}
       {szerkeszthet && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="ap-nev">Új alaprajz neve</Label>
-            <Input
-              id="ap-nev"
-              value={nev}
-              onChange={(e) => setNev(e.target.value)}
-              placeholder="pl. 1. emelet"
+        <Hozzaado cimke="Alaprajz hozzáadása">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="ap-nev">Új alaprajz neve</Label>
+              <Input
+                id="ap-nev"
+                value={nev}
+                onChange={(e) => setNev(e.target.value)}
+                placeholder="pl. 1. emelet"
+              />
+            </div>
+            <FajlFeltolto
+              label="Fájl kiválasztása és mentés"
+              disabled={pending || !nev.trim()}
+              onFeltoltve={(m) => {
+                futtat(
+                  () =>
+                    createAlaprajzAction({
+                      nev,
+                      projektId,
+                      partnerId,
+                      fajlMediaId: m,
+                      jelolok: [],
+                    }),
+                  () => setNev(""),
+                );
+              }}
             />
           </div>
-          <FajlFeltolto
-            label="Fájl kiválasztása és mentés"
-            disabled={pending || !nev.trim()}
-            onFeltoltve={(m) => {
-              futtat(
-                () =>
-                  createAlaprajzAction({
-                    nev,
-                    projektId,
-                    partnerId,
-                    fajlMediaId: m,
-                    jelolok: [],
-                  }),
-                () => setNev(""),
-              );
-            }}
-          />
-        </div>
+        </Hozzaado>
       )}
     </div>
   );

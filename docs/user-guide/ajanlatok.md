@@ -19,17 +19,34 @@ Az **Új ajánlat** gomb az **Ajánlatok kezelése** (`ertekesites:ajanlat:write
 
 ## Állapotok
 
-| Állapot    | Jelentése                               | Innen hova léphet       |
-| ---------- | --------------------------------------- | ----------------------- |
-| Piszkozat  | Készül, szerkeszthető                   | Kész, Elküldve          |
-| Kész       | Átnézve, kiküldésre vár                 | Piszkozat, Elküldve     |
-| Elküldve   | Az ügyfélnek kiment                     | Elfogadva, Elutasítva   |
-| Elfogadva  | Az ügyfél elfogadta                     | —                       |
-| Elutasítva | Az ügyfél elutasította (az ok kötelező) | Piszkozat (újraajánlás) |
+| Állapot    | Jelentése                               | Innen hova léphet                 |
+| ---------- | --------------------------------------- | --------------------------------- |
+| Piszkozat  | Készül, szerkeszthető                   | Kész, Elküldve                    |
+| Kész       | Átnézve, kiküldésre vár                 | Piszkozat, Elküldve, Leváltva     |
+| Elküldve   | Az ügyfélnek kiment                     | Elfogadva, Elutasítva, Leváltva   |
+| Elfogadva  | Az ügyfél elfogadta                     | —                                 |
+| Elutasítva | Az ügyfél elutasította (az ok kötelező) | Piszkozat (újraajánlás), Leváltva |
+| Leváltva   | Egy újabb ajánlat lépett a helyébe      | —                                 |
 
 A **Kiküldés** (Elküldve állapotba állítás) külön jogosultság: **Ajánlat kiküldése** (`ertekesites:ajanlat:kuld`). Üres ajánlat nem küldhető ki. Kiküldéskor a rendszer automatikusan beállít egy utánkövetési dátumot 3 munkanappal későbbre; ezt az adatlapon módosíthatod.
 
-Az állapotváltások az adatlap **Állapot-előzmények** részében visszakereshetők (ki, mikor).
+Az állapotváltások az adatlap **Állapot-előzmények** részében visszakereshetők (mikor, milyen megjegyzéssel).
+
+### Valós dátum rögzítése
+
+Az **Elküldve**, **Elfogadva** és **Elutasítva** gomb mellett megadhatod, melyik napon történt valójában (például múlt héten küldted ki, de ma rögzíted). Üresen hagyva a mai nap számít. Jövőbeli dátum, illetve a kiküldésnél korábbi döntés nem adható meg. Az előzményekben a rögzítés időpontja és a megadott nap is látszik.
+
+### Leváltás újabb ajánlattal
+
+Ha egy ajánlat helyett újat adtál, állítsd **Leváltva** állapotba. Megadhatod, melyik ajánlat váltja le (ugyanannak a partnernek az ajánlatai közül); az adatlapon erre link jelenik meg.
+
+### Téves állapot visszavonása
+
+Az **Ajánlat állapot visszavonása** (`ertekesites:ajanlat:visszavonas`) jogosultsággal az adatlap **Téves állapot visszavonása** részében egy lépést visszaléphetsz, például Elfogadva állapotból Elküldve állapotba. Az **indok megadása kötelező**, és bekerül az előzményekbe. Többször egymás után használva lépésenként halad visszafelé.
+
+- A visszavont lépés adatai törlődnek: a kiküldés dátuma (az automatikusan beállított utánkövetéssel együtt), a döntés dátuma, az elutasítás oka, illetve a leváltó ajánlat.
+- Ha elfogadást vonsz vissza, a még nyitott **Szerződés előkészítése** feladat **Visszavonva** állapotba kerül, az indokkal. A már lezárt feladat nem változik.
+- Archivált ajánlatot előbb vissza kell állítani.
 
 ## Szerkesztés csak piszkozatban
 
@@ -61,6 +78,8 @@ Az adatlap **PDF** gombja új lapon nyitja meg az ajánlat PDF fájlját, ahonna
 ## Fizetés
 
 Elfogadott ajánlatnál a **Kifizetés** résznél megadhatod, mikor érkezett meg a pénz — számlát nem kell újra kiállítani. Részletek: [Cash flow](/help/cash-flow).
+
+Ha az ajánlatban termék és más jellegű tétel is van, a PDF két külön listában mutatja őket: **Termékek**, illetve **Szolgáltatások és díjak** (szolgáltatás, munkadíj – például telepítés –, egyéb). Mindkét lista alatt nettó részösszeg áll (a globális kedvezmény előtt), és mindkettő benne van a végösszegben. A besorolást a tétel **Típus** mezője adja: a kézzel felvett tétel alapból **Termék**, ezért díj rögzítésekor állítsd át.
 
 ## Archiválás
 

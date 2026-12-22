@@ -4,6 +4,7 @@ import {
   hetiTervJogosult,
   lezarasAkadalyok,
   normalizalFazis,
+  fazisAthelyezes,
   projektAtmenetMegengedett,
   projektSzazalek,
 } from "./szabalyok";
@@ -190,5 +191,21 @@ describe("permissions", () => {
       ]),
     );
     expect(keys).toHaveLength(12);
+  });
+});
+
+describe("fazisAthelyezes", () => {
+  it("yields a state that normalisation does not move back", () => {
+    for (const cel of ["fuggoben", "folyamatban", "kesz"] as const) {
+      for (const sz of [0, 40, 100]) {
+        const m = fazisAthelyezes(cel, sz);
+        expect(normalizalFazis(m.allapot, m.szazalek)).toEqual(m);
+        expect(m.allapot).toBe(cel);
+      }
+    }
+  });
+
+  it("keeps partial progress when a phase stays in progress", () => {
+    expect(fazisAthelyezes("folyamatban", 40).szazalek).toBe(40);
   });
 });

@@ -238,7 +238,10 @@ describe("ajanlatPdfDefinicio", () => {
   };
 
   const szoveg = (a: typeof adat) =>
-    JSON.stringify(ajanlatPdfDefinicio(a, { nev: "SIRONIC Kft." })).replace(/\u00a0/g, " ");
+    JSON.stringify(ajanlatPdfDefinicio(a, { nev: "SIRONIC Kft." })).replace(
+      /\u00a0/g,
+      " ",
+    );
 
   it("csak a beágyazott értékekből épít", () => {
     const h = szoveg(adat);
@@ -261,6 +264,30 @@ describe("ajanlatPdfDefinicio", () => {
     expect(h).toContain("Opcionális tételek");
     expect(h.indexOf("Éves szerviz")).toBeGreaterThan(h.indexOf("Bruttó végösszeg"));
     expect(h).toContain("12 700 Ft");
+  });
+
+  it("a szolgáltatás és díj tételek külön listában, a végösszegben benne", () => {
+    const vegyes = [
+      sor({ leiras: "Telepítés", sorTipus: "munkadij", nettoEgysegar: 20000 }),
+      sor({ leiras: "Kamera", mennyiseg: 2, nettoEgysegar: 35000 }),
+    ];
+    const h = szoveg({
+      ...adat,
+      sorok: vegyes,
+      osszegek: { ...adat.osszegek, nettoOsszeg: 90000, bruttoOsszeg: 114300 },
+    });
+    const [termekResz = "", dijResz = ""] = h.split("Szolgáltatások és díjak");
+    expect(termekResz).toContain("Termékek");
+    expect(termekResz).toContain("Kamera");
+    expect(termekResz).not.toContain("Telepítés");
+    expect(termekResz).toContain("70 000 Ft");
+    expect(dijResz).toContain("Telepítés");
+    expect(dijResz).toContain("20 000 Ft");
+    expect(dijResz).toContain("114 300 Ft");
+  });
+
+  it("csak egyféle tételnél nincs szétbontás", () => {
+    expect(szoveg(adat)).not.toContain("Részösszeg");
   });
 });
 

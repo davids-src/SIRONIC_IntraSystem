@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi, type Mock } from "vitest";
 import {
+  ajanlatElfogadasVisszavonvaFigyelo,
   ajanlatElfogadvaFigyelo,
   igazolasElfogadvaFigyelo,
   keszletAlacsonyFigyelo,
@@ -18,6 +19,7 @@ function fuggosegek(o: Partial<FigyeloFuggosegek> = {}): Mocks {
     felhasznalokJoggal: vi.fn(async () => [{ id: "u1", nev: "Pénzügy Pál" }]),
     ertesit: vi.fn(async () => {}),
     feladatLetrehoz: vi.fn(async () => ({ id: "f1" })),
+    feladatLezar: vi.fn(async () => ({ db: 1 })),
     igazolas: vi.fn(async () => ({
       partnerId: "p1",
       cim: "Igazolás",
@@ -85,6 +87,24 @@ describe("ajanlat.elfogadva", () => {
       }),
     });
     await expect(ajanlatElfogadvaFigyelo(d)(ajanlat)).resolves.toBeUndefined();
+  });
+});
+
+describe("ajanlat.elfogadas_visszavonva", () => {
+  it("visszavonja a nyitott szerződés-feladatot az indokkal", async () => {
+    const d = fuggosegek();
+    await ajanlatElfogadasVisszavonvaFigyelo(d)({
+      ajanlatId: "aj1",
+      azonosito: "AJ-000001",
+      indok: "Téves kattintás",
+      visszavontaUserId: "u9",
+    });
+    expect(d.feladatLezar).toHaveBeenCalledWith(
+      { modul: "ertekesites", tipus: "ajanlat", id: "aj1" },
+      "u9",
+      expect.stringContaining("Téves kattintás"),
+      { ujAllapot: "visszavonva" },
+    );
   });
 });
 

@@ -104,8 +104,24 @@ export function ajanlatPdfDefinicio(ajanlat: AjanlatPdfAdat, ceg: CegAdatok) {
     paddingBottom: () => 5,
   };
 
+  const reszosszegSor = (ertek: number): Cella[] => [
+    {
+      text: "Részösszeg (nettó)",
+      bold: true,
+      alignment: "right",
+      colSpan: fejlecek.length - 1,
+    },
+    ...fejlecek.slice(2).map(() => ({})),
+    jobbra(penz(ertek), { bold: true }),
+  ];
+
   /** A line table whose header rows repeat on every page. */
-  const tabla = (sorok: AjanlatSor[], kezdet: number, cimsor?: string) => {
+  const tabla = (
+    sorok: AjanlatSor[],
+    kezdet: number,
+    cimsor?: string,
+    reszosszeg?: number,
+  ) => {
     const fej = cimsor
       ? [
           [
@@ -121,11 +137,44 @@ export function ajanlatPdfDefinicio(ajanlat: AjanlatPdfAdat, ceg: CegAdatok) {
         keepWithHeaderRows: 1,
         dontBreakRows: true,
         widths: ["auto", "*", ...fejlecek.slice(2).map(() => "auto")],
-        body: [...fej, ...sorok.map((s, i) => tetelSor(s, kezdet + i))],
+        body: [
+          ...fej,
+          ...sorok.map((s, i) => tetelSor(s, kezdet + i)),
+          ...(reszosszeg === undefined ? [] : [reszosszegSor(reszosszeg)]),
+        ],
       },
       layout: vonalak,
     };
   };
+
+  // Products and everything else (services, labour, fees) are listed apart so the customer
+  // can tell them apart; the grand total below covers both.
+  const termekek = alap.filter((s) => s.sorTipus === "termek");
+  const dijak = alap.filter((s) => s.sorTipus !== "termek");
+  let tetelek: unknown[] = alap.length ? [tabla(alap, 0)] : [];
+  if (termekek.length && dijak.length) {
+    const termekNetto = Math.round(
+      termekek.reduce(
+        (n, s) =>
+          n +
+          s.mennyiseg *
+            s.nettoEgysegar *
+            (1 - Math.max(0, Math.min(100, s.kedvezmenySzazalek ?? 0)) / 100),
+        0,
+      ),
+    );
+    tetelek = [
+      tabla(termekek, 0, "Termékek", termekNetto),
+      { text: "", margin: [0, 12, 0, 0] },
+      // Derived from the total so the two printed subtotals always add up to it.
+      tabla(
+        dijak,
+        termekek.length,
+        "Szolgáltatások és díjak",
+        o.nettoOsszeg - termekNetto,
+      ),
+    ];
+  }
 
   const osszegTabla = (sorok: Cella[][]) => ({
     unbreakable: true,
@@ -210,7 +259,7 @@ export function ajanlatPdfDefinicio(ajanlat: AjanlatPdfAdat, ceg: CegAdatok) {
       { text: ajanlat.partnerNev, fontSize: 11, bold: true },
       ...vevoSorok,
       { text: ajanlat.cim, fontSize: 13, bold: true, margin: [0, 16, 0, 8] },
-      ...(alap.length ? [tabla(alap, 0)] : []),
+      ...tetelek,
       osszegTabla([
         osszegSor("Nettó összesen", o.nettoOsszeg),
         ...(o.globalisKedvezmenyOsszeg

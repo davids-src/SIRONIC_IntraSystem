@@ -31,6 +31,7 @@ import {
   PRIORITAS_TONES,
   hetCimke,
   hetEltolas,
+  type HetiAllapot,
   type Prioritas,
 } from "@erp/projekt/client";
 import {
@@ -40,8 +41,9 @@ import {
   setHetiAllapotAction,
   updateHetiTervAction,
 } from "../actions";
+import { KanbanTabla } from "./kanban-tabla";
 import { ArchivGombok, useMuvelet } from "./kozos";
-import { SELECT_CLASS, datum } from "./layout";
+import { SELECT_CLASS, datum, maiNap } from "./layout";
 
 type Felhasznalo = { id: string; name: string };
 type ProjektOpcio = { id: string; azonosito: string; nev: string };
@@ -194,7 +196,21 @@ function TervDialog({
               />
             </div>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            {terv && (
+              <div className="mr-auto">
+                <ArchivGombok
+                  kompakt
+                  alany="terv"
+                  archivalt={false}
+                  onArchive={async (ok) => {
+                    const r = await archiveHetiTervAction(terv.id, ok);
+                    if (r.success) onClose();
+                    return r;
+                  }}
+                />
+              </div>
+            )}
             <Button variant="outline" onClick={onClose} disabled={pending}>
               Mégse
             </Button>
@@ -225,15 +241,20 @@ function Kartya({
   szerkeszthet,
   onSzerkeszt,
   projektNevek,
+  athelyez,
+  pending,
+  lejart,
 }: {
   terv: HetiTervSor;
   szerkeszthet: boolean;
   onSzerkeszt: () => void;
   projektNevek: Map<string, string>;
+  athelyez: (cel: HetiAllapot) => void;
+  pending: boolean;
+  lejart: boolean;
 }) {
-  const { futtat, pending } = useMuvelet();
   return (
-    <div className="bg-card flex flex-col gap-2 rounded-lg border p-3 text-sm shadow-sm">
+    <div className="bg-card flex flex-col gap-1.5 rounded-lg border p-3 text-sm shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <button
           type="button"
@@ -247,13 +268,12 @@ function Kartya({
           {PRIORITAS_LABELS[terv.prioritas]}
         </Badge>
       </div>
-      <span className="text-muted-foreground text-xs">{terv.felelosNev}</span>
-      {terv.hatarido && (
-        <span className="text-muted-foreground text-xs">
-          Határidő: {datum(terv.hatarido)}
-        </span>
-      )}
-      <div className="flex flex-wrap gap-2 text-xs">
+      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+        <span>{terv.felelosNev}</span>
+        {terv.hatarido && <span>Határidő: {datum(terv.hatarido)}</span>}
+        {lejart && <Badge variant="danger">Lejárt</Badge>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         {terv.projektId && (
           <Link href={`/projekt/${terv.projektId}`} className="underline">
             {projektNevek.get(terv.projektId) ?? "Projekt"}
@@ -261,27 +281,13 @@ function Kartya({
         )}
         {terv.hibajegyId && <span>Hibajegy: {terv.hibajegyId}</span>}
         {terv.munkalapId && <span>Munkalap: {terv.munkalapId}</span>}
-      </div>
-      {terv.archivalt ? (
-        <ArchivGombok
-          kompakt
-          alany="terv"
-          archivalt
-          ok={terv.archivalasOka}
-          onRestore={szerkeszthet ? () => restoreHetiTervAction(terv.id) : undefined}
-        />
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
+        {szerkeszthet && !terv.archivalt && (
           <SearchSelect
             aria-label="Állapot"
-            className={`${SELECT_CLASS} !h-8 !w-auto`}
+            className={`${SELECT_CLASS} !ml-auto !h-7 !w-auto !text-xs`}
             value={terv.allapot}
-            disabled={!szerkeszthet || pending}
-            onChange={(e) =>
-              futtat(() =>
-                setHetiAllapotAction(terv.id, e.target.value as typeof terv.allapot),
-              )
-            }
+            disabled={pending}
+            onChange={(e) => athelyez(e.target.value as HetiAllapot)}
           >
             {HETI_ALLAPOTOK.map((a) => (
               <option key={a} value={a}>
@@ -289,15 +295,16 @@ function Kartya({
               </option>
             ))}
           </SearchSelect>
-          {szerkeszthet && (
-            <ArchivGombok
-              kompakt
-              alany="terv"
-              archivalt={false}
-              onArchive={(ok) => archiveHetiTervAction(terv.id, ok)}
-            />
-          )}
-        </div>
+        )}
+      </div>
+      {terv.archivalt && (
+        <ArchivGombok
+          kompakt
+          alany="terv"
+          archivalt
+          ok={terv.archivalasOka}
+          onRestore={szerkeszthet ? () => restoreHetiTervAction(terv.id) : undefined}
+        />
       )}
     </div>
   );
@@ -306,7 +313,13 @@ function Kartya({
 const NAPOK = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat", "Vasárnap"];
 
 /** The week's offer surveys by day; each links to its offer. Empty days are left out. */
-function FelmeresNaptar({ felmeresek, hetfo }: { felmeresek: FelmeresDto[]; hetfo: string }) {
+function FelmeresNaptar({
+  felmeresek,
+  hetfo,
+}: {
+  felmeresek: FelmeresDto[];
+  hetfo: string;
+}) {
   const napok = NAPOK.map((nev, i) => {
     const d = new Date(`${hetfo}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + i);
@@ -382,6 +395,18 @@ export function HetiBoard({
   const router = useRouter();
   const [dialog, setDialog] = useState<{ terv?: HetiTervSor } | null>(null);
   const projektNevek = new Map(projektek.map((p) => [p.id, p.azonosito]));
+  const [kereses, setKereses] = useState("");
+  const [projektSzuro, setProjektSzuro] = useState("");
+  const [ma] = useState(maiNap);
+  const keresett = kereses.trim().toLocaleLowerCase("hu-HU");
+  const lathato = tervek
+    .filter((t) => !projektSzuro || t.projektId === projektSzuro)
+    .filter(
+      (t) =>
+        !keresett ||
+        `${t.cim} ${t.leiras ?? ""}`.toLocaleLowerCase("hu-HU").includes(keresett),
+    )
+    .sort((x, y) => PRIO_SULY[x.prioritas] - PRIO_SULY[y.prioritas]);
 
   const href = (
     h: { ev: number; het: number },
@@ -430,6 +455,27 @@ export function HetiBoard({
             </option>
           ))}
         </SearchSelect>
+        <SearchSelect
+          aria-label="Projekt szűrő"
+          className={`${SELECT_CLASS} !w-auto max-w-60`}
+          value={projektSzuro}
+          onChange={(e) => setProjektSzuro(e.target.value)}
+        >
+          <option value="">Minden projekt</option>
+          {projektek.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.azonosito} — {p.nev}
+            </option>
+          ))}
+        </SearchSelect>
+        <Input
+          type="search"
+          aria-label="Keresés a tervek között"
+          placeholder="Keresés…"
+          className="w-44"
+          value={kereses}
+          onChange={(e) => setKereses(e.target.value)}
+        />
         <Button asChild variant="outline" size="sm">
           <Link href={href({ ev, het }, { archivalt: !archivaltakkal })}>
             {archivaltakkal ? "Archiváltak elrejtése" : "Archiváltak mutatása"}
@@ -444,29 +490,30 @@ export function HetiBoard({
 
       <FelmeresNaptar felmeresek={felmeresek} hetfo={hetfo} />
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {HETI_ALLAPOTOK.map((a) => {
-          const oszlop = tervek
-            .filter((t) => t.allapot === a)
-            .sort((x, y) => PRIO_SULY[x.prioritas] - PRIO_SULY[y.prioritas]);
-          return (
-            <div key={a} className="bg-muted/30 flex flex-col gap-2 rounded-lg p-2">
-              <Badge variant={HETI_ALLAPOT_TONES[a]} className="w-fit">
-                {HETI_ALLAPOT_LABELS[a]} · {oszlop.length}
-              </Badge>
-              {oszlop.map((t) => (
-                <Kartya
-                  key={t.id}
-                  terv={t}
-                  szerkeszthet={jogosult(t)}
-                  projektNevek={projektNevek}
-                  onSzerkeszt={() => setDialog({ terv: t })}
-                />
-              ))}
-            </div>
-          );
-        })}
-      </div>
+      <KanbanTabla
+        oszlopok={HETI_ALLAPOTOK.map((a) => ({
+          kulcs: a,
+          cimke: HETI_ALLAPOT_LABELS[a],
+          tone: HETI_ALLAPOT_TONES[a],
+        }))}
+        elemek={lathato}
+        oszlopa={(t) => t.allapot}
+        mozgathato={(t) => jogosult(t) && !t.archivalt}
+        onAthelyez={(t, cel) => setHetiAllapotAction(t.id, cel)}
+        onUj={irhat ? () => setDialog({}) : undefined}
+        ujCimke="Új terv"
+        kartya={(t, { athelyez, pending }) => (
+          <Kartya
+            terv={t}
+            szerkeszthet={jogosult(t)}
+            projektNevek={projektNevek}
+            onSzerkeszt={() => setDialog({ terv: t })}
+            athelyez={athelyez}
+            pending={pending}
+            lejart={t.allapot !== "kesz" && !!t.hatarido && t.hatarido.slice(0, 10) < ma}
+          />
+        )}
+      />
 
       {dialog && (
         <TervDialog
