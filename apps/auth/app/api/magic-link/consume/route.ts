@@ -5,6 +5,7 @@ import {
   PlatformUserModel,
   hashToken,
   resetLockout,
+  markEmailVerified,
 } from "@crm/auth-core/server";
 import { setSessionCookie } from "@/lib/session-cookie";
 
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
       );
     }
 
+    // Opening the mailed link proves the address; sites only link a verified e-mail.
+    await markEmailVerified(user._id);
     await setSessionCookie({ sub: String(user._id), email: user.email });
     return NextResponse.json({ ok: true });
   } catch (e) {

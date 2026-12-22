@@ -38,6 +38,11 @@ services:
       OIDC_CLIENT_ID: ""
       OIDC_CLIENT_SECRET: ""
 
+      # Oldal adminok és partnerfiókok: az auth szolgáltatás címe és a közös gépi kulcs
+      # (openssl rand -hex 32, ugyanaz, mint az `auth` szolgáltatásnál). Üresen: nincs szinkron.
+      SSO_URL: "https://auth.src.co.hu"
+      AUTH_PROVISION_TOKEN: "<AUTH_PROVISION_TOKEN>"
+
       SMTP_HOST: "smtp.forpsi.com"
       SMTP_PORT: "465"
       SMTP_SECURE: "true"
@@ -89,6 +94,8 @@ services:
       AUTH_SECRET: "<AUTH_SECRET>"
       AUTH_SECRETS_ENCRYPTION_KEY: "<AUTH_SECRETS_ENCRYPTION_KEY>"
       AUTH_URL: "https://auth.src.co.hu"
+      # Ugyanaz, mint az erp szolgáltatásnál (min. 32 karakter).
+      AUTH_PROVISION_TOKEN: "<AUTH_PROVISION_TOKEN>"
       SMTP_HOST: "smtp.forpsi.com"
       SMTP_PORT: "465"
       SMTP_USER: "noreply@sironic.hu"

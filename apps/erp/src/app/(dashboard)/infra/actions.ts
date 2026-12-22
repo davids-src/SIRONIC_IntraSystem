@@ -1,5 +1,7 @@
 "use server";
 
+import { oldalAdminokHatterben } from "@/lib/oldal-adminok-hatter";
+import { szinkronizalOldalAdminok } from "@/lib/oldal-adminok";
 import { revalidatePath } from "next/cache";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { infraApi } from "@erp/infra";
@@ -174,13 +176,15 @@ export async function stackModositAction(
   _prev: UrlapAllapot,
   fd: FormData,
 ): Promise<UrlapAllapot> {
-  await requirePermission("infra:stack:write");
+  const user = await requirePermission("infra:stack:write");
   const r = await infraApi.stackModosit(id, {
     tipus: szoveg(fd, "tipus") as "projekt" | "szolgaltatas" | "rendszer" | undefined,
     partnerId: szoveg(fd, "partnerId") ?? null,
     leiras: szoveg(fd, "leiras") ?? "",
   });
   if (!r.ok) return { success: false, message: r.message };
+  // The stack's partner is inherited by its sites.
+  oldalAdminokHatterben({}, user.id);
   frissit(`${TAB}/stackek/${id}`, `${TAB}/stackek`);
   return { success: true, id, message: "Mentve." };
 }
@@ -227,6 +231,7 @@ export type OldalMuveletEredmeny = {
 export async function ujOldalAction(input: OldalInput): Promise<OldalMuveletEredmeny> {
   const user = await requirePermission("infra:oldal:write");
   const r = await infraApi.ujOldal(input, user.id);
+  if (r.ok && r.id) oldalAdminokHatterben({ oldalId: r.id }, user.id);
   if (r.ok)
     frissit(
       `${TAB}/oldalak`,
@@ -242,6 +247,7 @@ export async function modositOldalAction(
 ): Promise<OldalMuveletEredmeny> {
   const user = await requirePermission("infra:oldal:write");
   const r = await infraApi.modositOldal(id, patch, user.id);
+  if (r.ok) oldalAdminokHatterben({ oldalId: id }, user.id);
   if (r.ok) frissit(`${TAB}/oldalak`, `${TAB}/oldalak/${id}`, `${TAB}/stackek`);
   return { success: r.ok, message: r.message, id: r.id, lepesek: r.lepesek };
 }
@@ -508,4 +514,22 @@ export async function probaHozzaferesAction(id: string): Promise<MuveletAllapot>
   await requirePermission("infra:hozzaferes:read");
   const r = await infraApi.hozzaferesProba(id);
   return { success: r.ok, message: r.uzenet };
+}
+
+/** Sends every site its admin list (and invites new accounts): the backfill button. */
+export async function oldalAdminokSzinkronAction(): Promise<MuveletAllapot> {
+  const user = await requirePermission("infra:oldal:write");
+  const r = await szinkronizalOldalAdminok({}, user.id);
+  if (!r.beallitva)
+    return {
+      success: false,
+      message: "Nincs beállítva: SSO_URL és AUTH_PROVISION_TOKEN szükséges.",
+    };
+  const reszek = [`${r.kesz} oldal frissítve, ${r.meghivott} meghívó elküldve.`];
+  if (r.regi.length)
+    reszek.push(
+      `Frissítendő oldal (ERP admin addig nem kerül fel): ${r.regi.join(", ")}.`,
+    );
+  reszek.push(...r.hibak);
+  return { success: r.hibak.length === 0, message: reszek.join(" ") };
 }

@@ -22,6 +22,8 @@ const platformUserSchema = defineSchema(
       confirmed_at: { type: Date, default: null },
     },
     recovery_codes_hashes: { type: [String], default: [] },
+    /** Set once the set-password invitation went out, so a repeated sync never mails again. */
+    invited_at: { type: Date, default: null },
     magic_token_hash: { type: String, default: null, index: true, sparse: true },
     magic_token_expires: { type: Date, default: null },
     reset_token_hash: { type: String, default: null, index: true, sparse: true },

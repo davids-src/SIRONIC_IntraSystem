@@ -1,5 +1,6 @@
 "use server";
 
+import { oldalAdminokHatterben } from "@/lib/oldal-adminok-hatter";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
@@ -116,6 +117,7 @@ export async function createUserAction(
       isActive: parsed.data.isActive,
     });
 
+    oldalAdminokHatterben({}, user._id.toString());
     revalidatePath("/admin/users");
     return { success: true, message: "Felhasználó létrehozva.", id: user._id.toString() };
   } catch (e) {
@@ -176,6 +178,7 @@ export async function updateUserAction(
   }
 
   await user.save();
+  oldalAdminokHatterben({}, current.id);
 
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${userId}`);

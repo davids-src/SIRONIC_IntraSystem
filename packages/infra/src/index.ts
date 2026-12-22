@@ -1,5 +1,8 @@
 export { infraApi } from "./api";
 export type {
+  AdminCel,
+  AdminKapcsolat,
+  OldalAdmin,
   InfraResult,
   EsemenySor,
   IntegracioDetail,

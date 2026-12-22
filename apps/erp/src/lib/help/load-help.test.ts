@@ -181,6 +181,8 @@ describe("load-help integration", () => {
     expect(slugs(["infra:stack:read"])).toContain("infra-stackek");
     expect(slugs(["infra:stack:read"])).not.toContain("infra-oldalak");
     expect(slugs(["infra:oldal:read"])).toContain("infra-oldalak");
+    expect(slugs(["infra:oldal:read"])).toContain("infra-oldal-adminok");
+    expect(slugs(["infra:stack:read"])).not.toContain("infra-oldal-adminok");
     expect(slugs(["infra:integracio:read"])).toContain("infra-integraciok");
     expect(slugs(["infra:webhely:read"])).toContain("infra-webhelyek");
     expect(slugs(["infra:stack:read"])).not.toContain("infra-webhelyek");
