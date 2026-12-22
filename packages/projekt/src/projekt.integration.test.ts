@@ -74,6 +74,24 @@ describe("projekt lifecycle", () => {
     expect(szurt.data.map((p) => [p._id, p.keso])).toEqual([[keso, "igen"]]);
   });
 
+  it("a project due today is not overdue yet", async () => {
+    const a = await felhasznalo("Admin");
+    const nap = (eltolas: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + eltolas);
+      const ket = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${ket(d.getMonth() + 1)}-${ket(d.getDate())}`;
+    };
+    await ujProjekt(a, { hatarido: nap(0) });
+    const tegnapi = await ujProjekt(a, { hatarido: nap(-1) });
+    const szurt = await projektApi.listProjektek(
+      { page: 1, pageSize: 10, filters: { keso: "igen" } },
+      staff(),
+    );
+    expect(szurt.data.map((p) => [p._id, p.keso])).toEqual([[tegnapi, "igen"]]);
+    expect((await projektApi.getOsszegzes()).keso).toBe(1);
+  });
+
   it("status moves, closing blocked by open required checklist items", async () => {
     const a = await felhasznalo("Admin");
     const id = await ujProjekt(a);
