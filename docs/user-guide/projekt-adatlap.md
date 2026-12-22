@@ -21,6 +21,8 @@ A **Látható a partnernek** kapcsolóval állítod, hogy a projekt megjelenjen-
 
 Ha a projekt [ajánlatból készült](/help/projekt-lista) vagy ahhoz lett kapcsolva, az ajánlat fizetési ütemterve, számlái és fedezete a projekthez számít a [Projektek pénzügye](/help/penzugy-projektek) és az [Eredménykimutatás](/help/penzugy-eredmeny) oldalon. A projektre rögzített [költségek](/help/projekt-koltsegek) és a projekthez rendelt NAV-számlák a projekt költségei.
 
+Ajánlat nélküli projektnél a **Kifizetés** résznél a kapott bruttó összeg és a fizetés napja jelölhető, ha a pénz számla nélkül érkezett meg (lásd [Cash flow](/help/cash-flow)).
+
 ## Anyagigény
 
 A projekthez szükséges anyagok listája, a készletfoglalás és a megrendelés külön fejezetben: [Projekt anyagigénye](/help/projekt-anyaglista).

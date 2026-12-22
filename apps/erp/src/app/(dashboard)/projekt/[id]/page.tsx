@@ -6,6 +6,7 @@ import { projektApi, projektKapcsolatApi } from "@erp/projekt";
 import { ertekesitesCashflowApi } from "@erp/ertekesites";
 import { ERTEKESITES_PERMISSIONS } from "@erp/ertekesites/client";
 import { UtemezesForm } from "@/components/penzugy/utemezes-form";
+import { KifizetesForm } from "@/components/penzugy/kifizetes-form";
 import {
   PROJEKT_ALLAPOT_LABELS,
   PROJEKT_ALLAPOT_TONES,
@@ -65,10 +66,13 @@ export default async function ProjektAdatlapPage({
     hasPermission(PENZUGY_PERMISSIONS.read),
     hasPermission(ERTEKESITES_PERMISSIONS.ajanlatRead),
   ]);
-  const utemterv =
+  const [utemterv, kifizetes] =
     latCashflow && !ajanlatId
-      ? await ertekesitesCashflowApi.getUtemezes("projekt", id)
-      : [];
+      ? await Promise.all([
+          ertekesitesCashflowApi.getUtemezes("projekt", id),
+          ertekesitesCashflowApi.getKifizetes("projekt", id),
+        ])
+      : [[], null];
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:gap-5 md:p-6">
@@ -133,6 +137,11 @@ export default async function ProjektAdatlapPage({
                 penznem="HUF"
                 fazisok={projekt.fazisok.map((f) => ({ value: f.id, label: f.nev }))}
               />
+            </Section>
+          )}
+          {!ajanlatId && latCashflow && szerkeszthet && (
+            <Section title="Kifizetés" mode="editable">
+              <KifizetesForm forras="projekt" forrasId={id} kifizetes={kifizetes} />
             </Section>
           )}
           <Section title="Fázisok" mode={szerkeszthet ? "editable" : "readonly"}>

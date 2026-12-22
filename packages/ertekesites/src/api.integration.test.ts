@@ -5,6 +5,7 @@ import { createTestMongo } from "@erp/test-utils/mongo-memory";
 import { connectDB } from "@erp/db-core";
 import { clearDomainEventListenersForTests, onDomainEvent } from "@erp/core";
 import { ertekesitesApi } from "./api";
+import { ertekesitesCashflowApi } from "./cashflow-api";
 import { ERTEKESITES_PERMISSIONS as P, type Szereplo } from "./constants";
 import {
   ajanlatSchema,
@@ -657,5 +658,27 @@ describe("Felmérés", () => {
       felmeresSchema.safeParse({ datum: "2026-12-22", kezdetIdo: "10:00", vegIdo: "" })
         .success,
     ).toBe(true);
+  });
+});
+
+describe("kifizetettnek jelölés", () => {
+  const jelol = (forras: "ajanlat" | "projekt", adat: unknown) =>
+    ertekesitesCashflowApi.mentKifizetes(forras, "x1", adat, szereplo.id, "2026-12-22");
+
+  it("ment, módosít és töröl; jövőbeli nap és hiányzó projekt összeg nem adható", async () => {
+    expect((await jelol("ajanlat", { nap: "2026-12-23" })).ok).toBe(false);
+    expect((await jelol("projekt", { nap: "2026-12-01" })).ok).toBe(false);
+    expect(await jelol("ajanlat", { nap: "2026-12-01", osszeg: 5 })).toEqual({
+      ok: true,
+    });
+    await jelol("ajanlat", { nap: "2026-12-02" });
+    await jelol("projekt", { nap: "2026-12-03", osszeg: 1270 });
+    expect(await ertekesitesCashflowApi.getKifizetes("ajanlat", "x1")).toMatchObject({
+      nap: "2026-12-02",
+      osszeg: undefined,
+    });
+    expect(await ertekesitesCashflowApi.listKifizetesek()).toHaveLength(2);
+    await jelol("ajanlat", null);
+    expect(await ertekesitesCashflowApi.getKifizetes("ajanlat", "x1")).toBeNull();
   });
 });

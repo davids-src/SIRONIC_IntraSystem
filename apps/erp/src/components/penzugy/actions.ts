@@ -5,11 +5,13 @@ import { requirePermission } from "@erp/auth";
 import { ertekesitesCashflowApi } from "@erp/ertekesites";
 import {
   ERTEKESITES_PERMISSIONS as E,
+  type Kifizetes,
   type UtemezesForras,
   type UtemezesTetel,
 } from "@erp/ertekesites/client";
 import { projektKapcsolatApi } from "@erp/projekt";
 import { PROJEKT_PERMISSIONS as P } from "@erp/projekt/client";
+import { budapestNap } from "@erp/lib/utils";
 
 export type PenzugyEredmeny = { success: boolean; message: string };
 
@@ -32,6 +34,30 @@ export async function utemezesMentesAction(
   if (forras === "ajanlat") frissit(forrasId);
   else frissit(undefined, forrasId);
   return { success: true, message: "Fizetési ütemterv mentve." };
+}
+
+export async function kifizetesMentesAction(
+  forras: UtemezesForras,
+  forrasId: string,
+  adat: Kifizetes | null,
+): Promise<PenzugyEredmeny> {
+  const user = await requirePermission(
+    forras === "ajanlat" ? E.ajanlatWrite : P.projektWrite,
+  );
+  const r = await ertekesitesCashflowApi.mentKifizetes(
+    forras,
+    forrasId,
+    adat,
+    user.id,
+    budapestNap(new Date()),
+  );
+  if (!r.ok) return { success: false, message: r.message };
+  if (forras === "ajanlat") frissit(forrasId);
+  else frissit(undefined, forrasId);
+  return {
+    success: true,
+    message: adat ? "Kifizetettnek jelölve." : "A jelölés törölve.",
+  };
 }
 
 export async function projektKapcsolasAction(

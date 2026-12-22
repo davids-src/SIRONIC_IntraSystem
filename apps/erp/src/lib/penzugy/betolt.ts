@@ -24,6 +24,7 @@ async function bemenet() {
   const [
     ajanlatok,
     utemezesek,
+    kifizetesek,
     projektek,
     koltsegek,
     szamlak,
@@ -37,6 +38,7 @@ async function bemenet() {
   ] = await Promise.all([
     ertekesitesCashflowApi.listAjanlatok(),
     ertekesitesCashflowApi.listUtemezesek(),
+    ertekesitesCashflowApi.listKifizetesek(),
     projektKapcsolatApi.list(),
     projektKapcsolatApi.listKoltsegek(),
     bizonylatCashflowApi.listSzamlak(),
@@ -51,6 +53,7 @@ async function bemenet() {
   return {
     ajanlatok,
     utemezesek,
+    kifizetesek,
     projektek,
     koltsegek,
     szamlak,
@@ -133,6 +136,7 @@ export async function betoltEredmeny(most = new Date()) {
       ajanlatok: b.ajanlatok,
       projektek: b.projektek,
       eszkozok: b.eszkozok,
+      mozgasok: cashflow.mozgasok,
     } satisfies EredmenyBemenet,
     mozgasok: cashflow.mozgasok,
     maiEgyenleg: huf?.alap ? huf.maiEgyenleg : null,
