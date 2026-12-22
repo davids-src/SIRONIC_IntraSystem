@@ -15,6 +15,9 @@ const bodySchema = z.object({
       z.object({
         email: z.string().email(),
         displayName: z.string().max(200).nullish(),
+        /** bcrypt hash of the person's partner portal password. */
+        passwordHash: z.string().max(100).nullish(),
+        invite: z.boolean().optional(),
       }),
     )
     .max(500),
@@ -39,7 +42,10 @@ export async function POST(req: Request) {
   await connectAuthDb();
   const users = [];
   for (const u of parsed.data.users) {
-    const account = await ensureProvisionedAccount(u.email, u.displayName ?? null);
+    const account = await ensureProvisionedAccount(u.email, u.displayName ?? null, {
+      portalPasswordHash: u.passwordHash,
+      invite: u.invite,
+    });
     let invited = false;
     let inviteFailed = false;
     if (account.inviteToken) {

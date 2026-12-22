@@ -23,6 +23,10 @@ A meghívó 7 napig érvényes, és csak egyszer használható. Lejárt meghív�
 Add meg az e-mail címedet és a jelszavadat. Öt egymás utáni hibás jelszó után a fiók **15 percre zárolódik**;
 ezután újra próbálkozhatsz. Letiltott fiókkal nem lehet belépni — ilyenkor fordulj a céged adminisztrátorához.
 
+## Belépés SIRONIC fiókkal
+
+A **Belépés SIRONIC fiókkal** gombbal a központi SIRONIC belépésen keresztül is beléphetsz (ha a gomb megjelenik). Ez csak meglévő, meghívott portál fiókkal működik, ugyanazzal az e-mail címmel. A SIRONIC fiók jelszava a portáljelszavad, kivéve ha a központi belépési oldalon külön jelszót állítottál be.
+
 ## Elfelejtett jelszó
 
 A belépési oldalon az **Elfelejtett jelszó** hivatkozásra kattintva add meg az e-mail címedet. Ha szerepel a
@@ -38,4 +42,4 @@ A jobb felső sarokban a **Kilépés** gombbal.
 - [Áttekintés](index.md)
 - [Csapat és hozzáférések](csapat.md)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

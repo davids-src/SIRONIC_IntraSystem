@@ -53,7 +53,7 @@ Azt, hogy a partner felhasználói melyik portál menüket látják, a partner a
 
 ## Belépés a partner weboldalának admin felületére
 
-Ha a partnernek van SIRONIC felületű oldala, az aktív és meghívott portál felhasználók annak admin felületéhez is hozzáférést és külön SIRONIC fiókot kapnak (külön meghívó e-mailben). A fiók letiltása ezt a hozzáférést is megszünteti. Részletek: [Oldalak adminjai és partnerfiókok](/help/infra-oldal-adminok).
+Ha a partnernek van SIRONIC felületű oldala, a partner adminisztrátorai automatikusan hozzáférnek az admin felületéhez, a többi munkatársnak pedig ők adhatnak hozzáférést a portál **Weboldalak** menüjében. Külön regisztráció nincs: a SIRONIC fiók a portál jelszavát használja. A fiók letiltása ezt a hozzáférést is megszünteti. Részletek: [Oldalak adminjai és partnerfiókok](/help/infra-oldal-adminok).
 
 ## Kapcsolódó fejezetek
 

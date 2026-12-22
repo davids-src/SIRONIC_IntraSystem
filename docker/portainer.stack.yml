@@ -42,6 +42,8 @@ services:
       # (openssl rand -hex 32, ugyanaz, mint az `auth` szolgáltatásnál). Üresen: nincs szinkron.
       SSO_URL: "https://auth.src.co.hu"
       AUTH_PROVISION_TOKEN: "<AUTH_PROVISION_TOKEN>"
+      # A partner portál ezzel kéri az oldalak admin listájának frissítését (min. 32 karakter).
+      PORTAL_SYNC_TOKEN: "<PORTAL_SYNC_TOKEN>"
 
       SMTP_HOST: "smtp.forpsi.com"
       SMTP_PORT: "465"
@@ -128,6 +130,15 @@ services:
       APP_URL: "https://portal.sironic.eu"
       # Az ERP AUTH_SECRET-jétől KÜLÖNBÖZŐ, min. 32 karakter.
       PORTAL_AUTH_SECRET: "<PORTAL_AUTH_SECRET>"
+
+      # Oldal-hozzáférések: az ERP belső címe és ugyanaz a token, mint az `erp` szolgáltatásban.
+      ERP_INTERNAL_URL: "http://erp:3000"
+      PORTAL_SYNC_TOKEN: "<PORTAL_SYNC_TOKEN>"
+      # "Belépés SIRONIC fiókkal": OIDC kliens az auth-ban, redirect URI:
+      # https://portal.sironic.eu/api/auth/sironic/callback (üresen nincs gomb).
+      OIDC_ISSUER: ""
+      OIDC_CLIENT_ID: ""
+      OIDC_CLIENT_SECRET: ""
 
       SMTP_HOST: "smtp.forpsi.com"
       SMTP_PORT: "465"

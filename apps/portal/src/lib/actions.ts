@@ -2,9 +2,11 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { bizonylatApi } from "@erp/bizonylat";
 import {
+  PORTAL_PERMISSIONS,
   acceptPortalInvitation,
   listPortalMemberships,
   portalLogin,
@@ -17,15 +19,19 @@ import {
   startPortalSession,
   switchPortalPartner,
 } from "./portal-nezo";
+import { can } from "./nezo";
 import {
   portalCsapattagAktiv,
   portalCsapattagSzerepkor,
   portalHibajegyHozzaszol,
   portalHibajegyLetrehoz,
+  portalHozzaferesAd,
+  portalHozzaferesVisszavon,
   portalIgazolasElfogad,
   portalIgazolasElutasit,
   portalMeghiv,
 } from "./portal-api";
+import { kerOldalSzinkront } from "./erp-szinkron";
 import { belepesLimiter, clientKey, igazolasDontesLimiter } from "./rate-limit";
 
 export type ActionResult =
@@ -36,6 +42,13 @@ const TOO_MANY = "Túl sok próbálkozás. Kérjük, várjon egy kicsit, majd pr
 
 async function limited(limiter: typeof belepesLimiter): Promise<boolean> {
   return !limiter.hit(clientKey(await headers())).ok;
+}
+
+/** After the response: passwords and people reach the sites without holding up the user. */
+function oldalakHatterben(partnerIds: string[]): void {
+  after(async () => {
+    for (const id of partnerIds) await kerOldalSzinkront(id);
+  });
 }
 
 // ── Authentication ──────────────────────────────────────────────────────────────
@@ -83,6 +96,8 @@ export async function acceptInviteAction(formData: FormData): Promise<ActionResu
   );
   if (!r.ok) return { ok: false, message: r.message };
   await startPortalSession(r.identity);
+  const tagsagok = await listPortalMemberships(r.identity.portalUserId);
+  oldalakHatterben(tagsagok.map((m) => m.partnerId));
   redirect("/");
 }
 
@@ -102,6 +117,7 @@ export async function resetPasswordAction(formData: FormData): Promise<ActionRes
     return { ok: false, message: "A két jelszó nem egyezik." };
   const r = await resetPortalPassword(str(formData, "token"), str(formData, "password"));
   if (!r.ok) return { ok: false, message: r.message };
+  oldalakHatterben(r.partnerIds);
   return { ok: true, message: "A jelszó módosítva. Most már beléphet." };
 }
 
@@ -166,6 +182,7 @@ export async function inviteColleagueAction(formData: FormData): Promise<ActionR
     rolak: [str(formData, "szerepkor") || "partner-viewer"],
   });
   if (!r.ok) return { ok: false, message: r.message };
+  oldalakHatterben([nezo.partnerId]);
   revalidatePath("/csapat");
   return {
     ok: true,
@@ -185,6 +202,7 @@ export async function toggleColleagueAction(formData: FormData): Promise<ActionR
     str(formData, "aktiv") === "1",
   );
   if (!r.ok) return { ok: false, message: r.message };
+  oldalakHatterben([nezo.partnerId]);
   revalidatePath("/csapat");
   return { ok: true };
 }
@@ -195,8 +213,54 @@ export async function setColleagueRoleAction(formData: FormData): Promise<Action
     str(formData, "szerepkor"),
   ]);
   if (!r.ok) return { ok: false, message: r.message };
+  oldalakHatterben([nezo.partnerId]);
   revalidatePath("/csapat");
   return { ok: true, message: "Szerepkör módosítva." };
+}
+
+// ── Oldal-hozzáférések ──────────────────────────────────────────────────────────
+
+/** The change is saved either way; say whether the site already has it. */
+async function oldalraKuld(partnerId: string): Promise<ActionResult> {
+  const kesz = await kerOldalSzinkront(partnerId);
+  revalidatePath("/oldalak");
+  return {
+    ok: true,
+    message: kesz
+      ? "Mentve, az oldal megkapta."
+      : "Mentve, de az oldalra még nem került fel. Később automatikusan újrapróbáljuk.",
+  };
+}
+
+export async function grantSiteAccessAction(formData: FormData): Promise<ActionResult> {
+  const nezo = await getPortalNezo();
+  const r = await portalHozzaferesAd(
+    nezo,
+    str(formData, "oldalId"),
+    str(formData, "userId"),
+    str(formData, "szerep"),
+  );
+  if (!r.ok) return { ok: false, message: r.message };
+  return oldalraKuld(nezo.partnerId);
+}
+
+export async function revokeSiteAccessAction(formData: FormData): Promise<ActionResult> {
+  const nezo = await getPortalNezo();
+  const r = await portalHozzaferesVisszavon(
+    nezo,
+    str(formData, "oldalId"),
+    str(formData, "userId"),
+  );
+  if (!r.ok) return { ok: false, message: r.message };
+  return oldalraKuld(nezo.partnerId);
+}
+
+export async function retrySiteSyncAction(): Promise<ActionResult> {
+  const nezo = await getPortalNezo();
+  if (!can(nezo, PORTAL_PERMISSIONS.accessManage))
+    return { ok: false, message: "Ehhez nincs jogosultsága." };
+  if (await limited(belepesLimiter)) return { ok: false, message: TOO_MANY };
+  return oldalraKuld(nezo.partnerId);
 }
 
 // ── Public magic link (no login): the one-time token is the credential ──────────

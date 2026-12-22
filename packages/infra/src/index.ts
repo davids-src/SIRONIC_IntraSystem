@@ -7,6 +7,8 @@ export type {
   EsemenySor,
   IntegracioDetail,
   OldalEredmeny,
+  OldalHozzaferes,
+  PortalOldalHozzaferes,
   PortalOldal,
   Attekintes,
   KonteinerProblema,

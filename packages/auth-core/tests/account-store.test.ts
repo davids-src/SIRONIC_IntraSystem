@@ -8,7 +8,7 @@ import {
   requestPasswordReset,
   setPasswordWithToken,
 } from "../src/account-store";
-import { verifyPassword } from "../src/password";
+import { hashPassword, verifyPassword } from "../src/password";
 
 let mongod: MongoMemoryServer;
 
@@ -58,6 +58,29 @@ describe("provisioned accounts", () => {
     expect((await ensureProvisionedAccount("off@partner.hu")).inviteToken).toBeNull();
     expect(await requestPasswordReset("off@partner.hu")).toBeNull();
     expect(await requestPasswordReset("nobody@partner.hu")).toBeNull();
+  });
+
+  it("follows the portal password until one is set here", async () => {
+    const email = "portal@partner.hu";
+    const sync = (portalPasswordHash?: string) =>
+      ensureProvisionedAccount(email, null, { portalPasswordHash, invite: false });
+    const works = async (pw: string) =>
+      verifyPassword(pw, (await load(email))!.password_hash!);
+
+    expect((await sync()).inviteToken).toBeNull();
+    await sync("not-a-hash");
+    expect((await load(email))!.password_hash).toBeNull();
+
+    await sync(await hashPassword("portal-pass-1"));
+    expect(await works("portal-pass-1")).toBe(true);
+    expect((await load(email))!.email_verified_at).toBeInstanceOf(Date);
+    await sync(await hashPassword("portal-pass-2"));
+    expect(await works("portal-pass-2")).toBe(true);
+
+    const token = (await requestPasswordReset(email))!;
+    await setPasswordWithToken(email, token, "own-password-1");
+    await sync(await hashPassword("portal-pass-3"));
+    expect(await works("own-password-1")).toBe(true);
   });
 
   it("does not issue reset links back to back", async () => {

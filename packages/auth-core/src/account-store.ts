@@ -17,6 +17,7 @@ type AccountLean = {
   display_name: string | null;
   status: string;
   password_hash: string | null;
+  password_source?: string | null;
   invited_at: Date | null;
   reset_token_expires: Date | null;
 };
@@ -35,18 +36,42 @@ async function issuePasswordToken(id: unknown, ttlMs: number): Promise<string> {
   return token;
 }
 
+const BCRYPT = /^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/;
+
 /**
- * Makes sure an account exists. `inviteToken` is returned only the first time an active account
+ * Makes sure an account exists. `portalPasswordHash` (from the partner portal, where the person
+ * set it through a mailed link, which also proves the address) is taken over unless the account
+ * already has a password of its own. `invite: false` sends no set-password link. `inviteToken` is returned only the first time an active account
  * without a password is seen; the caller mails it and then calls `markInvited`.
  */
 export async function ensureProvisionedAccount(
   email: string,
   displayName: string | null = null,
+  opts: { portalPasswordHash?: string | null; invite?: boolean } = {},
 ): Promise<{ id: string; email: string; created: boolean; inviteToken: string | null }> {
   const before = await byEmail(email);
   await findOrCreatePlatformUserByEmail(email, displayName);
-  const user = (await byEmail(email))!;
-  const needsInvite = user.status === "active" && !user.password_hash && !user.invited_at;
+  let user = (await byEmail(email))!;
+  const hash = opts.portalPasswordHash;
+  if (
+    hash &&
+    BCRYPT.test(hash) &&
+    hash !== user.password_hash &&
+    user.status === "active" &&
+    (!user.password_hash || user.password_source === "portal")
+  ) {
+    await PlatformUserModel.updateOne(
+      { _id: user._id },
+      { $set: { password_hash: hash, password_source: "portal", ...resetLockout() } },
+    );
+    await markEmailVerified(user._id);
+    user = (await byEmail(email))!;
+  }
+  const needsInvite =
+    opts.invite !== false &&
+    user.status === "active" &&
+    !user.password_hash &&
+    !user.invited_at;
   return {
     id: String(user._id),
     email: user.email,
@@ -93,7 +118,7 @@ export async function setPasswordWithToken(
       status: "active",
     },
     {
-      $set: { password_hash, ...resetLockout() },
+      $set: { password_hash, password_source: null, ...resetLockout() },
       $unset: { reset_token_hash: "", reset_token_expires: "" },
     },
     { new: true },

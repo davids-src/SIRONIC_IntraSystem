@@ -288,3 +288,12 @@ export const REGI_ESEMENY_LABELS: Record<string, string> = {
   admin_sync: "Admin szinkron",
   note: "Megjegyzés",
 };
+
+/** Roles a partner can give on its own site (never `owner`). */
+export const OLDAL_SZEREPEK = ["admin", "editor", "viewer"] as const;
+export type OldalSzerep = (typeof OLDAL_SZEREPEK)[number];
+export const OLDAL_SZEREP_LABELS: Record<OldalSzerep, string> = {
+  admin: "Adminisztrátor",
+  editor: "Szerkesztő",
+  viewer: "Megtekintő",
+};

@@ -370,6 +370,52 @@ describe("sites follow the partner, never another partner's", () => {
   });
 });
 
+describe("access to the sites' admin", () => {
+  const ssoOn = (p: "A" | "B") =>
+    InfraOldal.updateOne({ _id: seed[p].telepites }, { $set: { sso: true } });
+
+  it("a partner grants and revokes on its own site only, to its own people", async () => {
+    await ssoOn("A");
+    await ssoOn("B");
+    const grant = (nezo: PortalNezo, oldal: string, kolléga: string) =>
+      api.portalHozzaferesAd(nezo, oldal, kolléga, "editor");
+
+    expect((await grant(nezoA, seed.B.telepites, seed.A.kolléga)).ok).toBe(false);
+    expect((await grant(nezoA, seed.A.telepites, seed.B.kolléga)).ok).toBe(false);
+    expect((await grant(nezoB, seed.B.telepites, seed.B.kolléga)).ok).toBe(true);
+    expect(
+      (await api.portalHozzaferesVisszavon(nezoA, seed.B.telepites, seed.B.kolléga)).ok,
+    ).toBe(false);
+    expect((await grant(nezoA, seed.A.telepites, seed.A.kolléga)).ok).toBe(true);
+
+    const a = (await api.portalHozzaferesek(nezoA))!.oldalak;
+    expect(a.map((o) => o.oldalId)).toEqual([seed.A.telepites]);
+    expect(a[0]).toMatchObject({
+      fuggoben: true,
+      hozzaferesek: [{ portalUserId: seed.A.kolléga, szerep: "editor" }],
+    });
+    expect([...(await api.portalSajatAdminCimek(nezoA)).keys()]).toEqual([
+      seed.A.telepites,
+    ]);
+
+    await api.portalHozzaferesVisszavon(nezoA, seed.A.telepites, seed.A.kolléga);
+    expect((await api.portalHozzaferesek(nezoA))!.oldalak[0]!.hozzaferesek).toEqual([]);
+  });
+
+  it("needs the permission, and offers no `owner` role", async () => {
+    await ssoOn("A");
+    const viewer = buildPortalNezo(identity("partner-A", seed.A.kolléga, false));
+    expect(await api.portalHozzaferesek(viewer)).toBeNull();
+    expect(
+      (await api.portalHozzaferesAd(viewer, seed.A.telepites, seed.A.kolléga, "admin"))
+        .ok,
+    ).toBe(false);
+    expect(
+      (await api.portalHozzaferesAd(nezoA, seed.A.telepites, seed.A.kolléga, "owner")).ok,
+    ).toBe(false);
+  });
+});
+
 describe("permissions of the portal roles", () => {
   it("a viewer cannot create tickets, comment, decide certificates or manage the team", async () => {
     expect(

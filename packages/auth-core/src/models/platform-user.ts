@@ -14,6 +14,8 @@ const platformUserSchema = defineSchema(
     },
     /** null when the account is passkey-only */
     password_hash: { type: String, default: null },
+    /** "portal": the password follows the partner portal's, until one is set here. */
+    password_source: { type: String, default: null },
     failed_login_count: { type: Number, required: true, default: 0 },
     locked_until: { type: Date, default: null },
     totp: {

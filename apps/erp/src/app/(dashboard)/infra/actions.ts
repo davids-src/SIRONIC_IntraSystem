@@ -533,3 +533,15 @@ export async function oldalAdminokSzinkronAction(): Promise<MuveletAllapot> {
   reszek.push(...r.hibak);
   return { success: r.hibak.length === 0, message: reszek.join(" ") };
 }
+
+/** Staff removal of a grant a partner gave on its portal. */
+export async function partnerHozzaferesVisszavonAction(
+  oldalId: string,
+  portalUserId: string,
+): Promise<MuveletAllapot> {
+  const user = await requirePermission("infra:oldal:write");
+  await infraApi.hozzaferesTorol(oldalId, portalUserId);
+  oldalAdminokHatterben({ oldalId }, user.id);
+  revalidatePath(`/infra/oldalak/${oldalId}`);
+  return { success: true, message: "Visszavonva." };
+}
