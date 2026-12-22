@@ -42,6 +42,7 @@ const SOROK: Sor[] = [
   { cimke: "Záró egyenleg", ertek: (h) => h.zaro, erosen: true, egyenleg: true },
   { cimke: "Bevétel fedezete (nettó)", ertek: (h) => h.varhatoFedezet },
   { cimke: "Ismeretlen fedezetű bevétel", ertek: (h) => h.fedezetNelkul, rejtheto: true },
+  { cimke: "Ebből becslés (nincs ütemterv)", ertek: (h) => h.becsult, rejtheto: true },
   { cimke: "Lejárt bevétel", ertek: (h) => h.lejart, rejtheto: true },
   { cimke: "Lejárt kiadás", ertek: (h) => h.lejartKiadas, rejtheto: true },
   { cimke: "Függő ajánlatok (nincs benne fent)", ertek: (h) => h.fuggo, rejtheto: true },

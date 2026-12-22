@@ -25,12 +25,23 @@ permissions:
 
 1. **Kimenő számla**: a fizetési határidő napján; a kifizetett a fizetés napján. A piszkozat is látszik.
 2. **Fizetési ütemterv**: ami még nincs kiszámlázva. A kiszámlázott összeg a legkorábbi részletekből levonódik.
-3. **Lezárt munka**: ha az elfogadott ajánlat minden projektje le van zárva és nincs fizetési ütemterv, a ki nem számlázott hátralék **a lezárás napján kifizetettnek** számít. A kezdő egyenleg napján vagy előtte lezárt munka már benne van az egyenlegben, a későbbi hozzáadódik.
+3. **Lezárt munka**: ha az elfogadott ajánlat minden projektje le van zárva és nincs fizetési ütemterv, a ki nem számlázott hátralék **a lezárás napján kifizetettnek** számít, „Feltételezett” jelzéssel. A kezdő egyenleg napján vagy előtte lezárt munka már benne van az egyenlegben, a későbbi hozzáadódik. Ha a pénz más napon érkezett, jelöld kifizetettnek a valós dátummal (lásd lent).
 4. **Becslés**: minden más esetben ütemterv nélkül a hátralék az elfogadás után 30 nappal.
 5. **Szállítói (NAV) számla**: a fizetési határidő napján (határidő nélkül kiállítás + 8 nap).
 6. **Projektköltség**: **bruttó** összeggel (nettó × a költségnél megadott ÁFA-kulcs). A kifizetett a fizetés napján, a még ki nem fizetett a költség napján. A típus adja a kategóriát: anyag → „Projekt anyag”, üzemanyag / parkolás / autópálya / szállás → „Utazás”, egyéb → „Egyéb kiadás”. A régebben, ÁFA-kulcs nélkül rögzített költségnél a rendszer 27 %-ot és a költség napján történt fizetést **feltételez** — ezt a költség szerkesztésével pontosíthatod.
 7. **Egyedi és ismétlődő tételek**: lásd [Kiadások és tételek](/help/penzugy-tetelek).
 8. **ÁFA becslés**: lásd lent.
+
+A becsült tételek sárga „Becslés (nincs ütemterv)” jelzést kapnak, az összesítőben pedig az **Ebből becslés** sor mutatja, a bevételből mennyi nem biztos.
+
+## Kifizetettnek jelölés
+
+Ha a pénz számla nélkül (vagy a rendszeren kívüli számlára) már megérkezett, nem kell számlát újra kiállítani:
+
+- **elfogadott ajánlatnál** az ajánlat adatlapján, a **Kifizetés** résznél add meg a fizetés napját, majd kattints a **Kifizetve** gombra; a ki nem számlázott hátralék számít befolytnak;
+- **ajánlat nélküli projektnél** a projekt adatlapján a nap mellé a kapott **bruttó** összeget is add meg.
+
+A jelölt összeg kikerül az előrejelzésből, a megadott napon befolyt pénz lesz (a fizetési ütemterv helyett), és megjelenik az [Eredménykimutatás](/help/penzugy-eredmeny) árbevételében. A jövőbeli nap nem adható meg; a **Jelölés törlése** visszaállítja az előrejelzést. A kiállított, de még ki nem fizetett számlát ez nem érinti.
 
 Ami le van járva és nincs fizetettnek jelölve, az az első hétben marad, „Lejárt” jelzéssel.
 

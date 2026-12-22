@@ -175,6 +175,35 @@ describe("profit report", () => {
   });
 });
 
+describe("work settled without an invoice", () => {
+  const mozgas = {
+    nap: "2027-02-10",
+    penznem: "HUF",
+    osszeg: 635_000,
+    netto: 500_000,
+    irany: "bevetel" as const,
+    kategoria: "vevo" as const,
+    fajta: "beerkezett" as const,
+    fizetve: true,
+    lejart: false,
+    fuggoben: false,
+    fedezet: null,
+    partnerNev: "Acme",
+    megnevezes: "AJ-1",
+    href: "/ertekesites/ajanlatok/a1",
+    projektId: "p1",
+    ajanlatId: "a1",
+  };
+
+  it("is revenue on the day of payment, and leaves the backlog", () => {
+    const b = { ...adat, mozgasok: [mozgas] };
+    const [, feb] = eredmenySorok(b, eredmenyIdoszakok("honap", 2027));
+    expect(feb!.arbevetel).toBe(1_000_000);
+    expect(projektEredmenyek(b)[0]!.arbevetel).toBe(1_000_000);
+    expect(kpik({ ...b, maiEgyenleg: null }).backlog).toBe(0);
+  });
+});
+
 describe("per project", () => {
   it("shows revenue, cost by type, profit and the offer's plan", () => {
     expect(projektEredmenyek(adat)).toEqual([

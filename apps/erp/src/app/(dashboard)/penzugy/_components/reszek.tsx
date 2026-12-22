@@ -64,10 +64,19 @@ export function Tetelek({ tetelek }: { tetelek: CashflowTetel[] }) {
               <td className="p-1">{KATEGORIA_LABELS[t.kategoria]}</td>
               <td className="p-1">
                 <span className="flex flex-wrap gap-1">
-                  <Badge variant={t.fizetve ? "success" : "info"}>
+                  <Badge
+                    variant={
+                      t.fizetve
+                        ? "success"
+                        : t.fajta === "becsult" || t.fajta === "afa"
+                          ? "warning"
+                          : "info"
+                    }
+                  >
                     {t.fizetve && t.fajta !== "beerkezett" ? "Fizetve · " : ""}
                     {TETEL_FAJTA_LABELS[t.fajta]}
                   </Badge>
+                  {t.feltetelezett && <Badge variant="warning">Feltételezett</Badge>}
                   {t.lejart && <Badge variant="danger">Lejárt</Badge>}
                   {t.fuggoben && <Badge variant="warning">Függő</Badge>}
                 </span>

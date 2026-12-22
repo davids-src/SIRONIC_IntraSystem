@@ -76,6 +76,38 @@ describe("cashflow", () => {
     expect(c.ajanlatok[0]).toMatchObject({ szamlazva: 635, befolyt: 0 });
   });
 
+  it("takes money marked as paid out of the forecast, on the real day", () => {
+    const c = run({
+      ajanlatok: [ajanlat()],
+      utemezesek: [felekben],
+      szamlak: [szamla({ ajanlatId: "a1", kifizetve: "2027-01-05T10:00:00Z" })],
+      kifizetesek: [{ forras: "ajanlat", forrasId: "a1", nap: "2026-12-10" }],
+    });
+    expect(c.utemezetlen).toEqual([]);
+    expect(c.mozgasok.map((m) => [m.fajta, m.nap, m.osszeg, m.netto])).toEqual([
+      ["beerkezett", "2026-12-10", 635, 500],
+      ["beerkezett", "2027-01-05", 635, undefined],
+    ]);
+    expect(c.mozgasok[0]!.feltetelezett).toBeUndefined();
+    expect(c.ajanlatok[0]).toMatchObject({ befolyt: 1270 });
+  });
+
+  it("marks a project without an offer as paid with the amount given", () => {
+    const c = run({
+      projektek: [{ id: "p2", azonosito: "PRJ-2", nev: "Q" }],
+      kifizetesek: [
+        { forras: "projekt", forrasId: "p2", nap: "2027-01-05", osszeg: 1270 },
+      ],
+    });
+    expect(c.mozgasok).toMatchObject([{ osszeg: 1270, netto: 1000, projektId: "p2" }]);
+  });
+
+  it("keeps the estimated part of the expected money apart", () => {
+    const c = run({ ajanlatok: [ajanlat()] });
+    const het = c.penznemek[0]!.hetek.find((h) => h.varhato > 0)!;
+    expect(het.becsult).toBe(1270);
+  });
+
   it("counts closed work without a plan as paid on the day of closing", () => {
     const p = { id: "p1", azonosito: "PRJ-1", nev: "P", ajanlatId: "a1" };
     const egyenlegek = [

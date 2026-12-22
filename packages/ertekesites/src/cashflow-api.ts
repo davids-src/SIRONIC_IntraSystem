@@ -5,6 +5,8 @@
 import { connectDB } from "@erp/db-core";
 import { Ajanlat, type IAjanlat } from "./models/Ajanlat";
 import { FizetesiUtemezes, type IFizetesiUtemezes } from "./models/FizetesiUtemezes";
+import { KifizetesJeloles, type IKifizetes } from "./models/Kifizetes";
+import { kifizetesSchema, type Kifizetes } from "./kifizetes";
 import { ajanlatOsszesites } from "./szamitas";
 import type { AjanlatAllapot } from "./constants";
 import { utemezesSchema, type UtemezesForras, type UtemezesTetel } from "./utemezes";
@@ -52,6 +54,20 @@ export type Utemezes = {
   forrasId: string;
   tetelek: UtemezesTetel[];
 };
+
+export type KifizetesSor = Kifizetes & {
+  forras: UtemezesForras;
+  forrasId: string;
+};
+
+const toKifizetes = (
+  d: Pick<IKifizetes, "forras" | "forrasId" | "nap" | "osszeg">,
+): KifizetesSor => ({
+  forras: d.forras,
+  forrasId: d.forrasId,
+  nap: d.nap.toISOString().slice(0, 10),
+  osszeg: d.osszeg ?? undefined,
+});
 
 const toUtemezes = (
   d: Pick<IFizetesiUtemezes, "forras" | "forrasId" | "tetelek">,
@@ -142,6 +158,56 @@ export const ertekesitesCashflowApi = {
       .lean<IFizetesiUtemezes>()
       .exec();
     return d ? toUtemezes(d).tetelek : [];
+  },
+
+  async listKifizetesek(): Promise<KifizetesSor[]> {
+    await connectDB();
+    const rows = await KifizetesJeloles.find().lean<IKifizetes[]>().exec();
+    return rows.map(toKifizetes);
+  },
+
+  async getKifizetes(
+    forras: UtemezesForras,
+    forrasId: string,
+  ): Promise<Kifizetes | null> {
+    await connectDB();
+    const d = await KifizetesJeloles.findOne({ forras, forrasId })
+      .lean<IKifizetes>()
+      .exec();
+    return d ? toKifizetes(d) : null;
+  },
+
+  /** Marks a source as paid on a past day; `null` removes the mark. */
+  async mentKifizetes(
+    forras: UtemezesForras,
+    forrasId: string,
+    adat: unknown,
+    userId: string,
+    ma: string,
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    if (adat === null) {
+      await connectDB();
+      await KifizetesJeloles.deleteOne({ forras, forrasId }).exec();
+      return { ok: true };
+    }
+    const parsed = kifizetesSchema.safeParse(adat);
+    if (!parsed.success)
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Hibás adat" };
+    const { nap, osszeg } = parsed.data;
+    if (nap > ma) return { ok: false, message: "A fizetés napja nem lehet a jövőben." };
+    if (forras === "projekt" && osszeg === undefined)
+      return { ok: false, message: "Add meg a kapott bruttó összeget." };
+    await connectDB();
+    const alap = { nap: new Date(nap), modositotta: userId };
+    await KifizetesJeloles.updateOne(
+      { forras, forrasId },
+      // An offer has its own total.
+      forras === "projekt"
+        ? { $set: { ...alap, osszeg } }
+        : { $set: alap, $unset: { osszeg: 1 } },
+      { upsert: true },
+    ).exec();
+    return { ok: true };
   },
 
   /** Replaces the plan of a source; an empty list removes it. */

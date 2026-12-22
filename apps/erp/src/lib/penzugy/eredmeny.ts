@@ -122,6 +122,8 @@ export type EredmenyBemenet = {
   szabalyok: Szabaly[];
   ajanlatok: CashflowAjanlat[];
   projektek: ProjektKapcsolat[];
+  /** Cash flow movements: the ones with `netto` are revenue without an invoice. */
+  mozgasok?: Mozgas[];
 };
 
 const csoportja = (k: Kategoria) =>
@@ -183,6 +185,11 @@ export function eredmenyTetelek(b: EredmenyBemenet) {
       projektId:
         sajat(s.projektId) ?? (s.ajanlatId ? projektAjanlat.get(s.ajanlatId) : undefined),
     });
+  }
+
+  for (const m of b.mozgasok ?? []) {
+    if (m.netto === undefined || m.penznem !== "HUF" || m.nap > ma) continue;
+    bevetel.push({ nap: m.nap, osszeg: m.netto, projektId: sajat(m.projektId) });
   }
 
   const eszkozok = b.eszkozok ?? [];
@@ -411,6 +418,10 @@ export function kpik(
     const a = s.ajanlatId ?? (s.projektId ? projektAjanlat.get(s.projektId) : undefined);
     if (a && s.netto !== undefined) szamlazott.set(a, (szamlazott.get(a) ?? 0) + s.netto);
   }
+  // Paid without an invoice: nothing is left to bill.
+  for (const m of b.mozgasok)
+    if (m.ajanlatId && m.netto !== undefined)
+      szamlazott.set(m.ajanlatId, (szamlazott.get(m.ajanlatId) ?? 0) + m.netto);
   const ajanlatok = b.ajanlatok.filter((a) => a.penznem === "HUF");
   const elkuldve = ajanlatok.filter((a) => a.allapot === "elkuldve");
   const dontott = ajanlatok.filter(

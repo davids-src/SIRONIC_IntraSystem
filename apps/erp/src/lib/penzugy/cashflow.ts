@@ -8,10 +8,16 @@
  *  - only money moving after the latest balance entry changes the balance;
  *  - invoiced money consumes the payment plan;
  *  - an item linked to a supplier invoice is replaced by the invoice;
- *  - recurring occurrences up to the balance date count as settled.
+ *  - recurring occurrences up to the balance date count as settled;
+ *  - work marked as paid, or closed without a payment plan, is settled, not expected.
  * An unpaid item whose day has passed stays in the first week.
  */
-import type { CashflowAjanlat, Utemezes, UtemezesTetel } from "@erp/ertekesites";
+import type {
+  CashflowAjanlat,
+  KifizetesSor,
+  Utemezes,
+  UtemezesTetel,
+} from "@erp/ertekesites";
 import type { KoltsegTipus, ProjektKapcsolat, ProjektKoltsegSor } from "@erp/projekt";
 import type { CashflowBejovo, CashflowSzamla } from "@erp/bizonylat";
 import type { EszkozBeszerzesSor } from "@erp/eszkoz";
@@ -92,7 +98,11 @@ export type Mozgas = {
   megnevezes: string;
   href: string;
   projektId?: string;
-  /** Estimated from incomplete data (an older project expense: VAT rate and payment assumed). */
+  /** Net of money settled without an invoice of ours: revenue of the profit report. */
+  netto?: number;
+  /** The accepted offer of such money. */
+  ajanlatId?: string;
+  /** Assumed from incomplete data (VAT rate, payment or its day). */
   feltetelezett?: boolean;
 };
 
@@ -128,6 +138,8 @@ export type HetOsszeg = {
   lejart: number;
   fuggo: number;
   fuggoFedezet: number;
+  /** Part of `varhato` that is only an estimate (no payment plan). */
+  becsult: number;
   /** Part of `varhato` whose margin is unknown. */
   fedezetNelkul: number;
   kiadas: number;
@@ -187,6 +199,7 @@ export type CashflowBemenet = {
   projektek: ProjektKapcsolat[];
   szamlak: CashflowSzamla[];
   utemezesek: Utemezes[];
+  kifizetesek?: KifizetesSor[];
   most: Date;
   egyenlegek?: Egyenleg[];
   keziTetelek?: KeziTetel[];
@@ -439,40 +452,74 @@ export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
       kategoria: KATEGORIA_TIPUSBOL[t.tipus ?? "datum"],
     }));
 
+  const jelolesek = new Map(
+    (b.kifizetesek ?? []).map((k) => [`${k.forras}:${k.forrasId}`, k]),
+  );
+  /** The uninvoiced rest of `teljes`, received without an invoice of ours. */
+  const rendezett = (
+    x: Pick<
+      Mozgas,
+      "nap" | "penznem" | "partnerNev" | "megnevezes" | "href" | "projektId"
+    > & {
+      kulcs: string;
+      teljes: number;
+      /** Net share of the gross amount. */
+      nettoArany: number;
+      r: number | null;
+      ajanlatId?: string;
+      feltetelezett?: boolean;
+    },
+  ) => {
+    const { kulcs, teljes, nettoArany, r, ...m } = x;
+    const osszeg = kerek(teljes - (szamlazva.get(kulcs) ?? 0));
+    if (osszeg < 1) return;
+    befolyt.set(kulcs, (befolyt.get(kulcs) ?? 0) + osszeg);
+    felvesz({
+      ...m,
+      osszeg,
+      netto: kerek(osszeg * nettoArany),
+      kategoria: "vevo",
+      fedezet: resz(osszeg, r),
+      fajta: "beerkezett",
+      fizetve: true,
+    });
+  };
+
   for (const a of b.ajanlatok) {
     if (a.allapot !== "elfogadva" && a.allapot !== "elkuldve") continue;
     const sajat = projektjei(a.id);
     const tetelek =
       terv.get(`ajanlat:${a.id}`) ??
       sajat.map((p) => terv.get(`projekt:${p.id}`)).find(Boolean);
+    const jeloles =
+      a.allapot === "elfogadva" ? jelolesek.get(`ajanlat:${a.id}`) : undefined;
     // Closed work without a payment plan was settled in full on the day of closing.
-    if (
+    const lezarva =
       a.allapot === "elfogadva" &&
       !tetelek?.length &&
       sajat.length &&
       sajat.every((p) => p.lezarva)
-    ) {
-      const kulcs = `ajanlat:${a.id}`;
-      const osszeg = kerek(a.brutto - (szamlazva.get(kulcs) ?? 0));
-      if (osszeg >= 1) {
-        befolyt.set(kulcs, (befolyt.get(kulcs) ?? 0) + osszeg);
-        felvesz({
-          nap: sajat
+        ? sajat
             .map((p) => p.lezarva!)
             .sort()
-            .at(-1)!,
-          penznem: a.penznem,
-          osszeg,
-          kategoria: "vevo",
-          fedezet: resz(osszeg, arany(a)),
-          fajta: "beerkezett",
-          fizetve: true,
-          partnerNev: a.partnerNev,
-          megnevezes: `${a.azonosito} · ${a.cim}`,
-          href: `/ertekesites/ajanlatok/${a.id}`,
-          projektId: sajat[0]!.id,
-        });
-      }
+            .at(-1)
+        : undefined;
+    const nap = jeloles?.nap ?? lezarva;
+    if (nap) {
+      rendezett({
+        kulcs: `ajanlat:${a.id}`,
+        nap,
+        teljes: a.brutto,
+        nettoArany: a.brutto > 0 ? a.netto / a.brutto : 1,
+        r: arany(a),
+        penznem: a.penznem,
+        partnerNev: a.partnerNev,
+        megnevezes: `${a.azonosito} · ${a.cim}`,
+        href: `/ertekesites/ajanlatok/${a.id}`,
+        projektId: sajat[0]?.id,
+        ajanlatId: a.id,
+        ...(jeloles ? {} : { feltetelezett: true }),
+      });
       continue;
     }
     // An unanswered offer can be accepted today at the earliest.
@@ -497,6 +544,23 @@ export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
 
   for (const p of b.projektek) {
     if (p.ajanlatId) continue;
+    const jeloles = jelolesek.get(`projekt:${p.id}`);
+    if (jeloles?.osszeg !== undefined) {
+      rendezett({
+        kulcs: `projekt:${p.id}`,
+        nap: jeloles.nap,
+        teljes: jeloles.osszeg,
+        // Without an offer the VAT rate is not known.
+        nettoArany: 1 / (1 + ALAP_AFA_KULCS / 100),
+        r: null,
+        penznem: "HUF",
+        partnerNev: p.partnerNev ?? "",
+        megnevezes: `${p.azonosito} · ${p.nev}`,
+        href: `/projekt/${p.id}`,
+        projektId: p.id,
+      });
+      continue;
+    }
     const tetelek = terv.get(`projekt:${p.id}`);
     if (!tetelek) continue;
     tervbol({
@@ -723,6 +787,7 @@ export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
           varhato: 0,
           varhatoFedezet: 0,
           lejart: 0,
+          becsult: 0,
           fuggo: 0,
           fuggoFedezet: 0,
           fedezetNelkul: 0,
@@ -751,6 +816,7 @@ export function cashflowSzamitas(bemenet: CashflowBemenet): Cashflow {
           o.varhatoFedezet += t.fedezet ?? 0;
           if (t.fedezet === null) o.fedezetNelkul += t.osszeg;
           if (t.lejart) o.lejart += t.osszeg;
+          if (t.fajta === "becsult") o.becsult += t.osszeg;
         }
         o.netto = kerek(o.varhato - o.kiadas);
         egyenleg = kerek(egyenleg + o.netto);

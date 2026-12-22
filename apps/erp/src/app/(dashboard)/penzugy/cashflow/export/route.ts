@@ -35,6 +35,7 @@ export async function GET() {
       szam(cimke, (s) => s.kategoriak[k as keyof typeof KATEGORIA_LABELS] ?? 0),
     ),
     szam("Fedezet", (s) => s.varhatoFedezet),
+    szam("Ebből becslés (nincs ütemterv)", (s) => s.becsult),
     szam("Lejárt bevétel", (s) => s.lejart),
     szam("Lejárt kiadás", (s) => s.lejartKiadas),
     szam("Függő (br.)", (s) => s.fuggo),
@@ -63,6 +64,10 @@ export async function GET() {
         { fejlec: "Fizetve", ertek: (t: CashflowTetel) => (t.fizetve ? "igen" : "") },
         { fejlec: "Fedezet", ertek: (t: CashflowTetel) => t.fedezet, formatum: "#,##0" },
         { fejlec: "Lejárt", ertek: (t: CashflowTetel) => (t.lejart ? "igen" : "") },
+        {
+          fejlec: "Feltételezett",
+          ertek: (t: CashflowTetel) => (t.feltetelezett ? "igen" : ""),
+        },
         { fejlec: "Függő", ertek: (t: CashflowTetel) => (t.fuggoben ? "igen" : "") },
       ],
       sorok: c.tetelek,

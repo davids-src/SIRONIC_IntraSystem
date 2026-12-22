@@ -58,6 +58,10 @@ Ha az ügyfél kéri az opciót, az ajánlatot Piszkozat állapotban szerkesztve
 
 Az adatlap **PDF** gombja új lapon nyitja meg az ajánlat PDF fájlját, ahonnan letöltheted vagy kinyomtathatod. A fájlban nincs rajta a rendszer webcíme. A tételek és árak kizárólag az ajánlatba mentett értékekből származnak; a fejléc cégadatait és a logót az **Adminisztráció → [Arculat](/help/admin-arculat)** oldalon állíthatod be (a PNG, JPG és SVG logó jelenik meg).
 
+## Fizetés
+
+Elfogadott ajánlatnál a **Kifizetés** résznél megadhatod, mikor érkezett meg a pénz — számlát nem kell újra kiállítani. Részletek: [Cash flow](/help/cash-flow).
+
 ## Archiválás
 
 Az ajánlat nem törölhető, csak **archiválható**, az **ok megadásával**. Az archivált ajánlat nem szerkeszthető; a **Visszaállítás** az **Ajánlat archiválás visszaállítása** (`ertekesites:ajanlat:delete`) jogosultságot kéri.

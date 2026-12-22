@@ -38,7 +38,7 @@ Válaszd ki fent: **Havi**, **Negyedéves** vagy **Éves** (az év és az előz�
 
 | Sor                  | Mit tartalmaz                                                                                                                                                          |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Árbevétel            | A kimenő számlák nettója a teljesítés napján (piszkozat nélkül, csak forint).                                                                                          |
+| Árbevétel            | A kimenő számlák nettója a teljesítés napján (piszkozat nélkül, csak forint), és a számla nélkül rendezett munkák nettója a fizetés (vagy lezárás) napján — lásd lent.                                                                                          |
 | Közvetlen költség    | A projekthez kötött költségek: a projekt Költségek fülén rögzített tételek nettója, a projekthez rendelt NAV-számlák, a projekthez kötött egyedi és ismétlődő tételek. |
 | Fedezet és fedezet % | Árbevétel − közvetlen költség, és ennek aránya az árbevételhez.                                                                                                        |
 | Rezsi                | Minden más kiadás kategóriánként: bér, adók, fix költségek, a projekthez nem rendelt szállítói számlák.                                                                |
@@ -70,6 +70,12 @@ Az eredményben új költségcsoport az **Eszközbeszerzés** (grafikon, táblá
 ## Előleg számlák
 
 Az előleg számla nem költség: a költség a végszámlán jelenik meg teljes áron, így egyszer számít. Kifizetett, még végszámla nélküli előleg addig nem terheli az eredményt (a cash flow-ban viszont már kiadás); ezeket az oldal a kimutatás fölött fel is sorolja. Lásd: [Bejövő számlák](/help/bejovo-szamlak).
+
+## Számla nélkül rendezett munkák
+
+Az árbevételbe a kimenő számlákon felül bekerül az elfogadott ajánlat ki nem számlázott része, ha az ajánlatot vagy az ajánlat nélküli projektet [kifizetettnek jelölted](/help/cash-flow), vagy ha a munka le van zárva és nincs fizetési ütemterve. A nettó az ajánlat nettó–bruttó arányával, ajánlat nélküli projektnél 27 % ÁFÁ-val számol.
+
+Ha egy ilyen munkáról mégis van kimenő számla a rendszerben, az csak akkor vonódik le, ha a számla az ajánlathoz vagy a projekthez van kapcsolva — a nem kapcsolt számla kétszer számítana.
 
 ## Kapcsolódó fejezetek
 

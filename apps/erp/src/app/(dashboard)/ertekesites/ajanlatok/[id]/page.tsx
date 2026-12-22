@@ -10,6 +10,7 @@ import { PARTNER_PERMISSIONS } from "@erp/partner/client";
 import { PROJEKT_PERMISSIONS } from "@erp/projekt/client";
 import { ProjektKapcsolo } from "@/components/penzugy/projekt-kapcsolo";
 import { UtemezesForm } from "@/components/penzugy/utemezes-form";
+import { KifizetesForm } from "@/components/penzugy/kifizetes-form";
 import {
   AJANLAT_ALLAPOT_LABELS,
   AJANLAT_ATMENETEK,
@@ -54,8 +55,9 @@ export default async function AjanlatPage({
     hasPermission(P.ajanlatKuld),
     hasPermission(P.ajanlatDelete),
   ]);
-  const [utemterv, projektek, projektOlvas, projektIr] = await Promise.all([
+  const [utemterv, kifizetes, projektek, projektOlvas, projektIr] = await Promise.all([
     ertekesitesCashflowApi.getUtemezes("ajanlat", a.id),
+    ertekesitesCashflowApi.getKifizetes("ajanlat", a.id),
     projektKapcsolatApi.list(),
     hasPermission(PROJEKT_PERMISSIONS.projektRead),
     hasPermission(PROJEKT_PERMISSIONS.projektWrite),
@@ -259,6 +261,15 @@ export default async function AjanlatPage({
                 })),
               )}
           />
+        </Section>
+      )}
+
+      {canWrite && !a.archivalt && a.allapot === "elfogadva" && (
+        <Section
+          title="Kifizetés"
+          description="Ha a pénz már megérkezett, add meg a napját: a ki nem számlázott összeg nem várható bevétel többé, hanem ezen a napon befolyt."
+        >
+          <KifizetesForm forras="ajanlat" forrasId={a.id} kifizetes={kifizetes} />
         </Section>
       )}
 
