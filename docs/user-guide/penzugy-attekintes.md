@@ -20,12 +20,14 @@ permissions:
 
 ## Mit látsz
 
-- **Egyenleg ma**: az utolsó rögzített egyenleg és az azóta fizetettnek jelölt tételek.
+Legfelül a **Figyelmeztetések** (a sürgősek elöl), utána pénznemenként a csempék és a diagramok. A csempék kattinthatók, és a piros áll elöl.
+
+- **Egyenleg ma**: az utolsó rögzített egyenleg és az azóta fizetettnek jelölt tételek. Kattintásra a [Bankegyenleg](/help/penzugy-egyenleg).
 - **Legalacsonyabb pont**: a következő 12 hónap legkisebb várható egyenlege, napra pontosan.
-- **30 napon belül**: várható befolyás és fizetendő.
+- **30 napon belül**: várható befolyás és fizetendő. Ez a három csempe a [Cash flow táblázatot](/help/cash-flow) nyitja.
 - **Várható egyenleg** (13 hét) a biztonsági minimummal; a szaggatott vonal azt mutatja, mi lenne, ha a még megválaszolatlan ajánlatok is befolynának.
 - **Heti bevétel és kiadás** oszlopdiagram.
-- **Figyelmeztetések**: fedezethiány vagy a minimum alá menő egyenleg (melyik napon és mely kiadások miatt), lejárt kintlévőség és fizetendő, ütemterv nélküli elfogadott ajánlat, a beállított napnál (alapból 7) régebbi egyenleg, esedékes utánkövetés.
+- A **Figyelmeztetések** tartalma: fedezethiány vagy a minimum alá menő egyenleg (melyik napon és mely kiadások miatt), lejárt kintlévőség és fizetendő, ütemterv nélküli elfogadott ajánlat, a beállított napnál (alapból 7) régebbi egyenleg, esedékes utánkövetés.
 - **NAV Online Számla kapcsolat**: be van-e állítva (teszt vagy éles környezet), mikor volt az utolsó letöltés, be van-e kapcsolva a napi automatikus letöltés, hány számla vár könyvelésre, hány fizetetlen, és hánynak hiányzik az összege. A „Hogyan működik?” lenyitva leírja, mit hoz a NAV és hova kerül. A **NAV kapcsolat beállítása** gomb a beállításhoz visz (ehhez „NAV kapcsolat beállítása” jog kell).
 - **Becsült ÁFA-pozíció**: időszakonként a fizetendő és a levonható ÁFA, az átvitt követelés és a fizetési határidő. Becslés, a pontos összeget a könyvelő adja (lásd [Cash flow → ÁFA becslés](/help/cash-flow)).
 - A fejléc gombjai: **Naptár** ([Cash flow naptár](/help/penzugy-naptar)), **Cash flow táblázat**, **Eredmény** ([Eredménykimutatás és mutatók](/help/penzugy-eredmeny)).

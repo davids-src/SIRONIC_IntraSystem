@@ -454,6 +454,11 @@ describe("munkalap", () => {
     expect(d).toMatchObject({ allapot: "lezart", keszletKiadva: false });
     expect(d?.keszletKiadas).toMatchObject({ ok: false, uzenet: "Nem elérhető" });
     expect((await szervizApi.getMunkalapOsszesito()).keszletHibas).toBe(1);
+    const hibas = await szervizApi.listMunkalapok(
+      { page: 1, pageSize: 10, filters: { keszletHiba: "igen" } },
+      staff,
+    );
+    expect(hibas.data.map((m) => [m._id, m.keszletHiba])).toEqual([[id, "igen"]]);
     hiba = false;
     expect((await szervizApi.ujraKiadKeszlet(id, port)).ok).toBe(true);
     expect((await szervizApi.ujraKiadKeszlet(id, port)).ok).toBe(true);
@@ -537,6 +542,14 @@ describe("karbantartási terv", () => {
     if (!r.ok) throw new Error(r.message);
     const ma = new Date("2026-11-10T08:00:00Z");
     expect((await szervizApi.listEsedekes(ma)).keso.map((e) => e.id)).toEqual([r.id]);
+    const szurt = (allapot: string | string[]) =>
+      szervizApi.listKarbantartasok(
+        { page: 1, pageSize: 10, filters: { allapot } },
+        {},
+        ma,
+      );
+    expect((await szurt(["lejart", "hamarosan"])).data.map((t) => t._id)).toEqual([r.id]);
+    expect((await szurt("rendben")).total).toBe(0);
     expect((await szervizApi.getKarbantartas(r.id, ma))?.kovetkezoEsedekes).toBe(
       "2026-11-01",
     );

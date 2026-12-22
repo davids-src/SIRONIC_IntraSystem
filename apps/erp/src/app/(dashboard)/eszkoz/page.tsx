@@ -2,8 +2,10 @@ import Link from "next/link";
 import { CheckCircle2Icon, PackageIcon, SearchXIcon, WrenchIcon } from "lucide-react";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { Button, Container, parseDataTableQuery } from "@erp/ui";
-import { eszkozApi } from "@erp/eszkoz";
-import { KpiTile } from "@/components/kpi-tile";
+import { ESZKOZ_ALLAPOTOK, eszkozApi } from "@erp/eszkoz";
+import { KpiTile, toneFor } from "@/components/kpi-tile";
+import { szuroUrl } from "@/lib/szuro-url";
+import { sortByTone } from "@/lib/tone";
 import { EszkozokTable } from "./_components/eszkozok-table";
 
 export default async function EszkozokPage({
@@ -47,30 +49,41 @@ export default async function EszkozokPage({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile
-          label="Összes eszköz"
-          hint="kivonás nélkül"
-          value={osszegzes.osszes}
-          icon={<PackageIcon className="size-5" />}
-        />
-        <KpiTile
-          label="Kiadva"
-          value={osszegzes.kiadva}
-          tone="info"
-          icon={<CheckCircle2Icon className="size-5" />}
-        />
-        <KpiTile
-          label="Szervizben"
-          value={osszegzes.szervizben}
-          tone={osszegzes.szervizben > 0 ? "warning" : "success"}
-          icon={<WrenchIcon className="size-5" />}
-        />
-        <KpiTile
-          label="Elveszett"
-          value={osszegzes.elveszett}
-          tone={osszegzes.elveszett > 0 ? "danger" : "success"}
-          icon={<SearchXIcon className="size-5" />}
-        />
+        {sortByTone([
+          {
+            label: "Összes eszköz",
+            value: osszegzes.osszes,
+            hint: "kivonás nélkül",
+            tone: "neutral" as const,
+            href: szuroUrl("/eszkoz", {
+              allapot: ESZKOZ_ALLAPOTOK.filter((a) => a !== "kivonva"),
+            }),
+            icon: <PackageIcon className="size-5" />,
+          },
+          {
+            label: "Kiadva",
+            value: osszegzes.kiadva,
+            tone: "info" as const,
+            href: szuroUrl("/eszkoz", { allapot: "kiadva" }),
+            icon: <CheckCircle2Icon className="size-5" />,
+          },
+          {
+            label: "Szervizben",
+            value: osszegzes.szervizben,
+            tone: toneFor(osszegzes.szervizben, "warning"),
+            href: szuroUrl("/eszkoz", { allapot: "szervizben" }),
+            icon: <WrenchIcon className="size-5" />,
+          },
+          {
+            label: "Elveszett",
+            value: osszegzes.elveszett,
+            tone: toneFor(osszegzes.elveszett),
+            href: szuroUrl("/eszkoz", { allapot: "elveszett" }),
+            icon: <SearchXIcon className="size-5" />,
+          },
+        ]).map((t) => (
+          <KpiTile key={t.label} {...t} />
+        ))}
       </div>
 
       <EszkozokTable data={data} query={query} total={total} arLathato={arLathato} />

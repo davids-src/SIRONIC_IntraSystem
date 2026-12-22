@@ -196,6 +196,8 @@ export type MunkalapListItem = {
   allapot: MunkalapAllapot;
   munkaOra: number;
   keszletKiadva: boolean;
+  /** Closed sheet whose stock issue failed — the filter behind the overview tile. */
+  keszletHiba: "igen" | "nem";
   archivalt: boolean;
   createdAt: string;
 };

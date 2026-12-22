@@ -477,6 +477,14 @@ describe("dashboard", () => {
     expect(rma.ok).toBe(true);
     const d = await keszletApi.getDashboard(ADMIN);
     expect(d.alacsonyDb).toBe(1);
+    // The overview tile's link opens exactly the rows it counted.
+    const alacsony = await keszletApi.listKeszlet(ADMIN, {
+      page: 1,
+      pageSize: 10,
+      filters: { alacsony: "igen" },
+    });
+    expect(alacsony.total).toBe(d.alacsonyDb);
+    expect(alacsony.data.map((t) => t.alacsony)).toEqual(["igen"]);
     expect(d.kritikus[0]?.arlistaTermekId).toBe("1");
     expect(d.elfekvo.map((e) => e.arlistaTermekId)).toEqual(["2"]);
     expect(d.aktivRma).toBe(1);

@@ -15,45 +15,15 @@ import {
   infraApi,
   type IntegracioSzolgaltato,
 } from "@erp/infra";
+import { BoxIcon, GlobeIcon, LockIcon, ServerIcon } from "lucide-react";
+import { AlertList, type DetailAlert } from "@/components/alert-list";
+import { KpiTile } from "@/components/kpi-tile";
+import { Panel } from "@/components/panel";
+import { StackBar } from "@/components/stack-bar";
+import { szuroUrl } from "@/lib/szuro-url";
+import { sortByTone } from "@/lib/tone";
 import { SzinkronGomb } from "./_components/muveletek";
 import { KonteinerAllapotBadge, datum } from "./_components/megjelenites";
-
-function Szam({
-  cimke,
-  ertek,
-  hint,
-  href,
-  ton,
-}: {
-  cimke: string;
-  ertek: number | string;
-  hint?: string;
-  href?: string;
-  ton?: "danger" | "warning";
-}) {
-  const belso = (
-    <Card
-      className={
-        ton === "danger"
-          ? "border-danger-border"
-          : ton === "warning"
-            ? "border-warning-border"
-            : undefined
-      }
-    >
-      <CardHeader className="pb-1">
-        <CardTitle className="text-muted-foreground text-sm font-medium">
-          {cimke}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="text-3xl font-bold">{ertek}</div>
-        {hint && <p className="text-muted-foreground mt-1 text-xs">{hint}</p>}
-      </CardContent>
-    </Card>
-  );
-  return href ? <Link href={href}>{belso}</Link> : belso;
-}
 
 export default async function InfraAttekintesPage() {
   await requirePermission("infra:stack:read");
@@ -68,6 +38,32 @@ export default async function InfraAttekintesPage() {
   const lejart = a.tanusitvanyok.lejarKozel.filter((c) => c.napok < 0);
   const kozel = a.tanusitvanyok.lejarKozel.filter((c) => c.napok >= 0);
   const bajok = a.konteinerek.problemas.length + a.stackek.hibas + lejart.length;
+  // The counts group several states, so the links filter for every state they counted.
+  const stackUrl = (...allapot: string[]) => szuroUrl("/infra/stackek", { allapot });
+  const hibasUrl = stackUrl("hibas", "elveszett");
+  const reszben =
+    a.stackek.osszes - a.stackek.fut - a.stackek.hibas - a.stackek.leallitva;
+
+  const alerts: DetailAlert[] = [];
+  if (a.stackek.hibas > 0)
+    alerts.push({
+      tone: "danger",
+      title: `${a.stackek.hibas} stack hibás`,
+      href: hibasUrl,
+      hrefLabel: "Lista",
+    });
+  if (lejart.length > 0)
+    alerts.push({
+      tone: "danger",
+      title: `${lejart.length} SSL tanúsítvány lejárt`,
+      href: "#tanusitvanyok",
+    });
+  if (a.konteinerek.problemas.length > 0)
+    alerts.push({
+      tone: "warning",
+      title: `${a.konteinerek.problemas.length} konténer figyelmet igényel`,
+      href: "#konteinerek",
+    });
 
   return (
     <Container className="flex max-w-6xl flex-col gap-5">
@@ -104,42 +100,56 @@ export default async function InfraAttekintesPage() {
         </div>
       )}
 
+      <AlertList alerts={alerts} />
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Szam
-          cimke="Stackek"
-          ertek={a.stackek.osszes}
-          hint={`${a.stackek.fut} fut${a.stackek.hibas ? `, ${a.stackek.hibas} hibás` : ""}${a.stackek.leallitva ? `, ${a.stackek.leallitva} leállítva` : ""}`}
-          href="/infra/stackek"
-          ton={a.stackek.hibas ? "danger" : undefined}
-        />
-        <Szam
-          cimke="Konténerek"
-          ertek={`${a.konteinerek.fut}/${a.konteinerek.osszes}`}
-          hint="fut / összes"
-          ton={a.konteinerek.problemas.length ? "warning" : undefined}
-        />
-        <Szam
-          cimke="Oldalak"
-          ertek={a.oldalak.osszes}
-          hint={
-            a.oldalak.stacknelkul
+        {sortByTone([
+          {
+            label: "Stackek",
+            value: a.stackek.osszes,
+            hint: `${a.stackek.fut} fut`,
+            href: "/infra/stackek",
+            tone: a.stackek.hibas ? ("danger" as const) : ("neutral" as const),
+            icon: <ServerIcon className="size-5" />,
+          },
+          {
+            label: "Konténerek (fut / összes)",
+            value: `${a.konteinerek.fut}/${a.konteinerek.osszes}`,
+            href: a.konteinerek.problemas.length ? "#konteinerek" : undefined,
+            tone: a.konteinerek.problemas.length
+              ? ("warning" as const)
+              : ("neutral" as const),
+            icon: <BoxIcon className="size-5" />,
+          },
+          {
+            label: "Oldalak",
+            value: a.oldalak.osszes,
+            hint: a.oldalak.stacknelkul
               ? `${a.oldalak.stacknelkul} külső cél (nem stack)`
-              : "mind stackhez kötve"
-          }
-          href="/infra/oldalak"
-        />
-        <Szam
-          cimke="SSL tanúsítványok"
-          ertek={a.tanusitvanyok.osszes}
-          hint={
-            lejart.length
+              : "mind stackhez kötve",
+            href: "/infra/oldalak",
+            tone: "neutral" as const,
+            icon: <GlobeIcon className="size-5" />,
+          },
+          {
+            label: "SSL tanúsítványok",
+            value: a.tanusitvanyok.osszes,
+            hint: lejart.length
               ? `${lejart.length} lejárt`
               : kozel.length
                 ? `${kozel.length} hamarosan lejár`
-                : "mind érvényes"
-          }
-          ton={lejart.length ? "danger" : kozel.length ? "warning" : undefined}
-        />
+                : "mind érvényes",
+            href: a.tanusitvanyok.lejarKozel.length ? "#tanusitvanyok" : undefined,
+            tone: lejart.length
+              ? ("danger" as const)
+              : kozel.length
+                ? ("warning" as const)
+                : ("neutral" as const),
+            icon: <LockIcon className="size-5" />,
+          },
+        ]).map((t) => (
+          <KpiTile key={t.label} {...t} />
+        ))}
       </div>
 
       {bajok === 0 && a.hibak.length === 0 && (
@@ -149,11 +159,8 @@ export default async function InfraAttekintesPage() {
       )}
 
       {a.konteinerek.problemas.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Figyelmet igénylő konténerek</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
+        <Panel id="konteinerek" title="Figyelmet igénylő konténerek" tone="warning">
+          <div className="flex flex-col gap-2 text-sm">
             {a.konteinerek.problemas.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-2">
                 <KonteinerAllapotBadge allapot={c.allapot} />
@@ -169,16 +176,17 @@ export default async function InfraAttekintesPage() {
                 <span className="text-muted-foreground text-xs">{c.statusz}</span>
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </Panel>
       )}
 
       {a.tanusitvanyok.lejarKozel.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>SSL tanúsítványok — lejárt vagy hamarosan lejár</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-1.5 text-sm">
+        <Panel
+          id="tanusitvanyok"
+          title="SSL tanúsítványok — lejárt vagy hamarosan lejár"
+          tone={lejart.length ? "danger" : "warning"}
+        >
+          <div className="flex flex-col gap-1.5 text-sm">
             {a.tanusitvanyok.lejarKozel.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-2">
                 <Badge variant={c.napok < 0 ? "danger" : "warning"}>
@@ -192,8 +200,37 @@ export default async function InfraAttekintesPage() {
               Az érintett oldal adatlapján az „SSL megújítása most” gombbal újítható meg
               (Let&apos;s Encrypt, DNS-01).
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </Panel>
+      )}
+
+      {a.stackek.osszes > 0 && (
+        <Panel title="Stackek állapot szerint" href="/infra/stackek">
+          <StackBar
+            emptyText="Nincs stack."
+            segments={[
+              { label: "Hibás", value: a.stackek.hibas, tone: "danger", href: hibasUrl },
+              {
+                label: "Leállítva",
+                value: a.stackek.leallitva,
+                tone: "warning",
+                href: stackUrl("leallitva", "ures"),
+              },
+              {
+                label: "Részben fut",
+                value: reszben,
+                tone: "info",
+                href: stackUrl("reszben"),
+              },
+              {
+                label: "Fut",
+                value: a.stackek.fut,
+                tone: "success",
+                href: stackUrl("fut"),
+              },
+            ]}
+          />
+        </Panel>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">

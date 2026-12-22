@@ -54,3 +54,17 @@ version we are on.
   warning = at most 3 days left/attention, success = done/fine, info = in progress/open,
   neutral = closed/draft). Design tokens only. A dated list marks problem rows with `rowIssues`
   (deadlines: `apps/erp/src/lib/sorjelzesek.ts`).
+
+## Overview pages
+
+The main dashboard and every module overview follow one layout: template
+`~/programing/tCrm-templete/docs/18-attekinto-oldalak.md` (from RecPlus). Read it before adding or
+changing one. In short:
+
+- Problems first: `AlertList`, then tiles sorted red → amber → blue → green (`lib/tone.ts`).
+  Dashboard: one toned `Panel` per module, the most urgent module first.
+- Every number links to the list behind it with that filter applied (`lib/szuro-url.ts`). If the
+  list cannot filter by it, add the filter in the facade (`szamitottSzuro` for computed values)
+  and test that the filtered total equals the number.
+- Use the shared `KpiTile`, `Panel`, `AlertList`, `StackBar`; no local tile or card variants.
+- Semantic colour tokens only.

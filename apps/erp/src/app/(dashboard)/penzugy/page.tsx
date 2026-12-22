@@ -7,7 +7,15 @@ import { BIZONYLAT_PERMISSIONS as B } from "@erp/bizonylat/client";
 import { betoltCashflow } from "@/lib/penzugy/betolt";
 import { penz } from "@/lib/penzugy/figyelmeztetesek";
 import { afaIdoszakNev } from "@/lib/penzugy/cashflow";
-import { Csempek, Figyelmeztetesek, rovidNap } from "./_components/reszek";
+import {
+  ArrowDownToLineIcon,
+  ArrowUpFromLineIcon,
+  TrendingDownIcon,
+  WalletIcon,
+} from "lucide-react";
+import { KpiTile } from "@/components/kpi-tile";
+import { sortByTone } from "@/lib/tone";
+import { Figyelmeztetesek, rovidNap } from "./_components/reszek";
 import { EgyenlegDiagram, ForgalomDiagram } from "./_components/diagramok";
 import { NavPanel } from "./_components/nav-panel";
 
@@ -48,6 +56,8 @@ export default async function PenzugyAttekintesPage() {
         </p>
       )}
 
+      <Figyelmeztetesek lista={c.figyelmeztetesek} />
+
       {c.penznemek.map((p) => {
         const adat = p.hetek.map((h, i) => ({
           cimke: rovidNap(c.hetek[i]!.kezdet),
@@ -58,35 +68,45 @@ export default async function PenzugyAttekintesPage() {
         }));
         return (
           <div key={p.penznem} className="flex flex-col gap-4">
-            <Csempek
-              elemek={[
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {sortByTone([
                 {
-                  cimke: `Egyenleg ma (${p.penznem})`,
-                  ertek: penz(p.maiEgyenleg, p.penznem),
-                  megjegyzes: p.alap
-                    ? `rögzítve: ${p.alap.nap}`
-                    : "nincs rögzített egyenleg",
-                  tone: p.maiEgyenleg < 0 ? "danger" : undefined,
+                  label: `Egyenleg ma (${p.penznem})`,
+                  value: penz(p.maiEgyenleg, p.penznem),
+                  hint: p.alap ? `rögzítve: ${p.alap.nap}` : "nincs rögzített egyenleg",
+                  tone: p.maiEgyenleg < 0 ? ("danger" as const) : undefined,
+                  href: "/penzugy/egyenleg",
+                  icon: <WalletIcon className="size-5" />,
                 },
                 {
-                  cimke: "Legalacsonyabb pont (12 hónap)",
-                  ertek: penz(p.legalacsonyabb.egyenleg, p.penznem),
-                  megjegyzes: p.legalacsonyabb.nap,
+                  label: "Legalacsonyabb pont (12 hónap)",
+                  value: penz(p.legalacsonyabb.egyenleg, p.penznem),
+                  hint: p.legalacsonyabb.nap,
                   tone:
                     p.legalacsonyabb.egyenleg < c.biztonsagiMinimum
-                      ? "danger"
+                      ? ("danger" as const)
                       : undefined,
+                  href: "/penzugy/cashflow",
+                  icon: <TrendingDownIcon className="size-5" />,
                 },
                 {
-                  cimke: "Befolyik 30 napon belül",
-                  ertek: penz(p.kovetkezo30.be, p.penznem),
+                  label: "Befolyik 30 napon belül",
+                  value: penz(p.kovetkezo30.be, p.penznem),
+                  tone: undefined,
+                  href: "/penzugy/cashflow",
+                  icon: <ArrowDownToLineIcon className="size-5" />,
                 },
                 {
-                  cimke: "Fizetendő 30 napon belül",
-                  ertek: penz(p.kovetkezo30.ki, p.penznem),
+                  label: "Fizetendő 30 napon belül",
+                  value: penz(p.kovetkezo30.ki, p.penznem),
+                  tone: undefined,
+                  href: "/penzugy/cashflow",
+                  icon: <ArrowUpFromLineIcon className="size-5" />,
                 },
-              ]}
-            />
+              ]).map((t) => (
+                <KpiTile key={t.label} {...t} />
+              ))}
+            </div>
             <Section title={`Várható egyenleg, 13 hét (${p.penznem})`}>
               <EgyenlegDiagram
                 adat={adat}
@@ -99,8 +119,6 @@ export default async function PenzugyAttekintesPage() {
           </div>
         );
       })}
-
-      <Figyelmeztetesek lista={c.figyelmeztetesek} />
 
       <NavPanel a={nav} beallithat={beallithat} lathatja={lathatja} />
 

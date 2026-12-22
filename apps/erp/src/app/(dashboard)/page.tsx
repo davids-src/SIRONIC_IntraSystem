@@ -6,7 +6,6 @@ import {
   FileClockIcon,
   FolderIcon,
   PackageIcon,
-  PlusIcon,
   ReceiptIcon,
   ServerIcon,
   UsersIcon,
@@ -18,8 +17,11 @@ import { Container, Badge, Button } from "@erp/ui";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { getSajatTaskRefs, csakTeendok } from "@/lib/teendo-feed";
 import { KpiTile } from "@/components/kpi-tile";
+import { AlertList } from "@/components/alert-list";
+import { sortByTone, worstTone } from "@/lib/tone";
 import { Panel } from "@/components/panel";
-import { loadDashboard, type DashboardTile } from "@/lib/dashboard";
+import { loadDashboard, modulSzekciok, type DashboardTile } from "@/lib/dashboard";
+import { keresztnev } from "@/lib/nev";
 import { betoltEgeszsegkep, EGESZSEG_JOGOK } from "@/lib/egeszsegkep/betolt";
 import { Egeszsegkep } from "@/components/egeszsegkep";
 
@@ -34,6 +36,9 @@ const MODULE_LABELS: Record<string, string> = {
   eszkoz: "Eszköz",
   deployments: "Telepítések",
 };
+
+/** Task kinds that are somebody waiting for the viewer's answer. */
+const KERES_TIPUSOK = ["erdeklodo", "feladat-elutasitva"];
 
 const ICONS: Record<DashboardTile["icon"], React.ReactNode> = {
   alert: <AlertTriangleIcon className="size-4" />,
@@ -85,9 +90,12 @@ export default async function DashboardPage() {
     latEgeszseg ? betoltEgeszsegkep(user.permissions).catch(() => null) : null,
   ]);
   const tasks = csakTeendok(refs);
-  const { activity, quickActions } = dash;
-  const tiles = dash.tiles.map((t) => ({ ...t, icon: ICONS[t.icon] }));
-  const urgent = tiles.filter((t) => t.tone === "danger" || t.tone === "warning").length;
+  const { activity, figyelmeztetesek } = dash;
+  const szekciok = modulSzekciok(dash.tiles);
+  // Requests someone else put on the viewer go to "Rád vár"; the rest stays in Teendőim.
+  const keresek = tasks.filter((t) => KERES_TIPUSOK.includes(t.entityType));
+  const sajat = tasks.filter((t) => !KERES_TIPUSOK.includes(t.entityType));
+  const penzugyLathato = user.permissions.includes("penzugy:cashflow:read");
 
   await connectDB();
   const actorIds = [...new Set(activity.map((a) => a.changedBy))];
@@ -99,7 +107,7 @@ export default async function DashboardPage() {
     : [];
   const actorName = new Map(actorRows.map((u) => [String(u._id), u.name as string]));
 
-  const firstName = user.name?.split(" ")[0];
+  const firstName = keresztnev(user.name);
 
   return (
     <Container className="flex max-w-6xl flex-col gap-4 pb-20 md:gap-5">
@@ -120,50 +128,110 @@ export default async function DashboardPage() {
 
       <PwaInstallPrompt />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          {egeszseg && (
-            <Panel
-              title="Egészségkép"
-              description={
-                egeszseg.tetelek.length
-                  ? `${egeszseg.tetelek.length} elakadt vagy lejárt tétel — a határidőket a Pénzügyi beállításokban állíthatod.`
-                  : "Nincs elakadt vagy lejárt tétel."
-              }
-              href={
-                user.permissions.includes("penzugy:beallitas:write")
-                  ? "/penzugy/beallitasok"
-                  : undefined
-              }
-              hrefLabel="Határidők"
-            >
-              <Egeszsegkep kep={egeszseg} />
-            </Panel>
-          )}
+      {egeszseg && (
+        <Panel
+          title="Egészségkép"
+          description={
+            egeszseg.tetelek.length
+              ? `${egeszseg.tetelek.length} elakadt vagy lejárt tétel — a határidőket a Pénzügyi beállításokban állíthatod.`
+              : "Nincs elakadt vagy lejárt tétel."
+          }
+          href={
+            user.permissions.includes("penzugy:beallitas:write")
+              ? "/penzugy/beallitasok"
+              : undefined
+          }
+          hrefLabel="Határidők"
+        >
+          <Egeszsegkep kep={egeszseg} />
+        </Panel>
+      )}
+      <Panel
+        title="Teendőim"
+        description="Rád váró tételek, határidő szerint."
+        href="/feladatok"
+      >
+        {sajat.length === 0 ? (
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+            <CheckCircle2Icon className="text-success size-4" />
+            Nincs hozzád rendelt feladat.
+          </p>
+        ) : (
+          <TaskList tasks={sajat} />
+        )}
+      </Panel>
+
+      {(keresek.length > 0 || penzugyLathato) && (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <Panel
-            title="Figyelmet igényel"
-            description={
-              tiles.length === 0
-                ? undefined
-                : urgent > 0
-                  ? `${urgent} terület kér figyelmet — a csempére kattintva a részletes lista nyílik.`
-                  : "Minden mutató rendben van."
-            }
+            title="Rád vár"
+            description="Kérések, amelyek a válaszodra várnak."
+            tone={keresek.length > 0 ? "info" : "neutral"}
           >
-            {tiles.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                Jelenleg egyik modulhoz sincs megtekintési jogosultságod, így nincs
-                megjeleníthető mutató. A hozzáférést a rendszergazda állíthatja be.
+            {keresek.length === 0 ? (
+              <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                <CheckCircle2Icon className="text-success size-4" />
+                Nincs válaszra váró kérés.
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {tiles.map((t) => (
-                  <KpiTile key={t.label} {...t} />
-                ))}
-              </div>
+              <TaskList tasks={keresek} />
             )}
           </Panel>
+          {penzugyLathato && (
+            <Panel
+              title="Pénzügyi figyelmeztetések"
+              href="/penzugy#figyelmeztetesek"
+              tone={worstTone(figyelmeztetesek)}
+            >
+              {figyelmeztetesek.length === 0 ? (
+                <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                  <CheckCircle2Icon className="text-success size-4" />
+                  Nincs pénzügyi figyelmeztetés.
+                </p>
+              ) : (
+                <AlertList
+                  alerts={sortByTone(figyelmeztetesek)
+                    .slice(0, 5)
+                    .map((f) => ({
+                      tone: f.tone,
+                      title: f.cim,
+                      description: f.szoveg,
+                      href: f.href,
+                    }))}
+                />
+              )}
+            </Panel>
+          )}
+        </div>
+      )}
 
+      {szekciok.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Jelenleg egyik modulhoz sincs megtekintési jogosultságod, így nincs
+          megjeleníthető mutató. A hozzáférést a rendszergazda állíthatja be.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          {szekciok.map((s) => (
+            <Panel
+              key={s.key}
+              title={s.title}
+              href={s.href}
+              hrefLabel="Megnyitás"
+              tone={s.tone}
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {s.tiles.map((t) => (
+                  <KpiTile key={t.label} {...t} icon={ICONS[t.icon]} />
+                ))}
+              </div>
+            </Panel>
+          ))}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
           {activity.length > 0 && (
             <Panel
               title="Legutóbbi tevékenység"
@@ -210,83 +278,48 @@ export default async function DashboardPage() {
             </Panel>
           )}
         </div>
-
-        <div className="flex flex-col gap-4">
-          <Panel
-            title="Teendőim"
-            description="Rád váró tételek, határidő szerint."
-            href="/feladatok"
-          >
-            {tasks.length === 0 ? (
-              <p className="text-muted-foreground flex items-center gap-2 text-sm">
-                <CheckCircle2Icon className="text-success size-4" />
-                Nincs hozzád rendelt feladat.
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y">
-                {tasks.slice(0, 6).map((t) => (
-                  <li key={`${t.module}-${t.entityId}`} className="py-2">
-                    <Link
-                      href={t.url}
-                      className="block truncate text-sm font-medium hover:underline"
-                    >
-                      {t.title}
-                    </Link>
-                    <p className="text-muted-foreground text-xs">
-                      {MODULE_LABELS[t.module] ?? t.module} · {t.status}
-                    </p>
-                  </li>
-                ))}
-                {tasks.length > 6 && (
-                  <li className="text-muted-foreground pt-2 text-xs">
-                    … és még {tasks.length - 6} további
-                  </li>
-                )}
-              </ul>
-            )}
+        {userCounts && (
+          <Panel title="Rendszer" href="/admin/users" hrefLabel="Felhasználók">
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <div className="text-2xl font-bold tabular-nums">{userCounts.active}</div>
+                <div className="text-muted-foreground text-xs">aktív felhasználó</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold tabular-nums">
+                  {userCounts.inactive}
+                </div>
+                <div className="text-muted-foreground text-xs">inaktív</div>
+              </div>
+            </div>
           </Panel>
-
-          {quickActions.length > 0 && (
-            <Panel title="Gyors műveletek">
-              <div className="flex flex-col gap-2">
-                {quickActions.map((a) => (
-                  <Button
-                    key={a.href}
-                    variant="outline"
-                    size="sm"
-                    className="justify-start"
-                    asChild
-                  >
-                    <Link href={a.href}>
-                      <PlusIcon className="mr-2 size-4" />
-                      {a.label}
-                    </Link>
-                  </Button>
-                ))}
-              </div>
-            </Panel>
-          )}
-
-          {userCounts && (
-            <Panel title="Rendszer" href="/admin/users" hrefLabel="Felhasználók">
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <div className="text-2xl font-bold tabular-nums">
-                    {userCounts.active}
-                  </div>
-                  <div className="text-muted-foreground text-xs">aktív felhasználó</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold tabular-nums">
-                    {userCounts.inactive}
-                  </div>
-                  <div className="text-muted-foreground text-xs">inaktív</div>
-                </div>
-              </div>
-            </Panel>
-          )}
-        </div>
+        )}
       </div>
     </Container>
+  );
+}
+
+function TaskList({ tasks }: { tasks: ReturnType<typeof csakTeendok> }) {
+  return (
+    <ul className="flex flex-col divide-y">
+      {tasks.slice(0, 6).map((t) => (
+        <li key={`${t.module}-${t.entityType}-${t.entityId}`} className="py-2">
+          <Link
+            href={t.url}
+            className="block truncate text-sm font-medium hover:underline"
+          >
+            {t.title}
+          </Link>
+          <p className="text-muted-foreground text-xs">
+            {MODULE_LABELS[t.module] ?? t.module} · {t.status}
+          </p>
+        </li>
+      ))}
+      {tasks.length > 6 && (
+        <li className="text-muted-foreground pt-2 text-xs">
+          … és még {tasks.length - 6} további
+        </li>
+      )}
+    </ul>
   );
 }

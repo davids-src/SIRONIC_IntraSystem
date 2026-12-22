@@ -214,6 +214,18 @@ describe("load-help integration", () => {
     expect(sections.some((s) => s.name === "Készlet")).toBe(true);
   });
 
+  it("shows the Szerviz overview with any of the three read keys", () => {
+    const slugs = (keys: string[]) => getHelpArticlesForUser(keys).map((a) => a.slug);
+    for (const key of [
+      "szerviz:hibajegy:read",
+      "szerviz:munkalap:read",
+      "szerviz:karbantartas:read",
+    ]) {
+      expect(slugs([key])).toContain("szerviz-attekintes");
+    }
+    expect(slugs([])).not.toContain("szerviz-attekintes");
+  });
+
   it("shows the search and dashboard articles to every signed-in user", () => {
     const slugs = getHelpArticlesForUser([]).map((a) => a.slug);
     expect(slugs).toContain("kereses");

@@ -2,11 +2,20 @@ import Link from "next/link";
 import { cn } from "@erp/ui";
 import type { BadgeTone } from "@erp/ui";
 
+/** Outline per urgency, so red and amber tiles stand out from the calm ones. */
+const TILE_TONE: Record<BadgeTone, string> = {
+  danger: "border-danger-border bg-danger-soft/40",
+  warning: "border-warning-border bg-warning-soft/40",
+  info: "",
+  success: "",
+  neutral: "",
+};
+
 const CHIP_TONE: Record<BadgeTone, string> = {
-  success: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  warning: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-  danger: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
-  info: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+  success: "bg-success-soft text-success-soft-foreground",
+  warning: "bg-warning-soft text-warning-soft-foreground",
+  danger: "bg-danger-soft text-danger-soft-foreground",
+  info: "bg-info-soft text-info-soft-foreground",
   neutral: "bg-muted text-muted-foreground",
 };
 
@@ -32,6 +41,7 @@ export function KpiTile({
       data-export-value={String(value)}
       className={cn(
         "bg-card flex h-full items-center gap-3 rounded-xl border p-4 shadow-sm",
+        TILE_TONE[tone],
         href && "hover:bg-muted/40 transition-colors",
       )}
     >
