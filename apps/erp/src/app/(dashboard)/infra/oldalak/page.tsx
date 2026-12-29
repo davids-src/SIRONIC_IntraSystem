@@ -2,6 +2,7 @@ import Link from "next/link";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { partnerApi } from "@erp/partner";
 import { Button, Container } from "@erp/ui";
+import { OldalAdminSzinkronGomb } from "../_components/muveletek";
 import { OldalakTabla } from "../_components/tablak";
 import { infraApi } from "@erp/infra";
 
@@ -25,9 +26,12 @@ export default async function OldalakPage() {
           </p>
         </div>
         {irhat && (
-          <Button asChild>
-            <Link href="/infra/oldalak/new">Új oldal</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <OldalAdminSzinkronGomb />
+            <Button asChild>
+              <Link href="/infra/oldalak/new">Új oldal</Link>
+            </Button>
+          </div>
         )}
       </div>
 

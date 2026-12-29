@@ -26,4 +26,5 @@ A lépések eredménye az űrlap alatt látható. A folyamat újrafuttatható, a
 - **Állapot ellenőrzése**: csak olvas; DNS, proxy, SSL érvényesség, konténer állapot, elérhetőség.
 - **Beállítások**: hostnevek, cél stack/szolgáltatás/port, séma, websocket, HTTPS átirányítás, partner. Hostnév módosítása újra beállítja a DNS-t és az SSL-t.
 - **SSL megújítása most**: azonnal megújítja a tanúsítványt az NPM-ben.
+- **Belépés az oldalra**: hogy ki tud belépni az oldal admin felületére, lásd: [Oldalak adminjai és partnerfiókok](/help/infra-oldal-adminok).
 - **Oldal törlése**: a fő hostnév beírásával; törli az NPM proxy hostot, opcionálisan a DNS rekordokat is. A tanúsítvány megmarad.

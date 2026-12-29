@@ -14,6 +14,7 @@ import {
   konteinerLeallitasAction,
   konteinerUjrainditAction,
   modositOldalAction,
+  oldalAdminokSzinkronAction,
   leallitStackAction,
   torolSablonAction,
   mentesStackAction,
@@ -53,6 +54,27 @@ export function SzinkronGomb() {
       onClick={() => futtat(() => szinkronAction())}
     >
       Szinkron a szolgáltatókkal
+    </Button>
+  );
+}
+
+export function OldalAdminSzinkronGomb() {
+  const { pending, futtat } = useMuvelet();
+  return (
+    <Button
+      variant="outline"
+      loading={pending}
+      title="Minden oldalnak elküldi az admin listát (ERP adminok és a partner portál felhasználói). Az új fiókok jelszóbeállító e-mailt kapnak."
+      onClick={() => {
+        if (
+          confirm(
+            "Adminok szinkronizálása minden oldalra: akinek még nincs SIRONIC fiókja (partnerek is), e-mailt kap. Folytatod?",
+          )
+        )
+          futtat(() => oldalAdminokSzinkronAction());
+      }}
+    >
+      Adminok szinkronizálása
     </Button>
   );
 }

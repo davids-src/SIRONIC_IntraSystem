@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { ensureCoreBootstrapped } from "@/lib/core-bootstrap";
 import { ertesitPenzugy } from "@/lib/penzugy/ertesites";
 import { ertesitEgeszseg } from "@/lib/egeszsegkep/ertesites";
+import { szinkronizalOldalAdminok } from "@/lib/oldal-adminok";
 import { bejovoApi } from "@erp/bizonylat";
 
 export const dynamic = "force-dynamic";
@@ -28,5 +29,10 @@ export async function POST(req: Request) {
     console.error("[cron] NAV letöltés", e);
     return { fut: true as const, uj: 0, hiba: "váratlan hiba" };
   });
-  return NextResponse.json({ ok: true, ...penzugy, egeszsegkep, nav });
+  // Catches changes made outside this app (portal users, CLI) and sites that were down.
+  const oldalAdminok = await szinkronizalOldalAdminok({}, "cron").catch((e: unknown) => {
+    console.error("[cron] oldal adminok", e);
+    return { hiba: "váratlan hiba" };
+  });
+  return NextResponse.json({ ok: true, ...penzugy, egeszsegkep, nav, oldalAdminok });
 }

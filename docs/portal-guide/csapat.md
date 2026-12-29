@@ -24,11 +24,12 @@ Csak a saját cégedbe hívhatsz meg. Egy e-mail cím egyszerre csak egy partner
 
 A táblázatban látod az állapotot (Meghívva / Aktív / Letiltva) és az utolsó belépést. A **Letiltás** azonnal
 megszünteti a belépést; az **Engedélyezés** visszaadja. A szerepkör-gombbal váltasz adminisztrátor és megtekintő
-között. Saját fiókodat nem tilthatod le, és az **utolsó aktív adminisztrátor** jogosultsága nem vonható vissza.
+között. Az adminisztrátorok minden weboldaluk admin felületéhez hozzáférnek; a többieknek a
+[Weboldalak](oldalak.md) menüben adhatsz hozzáférést. Saját fiókodat nem tilthatod le, és az **utolsó aktív adminisztrátor** jogosultsága nem vonható vissza.
 
 ## Kapcsolódó fejezetek
 
 - [Belépés, meghívó, jelszó](belepes.md)
 - [Weboldalak](oldalak.md)
 
-_Utolsó frissítés: 2026-11_
+_Utolsó frissítés: 2026-12_

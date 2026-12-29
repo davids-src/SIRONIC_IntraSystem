@@ -1,5 +1,7 @@
 import mongoose, { Schema, type Document, type Types } from "mongoose";
 import {
+  OLDAL_SZEREPEK,
+  type OldalSzerep,
   DNS_TIPUSOK,
   ESEMENY_CEL_TIPUSOK,
   ESEMENY_MUVELETEK,
@@ -92,6 +94,11 @@ export interface IInfraOldal extends Document {
   dns: { tipus?: DnsTipus; cel?: string; proxied: boolean };
   kulsoIdk: IKulsoIdk;
   utolsoSzinkron?: Date;
+  /** Learned by the admin sync: the site takes provisioning (SIRONIC admin with SSO). */
+  sso?: boolean;
+  /** Last change of who may sign in; newer than `adminSzinkron.sikeres` = not applied yet. */
+  hozzaferesValtozott?: Date;
+  adminSzinkron?: { sikeres?: Date; hiba?: string };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -132,6 +139,14 @@ const InfraOldalSchema = new Schema<IInfraOldal>(
       default: () => ({ cloudflareDnsRekordIdk: [] }),
     },
     utolsoSzinkron: { type: Date },
+    sso: { type: Boolean },
+    hozzaferesValtozott: { type: Date },
+    adminSzinkron: {
+      type: new Schema(
+        { sikeres: { type: Date }, hiba: { type: String } },
+        { _id: false },
+      ),
+    },
   },
   { timestamps: true, collection: "infra_oldalak" },
 );
@@ -357,3 +372,35 @@ IntegracioKapcsolatSchema.index({ szolgaltato: 1, cimke: 1 }, { unique: true });
 export const IntegracioKapcsolat =
   (mongoose.models.IntegracioKapcsolat as mongoose.Model<IIntegracioKapcsolat>) ||
   mongoose.model<IIntegracioKapcsolat>("IntegracioKapcsolat", IntegracioKapcsolatSchema);
+
+/** A partner's own choice: this colleague may open that site's admin. */
+export interface IInfraOldalHozzaferes extends Document {
+  oldalId: string;
+  portalUserId: string;
+  /** The partner that granted it; ignored once the site belongs to another partner. */
+  partnerId: string;
+  szerep: OldalSzerep;
+  /** Portal user id of who granted it. */
+  grantedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const InfraOldalHozzaferesSchema = new Schema<IInfraOldalHozzaferes>(
+  {
+    oldalId: { type: String, required: true },
+    portalUserId: { type: String, required: true },
+    partnerId: { type: String, required: true },
+    szerep: { type: String, enum: OLDAL_SZEREPEK, required: true },
+    grantedBy: { type: String, required: true },
+  },
+  { timestamps: true, collection: "infra_oldal_hozzaferesek" },
+);
+InfraOldalHozzaferesSchema.index({ oldalId: 1, portalUserId: 1 }, { unique: true });
+
+export const InfraOldalHozzaferes =
+  (mongoose.models.InfraOldalHozzaferes as mongoose.Model<IInfraOldalHozzaferes>) ||
+  mongoose.model<IInfraOldalHozzaferes>(
+    "InfraOldalHozzaferes",
+    InfraOldalHozzaferesSchema,
+  );

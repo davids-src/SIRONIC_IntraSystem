@@ -140,6 +140,12 @@ const ELVEGZETT = "A projekt állapota időközben megváltozott — frissítsd 
 
 const upd: UpdateFn = async (f, u) => (await Projekt.updateOne(f, u).exec()).matchedCount;
 
+/** Deadlines are stored as whole days: overdue only once that day has passed. */
+function maEleje(): Date {
+  const most = new Date();
+  return new Date(Date.UTC(most.getFullYear(), most.getMonth(), most.getDate()));
+}
+
 function toListItem(p: IProjekt | (Record<string, unknown> & { _id: unknown })) {
   const d = p as unknown as IProjekt;
   return {
@@ -151,7 +157,7 @@ function toListItem(p: IProjekt | (Record<string, unknown> & { _id: unknown })) 
     allapot: d.status.key,
     hatarido: iso(d.hatarido),
     keso:
-      d.status.key === "nyitott" && d.hatarido && d.hatarido < new Date()
+      d.status.key === "nyitott" && d.hatarido && d.hatarido < maEleje()
         ? ("igen" as const)
         : ("nem" as const),
     szazalek: d.szazalek ?? 0,
@@ -342,7 +348,7 @@ export const projektFacade = {
     );
     szamitottSzuro(filter, "keso", {
       "status.key": "nyitott",
-      hatarido: { $lt: new Date() },
+      hatarido: { $lt: maEleje() },
     });
     const teljes = archivSzuro(
       { $and: [filter, nezoFilter(nezo)] },
@@ -370,7 +376,7 @@ export const projektFacade = {
     const keso = await Projekt.countDocuments({
       archivalt: { $ne: true },
       "status.key": "nyitott",
-      hatarido: { $lt: new Date() },
+      hatarido: { $lt: maEleje() },
     }).exec();
     return {
       nyitott: n("nyitott"),

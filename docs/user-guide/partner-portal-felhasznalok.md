@@ -51,7 +51,13 @@ Aki több partnernél is szerepel, egyetlen jelszóval lép be. Belépés után 
 
 Azt, hogy a partner felhasználói melyik portál menüket látják, a partner adatlapjának **Portál jogosultságok** beállítása dönti el (lásd [Partner adatlapja](/help/partner-adatlap)).
 
+## Belépés a partner weboldalának admin felületére
+
+Ha a partnernek van SIRONIC felületű oldala, a partner adminisztrátorai automatikusan hozzáférnek az admin felületéhez, a többi munkatársnak pedig ők adhatnak hozzáférést a portál **Weboldalak** menüjében. Külön regisztráció nincs: a SIRONIC fiók a portál jelszavát használja. A fiók letiltása ezt a hozzáférést is megszünteti. Részletek: [Oldalak adminjai és partnerfiókok](/help/infra-oldal-adminok).
+
 ## Kapcsolódó fejezetek
+
+- [Oldalak adminjai és partnerfiókok](/help/infra-oldal-adminok)
 
 - [Partner adatlapja](/help/partner-adatlap)
 - [Partnerek — lista](/help/partner-lista)

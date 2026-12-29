@@ -85,6 +85,7 @@ export const ESEMENY_MUVELETEK = [
   "oldal.torles",
   "oldal.ssl",
   "oldal.ellenorzes",
+  "oldal.adminok",
   "sablon.letrehoz",
   "sablon.modosit",
   "sablon.torles",
@@ -117,6 +118,7 @@ export const ESEMENY_LABELS: Record<EsemenyMuvelet, string> = {
   "oldal.torles": "Oldal törölve",
   "oldal.ssl": "SSL tanúsítvány",
   "oldal.ellenorzes": "Oldal ellenőrizve",
+  "oldal.adminok": "Oldal adminjai elküldve",
   "sablon.letrehoz": "Sablon létrehozva",
   "sablon.modosit": "Sablon módosítva",
   "sablon.torles": "Sablon törölve",
@@ -285,4 +287,13 @@ export const REGI_ESEMENY_LABELS: Record<string, string> = {
   import: "Importálás",
   admin_sync: "Admin szinkron",
   note: "Megjegyzés",
+};
+
+/** Roles a partner can give on its own site (never `owner`). */
+export const OLDAL_SZEREPEK = ["admin", "editor", "viewer"] as const;
+export type OldalSzerep = (typeof OLDAL_SZEREPEK)[number];
+export const OLDAL_SZEREP_LABELS: Record<OldalSzerep, string> = {
+  admin: "Adminisztrátor",
+  editor: "Szerkesztő",
+  viewer: "Megtekintő",
 };

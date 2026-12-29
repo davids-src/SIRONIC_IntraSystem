@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { hasPermission, requirePermission } from "@erp/auth";
 import { partnerApi } from "@erp/partner";
 import { Badge } from "@erp/ui";
-import { ESEMENY_LABELS, infraApi } from "@erp/infra";
+import { ESEMENY_LABELS, OLDAL_SZEREP_LABELS, infraApi } from "@erp/infra";
+import { listPortalUsers } from "@erp/portal-auth";
+import { PartnerHozzaferesVisszavonGomb } from "../../_components/oldal-hozzaferesek";
 import {
   DangerZone,
   DetailHeader,
@@ -36,6 +38,13 @@ export default async function OldalAdatlapPage({
   const nevek = new Map(partnerek.map((p) => [p.id, p.nev]));
   const o = await infraApi.getOldal(id, { partnerNevek: nevek });
   if (!o) notFound();
+  const partnerId = o.partnerId;
+  const [szinkron, jogok, portalos] = await Promise.all([
+    infraApi.oldalSzinkronAllapot(id),
+    partnerId ? infraApi.oldalHozzaferesek(id, partnerId) : [],
+    partnerId ? listPortalUsers(partnerId) : [],
+  ]);
+  const emberek = new Map(portalos.map((u) => [u.id, u]));
   const [stackek, esemenyek, regiek] = await Promise.all([
     irhat ? infraApi.listStackSzolgaltatasok().catch(() => []) : Promise.resolve([]),
     infraApi.listEsemenyek({ celTipus: "oldal", celId: id, limit: 20 }),
@@ -161,6 +170,49 @@ export default async function OldalAdatlapPage({
           </p>
         )}
       </Section>
+
+      {partnerId && szinkron?.sso && (
+        <Section
+          id="partner-hozzaferes"
+          title="Partner hozzáférések"
+          mode={irhat ? "editable" : "readonly"}
+          description="A partner portál adminisztrátorai mindig belépnek; itt azok látszanak, akiknek a partner külön adott hozzáférést."
+        >
+          <p className="text-muted-foreground mb-3 text-sm">
+            Utolsó sikeres szinkron:{" "}
+            {szinkron.sikeres ? datum(szinkron.sikeres) : "még nem volt"}
+            {szinkron.hiba && (
+              <span className="text-destructive"> ({szinkron.hiba})</span>
+            )}
+          </p>
+          {jogok.length === 0 ? (
+            <EmptyNote>A partner nem adott külön hozzáférést.</EmptyNote>
+          ) : (
+            <ul className="flex flex-col gap-2 text-sm">
+              {jogok.map((j) => {
+                const u = emberek.get(j.portalUserId);
+                return (
+                  <li key={j.portalUserId} className="flex flex-wrap items-center gap-2">
+                    <span>{u ? `${u.name} (${u.email})` : "Már nem tag"}</span>
+                    <Badge variant="neutral">{OLDAL_SZEREP_LABELS[j.szerep]}</Badge>
+                    {u?.status === "letiltva" && (
+                      <Badge variant="warning">letiltva</Badge>
+                    )}
+                    {irhat && (
+                      <span className="ml-auto">
+                        <PartnerHozzaferesVisszavonGomb
+                          oldalId={id}
+                          portalUserId={j.portalUserId}
+                        />
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+      )}
 
       <Section id="esemenyek" title="Előzmények" mode="log">
         {esemenyek.length === 0 ? (

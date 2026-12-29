@@ -5,6 +5,15 @@ export {
   findOrCreatePlatformUserByEmail,
   type PlatformUserRef,
 } from "./platform-user-store";
+export {
+  ensureProvisionedAccount,
+  markInvited,
+  requestPasswordReset,
+  setPasswordWithToken,
+  markEmailVerified,
+  PASSWORD_INVITE_TTL_MS,
+  PASSWORD_MIN_LENGTH,
+} from "./account-store";
 export { hashPassword, verifyPassword } from "./password";
 export {
   createSessionToken,
