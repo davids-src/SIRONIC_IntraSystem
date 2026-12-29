@@ -26,6 +26,7 @@ const MENU_JOGOK: Partial<Record<PortalMenu, string[]>> = {
   menu_tickets: [PORTAL_PERMISSIONS.ticketCreate, PORTAL_PERMISSIONS.ticketComment],
   menu_completion_certificates: [PORTAL_PERMISSIONS.certificateDecide],
   menu_team: [PORTAL_PERMISSIONS.usersManage],
+  menu_deployments: [PORTAL_PERMISSIONS.accessManage],
 };
 
 export function buildPortalNezo(

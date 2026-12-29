@@ -6,7 +6,7 @@
  * `scripts/verify-portal-isolation.mjs` fails CI if a facade call here lacks a `nezo` argument.
  */
 import { bizonylatApi } from "@erp/bizonylat";
-import { infraApi } from "@erp/infra";
+import { infraApi, type OldalHozzaferes } from "@erp/infra";
 import { projektApi } from "@erp/projekt";
 import { szervizApi } from "@erp/szerviz";
 import type { HibajegyPortalInput } from "@erp/szerviz/validation";
@@ -160,6 +160,60 @@ export async function portalIgazolasElutasit(
 /** The partner's own sites (hostnames only — no infrastructure detail). */
 export const portalOldalak = (nezo: PortalNezo) => infraApi.portalOldalak(nezo);
 
+// ── Oldal-hozzáférések ──────────────────────────────────────────────────────────
+
+/** Admin address of each SSO site the VIEWER can open, by site id. */
+export async function portalSajatAdminCimek(
+  nezo: PortalNezo,
+): Promise<Map<string, string>> {
+  const oldalak = await infraApi.portalOldalHozzaferesek(nezo);
+  return new Map(
+    oldalak
+      .filter(
+        (o) =>
+          nezo.partnerAdmin ||
+          o.hozzaferesek.some((h) => h.portalUserId === nezo.portalUserId),
+      )
+      .map((o) => [o.oldalId, `https://${o.host}/admin`]),
+  );
+}
+
+/** For managing access: the SSO sites and the colleagues. Null without the permission. */
+export async function portalHozzaferesek(nezo: PortalNezo) {
+  if (!can(nezo, PORTAL_PERMISSIONS.accessManage)) return null;
+  const [oldalak, tagok] = await Promise.all([
+    infraApi.portalOldalHozzaferesek(nezo),
+    listPortalColleagues(nezo.partnerId),
+  ]);
+  return { oldalak, tagok };
+}
+
+export async function portalHozzaferesAd(
+  nezo: PortalNezo,
+  oldalId: string,
+  userId: string,
+  szerep: string,
+) {
+  if (!can(nezo, PORTAL_PERMISSIONS.accessManage)) return NINCS_JOG;
+  const tag = await getPortalColleague(nezo.partnerId, userId);
+  if (!tag?.isActive) return { ok: false, message: "A felhasználó nem található." };
+  return infraApi.portalHozzaferesAd(
+    oldalId,
+    userId,
+    szerep as OldalHozzaferes["szerep"],
+    nezo,
+  );
+}
+
+export async function portalHozzaferesVisszavon(
+  nezo: PortalNezo,
+  oldalId: string,
+  userId: string,
+) {
+  if (!can(nezo, PORTAL_PERMISSIONS.accessManage)) return NINCS_JOG;
+  return infraApi.portalHozzaferesVisszavon(oldalId, userId, nezo);
+}
+
 // ── Számlák, jótállások (csak olvasás) ──────────────────────────────────────────
 
 export const portalSzamlak = (nezo: PortalNezo) =>
@@ -199,7 +253,14 @@ export async function portalCsapattagAktiv(
   active: boolean,
 ) {
   if (!can(nezo, PORTAL_PERMISSIONS.usersManage)) return NINCS_JOG;
-  return setPortalColleagueActive(nezo.partnerId, nezo.portalUserId, userId, active);
+  const r = await setPortalColleagueActive(
+    nezo.partnerId,
+    nezo.portalUserId,
+    userId,
+    active,
+  );
+  if (r.ok) await infraApi.portalHozzaferesValtozott(nezo);
+  return r;
 }
 
 export async function portalCsapattagSzerepkor(
@@ -208,7 +269,14 @@ export async function portalCsapattagSzerepkor(
   rolak: string[],
 ) {
   if (!can(nezo, PORTAL_PERMISSIONS.usersManage)) return NINCS_JOG;
-  return setPortalColleagueRoles(nezo.partnerId, nezo.portalUserId, userId, rolak);
+  const r = await setPortalColleagueRoles(
+    nezo.partnerId,
+    nezo.portalUserId,
+    userId,
+    rolak,
+  );
+  if (r.ok) await infraApi.portalHozzaferesValtozott(nezo);
+  return r;
 }
 
 export async function portalCsapattag(nezo: PortalNezo, userId: string) {

@@ -18,6 +18,7 @@ export function LoginForm() {
   const [consumingLink, setConsumingLink] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const goToDestination = () => {
     // /api/oidc/authorize is a backend route (not a Next.js page) that issues a further
@@ -81,6 +82,19 @@ export function LoginForm() {
     }
   };
 
+  const forgotPassword = async () => {
+    setError(null);
+    setNotice(null);
+    if (!email) return setError("Add meg az email címed, majd kattints újra.");
+    const res = await fetch("/api/password/request", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    }).catch(() => null);
+    if (!res?.ok) return setError("Kérés sikertelen.");
+    setNotice("Ha létezik fiók ezzel a címmel, elküldtük a jelszó-beállító linket.");
+  };
+
   const submitMagicRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -121,6 +135,7 @@ export function LoginForm() {
         Központi azonosítás a Sironic ökoszisztémához.
       </p>
       {error ? <p className="auth-error">{error}</p> : null}
+      {notice ? <p className="auth-success">{notice}</p> : null}
 
       {mode === "password" ? (
         <form onSubmit={submitPassword}>
@@ -172,6 +187,10 @@ export function LoginForm() {
               }}
             >
               Inkább egyszeri linket kérek emailben
+            </button>
+            <br />
+            <button type="button" className="auth-link-button" onClick={forgotPassword}>
+              Elfelejtett jelszó
             </button>
           </div>
         </form>

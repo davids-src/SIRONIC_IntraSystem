@@ -2,10 +2,9 @@
  * Portal identity facade: login (bcrypt, lockout), invitation + set-password, reset, colleague
  * management. Every colleague operation is scoped by the CALLER's `partnerId`, never by input.
  *
- * OIDC hookup point (not built): the central IdP (`apps/auth`) would authenticate the person and
- * `PortalUser.platformUserId` stores its `sub`; `linkPortalOidcIdentity` would mirror
- * `@erp/auth`'s `linkOidcIdentity` (verified e-mail of an EXISTING, invited PortalUser; never
- * auto-create). Permissions and `partnerId` always stay local to `portal_users`.
+ * SSO: the central IdP (`apps/auth`) authenticates the person, `linkPortalOidcIdentity` maps the
+ * identity to an EXISTING, invited PortalUser (`platformUserId` = its `sub`); never creates one.
+ * Permissions and `partnerId` always stay local to `portal_users`.
  */
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -106,10 +105,7 @@ async function permissionsOf(rolak: string[]): Promise<string[]> {
   return [...new Set(roles.flatMap((r) => r.permissions))];
 }
 
-async function identityOf(
-  u: IPortalUser,
-  m: IPortalMembership,
-): Promise<PortalIdentity> {
+async function identityOf(u: IPortalUser, m: IPortalMembership): Promise<PortalIdentity> {
   const permissions = await permissionsOf(m.rolak);
   return {
     portalUserId: String(u._id),
@@ -145,9 +141,7 @@ export async function getPortalIdentity(
 }
 
 /** Every partner the account can currently act for (empty when the account is inactive). */
-export async function listPortalMemberships(
-  id: string,
-): Promise<PortalMembershipInfo[]> {
+export async function listPortalMemberships(id: string): Promise<PortalMembershipInfo[]> {
   if (!/^[a-f0-9]{24}$/i.test(id)) return [];
   await connectDB();
   const u = await PortalUser.findById(id).exec();
@@ -201,6 +195,61 @@ export async function portalLogin(
     { $set: { failedLoginCount: 0, lastLoginAt: now }, $unset: { lockedUntil: 1 } },
   ).exec();
   return { ok: true, identity: await identityOf(u, active[0]!) };
+}
+
+// ── SSO ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * The identity of an IdP login: the account already linked to `sub`, else (first time) the
+ * account with the same VERIFIED e-mail. Null: unknown, unverified, deactivated, or the account
+ * is linked to another `sub`.
+ */
+export async function linkPortalOidcIdentity(identity: {
+  sub: string;
+  email?: string | null;
+  emailVerified?: boolean | null;
+}): Promise<PortalIdentity | null> {
+  if (!identity.sub) return null;
+  await connectDB();
+  let u = await PortalUser.findOne({ platformUserId: identity.sub }).exec();
+  if (!u) {
+    const email = emailSchema.safeParse(identity.email);
+    if (!email.success || identity.emailVerified !== true) return null;
+    u = await PortalUser.findOne({ email: email.data }).exec();
+    if (!u || u.platformUserId || activeMemberships(u).length === 0) return null;
+    const res = await PortalUser.updateOne(
+      { _id: u._id, platformUserId: null as unknown as undefined },
+      { $set: { platformUserId: identity.sub } },
+    ).exec();
+    if (res.modifiedCount !== 1) return null;
+  }
+  const active = activeMemberships(u);
+  if (active.length === 0) return null;
+  await PortalUser.updateOne(
+    { _id: u._id },
+    { $set: { lastLoginAt: new Date() } },
+  ).exec();
+  return identityOf(u, active[0]!);
+}
+
+/**
+ * Bcrypt hashes of one partner's usable accounts, by e-mail. For the ERP's SSO provisioning
+ * only: never send these to a browser or a site.
+ */
+export async function getPortalPasswordHashes(
+  partnerId: string,
+): Promise<Map<string, string>> {
+  if (!partnerId) return new Map();
+  await connectDB();
+  const rows = await PortalUser.find(memberFilter(partnerId)).exec();
+  return new Map(
+    rows
+      .filter(
+        (u) =>
+          hasPassword(u) && activeMemberships(u).some((m) => m.partnerId === partnerId),
+      )
+      .map((u) => [u.email, u.passwordHash!]),
+  );
 }
 
 // ── Tokens, invitation, reset ───────────────────────────────────────────────────
@@ -388,7 +437,7 @@ export async function requestPortalPasswordReset(email: string): Promise<{ ok: t
 export async function resetPortalPassword(
   token: string,
   password: string,
-): Promise<PortalResult> {
+): Promise<PortalResult<{ partnerIds: string[] }>> {
   const pw = passwordSchema.safeParse(password);
   if (!pw.success) return fail(pw.error.issues[0]?.message ?? "Érvénytelen jelszó");
   const t = await findValidToken(token, "reset");
@@ -406,7 +455,7 @@ export async function resetPortalPassword(
   u.failedLoginCount = 0;
   u.lockedUntil = undefined;
   await u.save();
-  return { ok: true };
+  return { ok: true, partnerIds: activeMemberships(u).map((m) => m.partnerId) };
 }
 
 // ── Colleague management (partner admin) — always scoped by the caller's partner ─

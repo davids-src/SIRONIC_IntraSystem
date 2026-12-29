@@ -36,7 +36,7 @@ A menüpontok **jogosultságtól függenek**. Ha nem látsz egy modult, kérd a 
 | Értékesítés             | Árajánlatok (varázsló, befagyasztott árak, kiküldés, utánkövetés, felmérés-ütemezés, PDF, régi publikus linkek), szerződések és sablonok, beszállítói megrendelőlapok.                                                                                                  |
 | Pénzügy és cash flow    | Bankegyenleg, heti és havi cash flow, napi cash flow naptár, ismétlődő kiadások, előrejelzés, figyelmeztetések, projektek pénzügye, eredménykimutatás és pénzügyi mutatók, érdeklődő források.                                                       |
 | Szerviz                 | Hibajegyek (belső megjegyzésekkel), munkalapok aláírással és készletkiadással, karbantartási tervek lusta esedékességgel.                                                                                                                            |
-| Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok; korábbi telepítések előzményei.                                       |
+| Infrastruktúra          | Stackek (Portainer), oldalak (domain, DNS, SSL, proxy) és integrációk egy helyen; image frissítés, napló, SSL megújítás; WordPress/FTP webhelyek belépésekkel; stack sablonok; korábbi telepítések előzményei. Az oldalak adminjai és a partnerek SIRONIC fiókjai. |
 | Értesítési központ      | A fejléc csengője: feladat- és rendszerjelzések, asztali értesítés, e-mail értesítés (saját döntés).                                                                                                                                                 |
 | Partnerek, Érdeklődők   | Ügyfelek, alvállalkozók, beszállítók és értékesítési, köztük a weboldalakról érkező érdeklődők nyilvántartása; árazási profil; archiválás; portál felhasználók.                                                                                      |
 | Titoktár                | Jelszavak és hozzáférések titkosítva; érték csak kérésre jelenik meg (10 mp), naplózva; megosztás felhasználóval vagy szerepkörrel.                                                                                                                  |
@@ -101,6 +101,7 @@ Az üzleti modulok (Partnerek, Árlista, Készlet, Értékesítés, …) bevezet
 - [Infrastruktúra áttekintés](/help/infra-attekintes)
 - [Stackek kezelése](/help/infra-stackek)
 - [Oldalak, domainek és SSL](/help/infra-oldalak)
+- [Oldalak adminjai és partnerfiókok](/help/infra-oldal-adminok)
 - [Integrációk](/help/infra-integraciok)
 - [Webhelyek és belépések (WordPress, FTP)](/help/infra-webhelyek)
 - [Stack sablonok](/help/infra-sablonok)

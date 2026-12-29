@@ -1,5 +1,6 @@
 "use server";
 
+import { oldalAdminokHatterben } from "@/lib/oldal-adminok-hatter";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import {
@@ -208,6 +209,7 @@ export async function setRoleMemberAction(
     user.roleIds.push(role._id);
   }
   await user.save();
+  oldalAdminokHatterben({}, userId);
   revalidatePath("/admin/permissions");
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${userId}`);

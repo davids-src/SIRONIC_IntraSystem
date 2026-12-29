@@ -34,13 +34,20 @@ allow-listelt DTO: belső megjegyzés, beszerzési ár, Billingo-hivatkozás, be
 - A token `{portalUserId, partnerId, rolak}`-t hordoz, de a jogosultság és a partner minden kérésnél az
   adatbázisból frissül: letiltás / szerepkör-váltás azonnal érvényes.
 
-## OIDC bekötési pont (nincs megépítve)
+## Belépés SIRONIC fiókkal (OIDC) és oldal-hozzáférések
 
-A központi IdP (`apps/auth`) később a `PortalUser.platformUserId`-t (az IdP `sub`) töltené, a
-`@erp/auth` `linkOidcIdentity` mintájára: csak **verifikált e-mail**, **már meghívott** `PortalUser`
-linkelhető, automatikus létrehozás nincs; a partner és a jogosultságok mindig a helyi
-`portal_users`-ből jönnek. A bejelentkezési oldalon ekkor kerülne be a "Belépés SIRONIC fiókkal" gomb,
-és a `startPortalSession` hívás ugyanúgy az `identity`-ből építene sütit. Lásd a `packages/portal-auth/src/api.ts` fejlécét.
+`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` megadásakor a belépési oldalon megjelenik a
+"Belépés SIRONIC fiókkal" gomb (authorization code + PKCE, `src/lib/sso.ts`). Az `apps/auth`-ban
+regisztrált kliens redirect URI-ja `${PORTAL_URL}/api/auth/sironic/callback`. A
+`linkPortalOidcIdentity` csak **verifikált e-mail** alapján, **már meghívott** `PortalUser`-t köt
+össze (`platformUserId`), fiókot nem hoz létre; a partner és a jogosultság mindig a helyi
+`portal_users`-ből jön.
+
+A partner adminisztrátora a **Weboldalak** oldalon ad hozzáférést a saját oldalaihoz
+(`infra_oldal_hozzaferesek`, jogosultság: `portal:hozzaferes:kezel`). Az oldalakra az ERP küldi ki a
+listát; a portál csak megkéri: `POST ${ERP_INTERNAL_URL}/api/internal/oldal-admin-sync`,
+`Authorization: Bearer $PORTAL_SYNC_TOKEN` (min. 32 karakter, mindkét appban ugyanaz). Ezek nélkül a
+változás az ERP óránkénti feladatával jut el az oldalra.
 
 ## Publikus mágikus link
 

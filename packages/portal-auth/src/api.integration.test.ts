@@ -9,6 +9,8 @@ import {
   checkPortalToken,
   getPortalIdentity,
   invitePortalUser,
+  getPortalPasswordHashes,
+  linkPortalOidcIdentity,
   listPortalColleagues,
   listPortalMemberships,
   listPortalUsers,
@@ -250,7 +252,10 @@ describe("one e-mail, several partners (T-28)", () => {
     const u = await PortalUser.findById(id).lean();
     expect(u?.name).toBe("Teszt");
     expect(u?.partnerek.map((m) => m.partnerId)).toEqual(["p1", "p2"]);
-    expect((await listPortalMemberships(id)).map((m) => m.partnerId)).toEqual(["p1", "p2"]);
+    expect((await listPortalMemberships(id)).map((m) => m.partnerId)).toEqual([
+      "p1",
+      "p2",
+    ]);
   });
 
   it("the identity is scoped by the ACTIVE partner; a foreign partner cannot be selected", async () => {
@@ -258,7 +263,11 @@ describe("one e-mail, several partners (T-28)", () => {
     const a = await getPortalIdentity(id, "p1");
     const b = await getPortalIdentity(id, "p2");
     expect(a).toMatchObject({ partnerId: "p1", partnerAdmin: true });
-    expect(b).toMatchObject({ partnerId: "p2", partnerAdmin: false, partnerNev: "Beta Zrt." });
+    expect(b).toMatchObject({
+      partnerId: "p2",
+      partnerAdmin: false,
+      partnerNev: "Beta Zrt.",
+    });
     expect(b?.rolak).toEqual(["partner-viewer"]);
     expect(await getPortalIdentity(id, "p3")).toBeNull();
     expect((await getPortalIdentity(id))?.partnerId).toBe("p1");
@@ -269,10 +278,14 @@ describe("one e-mail, several partners (T-28)", () => {
     expect((await listPortalColleagues("p1")).map((c) => c.id)).toEqual([id]);
     expect((await listPortalColleagues("p2"))[0]?.rolak).toEqual(["partner-viewer"]);
     // a role change at p2 must not touch the membership at p1
-    expect((await setPortalColleagueRoles("p2", "other", id, ["partner-admin"])).ok).toBe(true);
+    expect((await setPortalColleagueRoles("p2", "other", id, ["partner-admin"])).ok).toBe(
+      true,
+    );
     expect((await getPortalIdentity(id, "p1"))?.rolak).toEqual(["partner-admin"]);
     expect((await getPortalIdentity(id, "p2"))?.rolak).toEqual(["partner-admin"]);
-    expect((await setPortalColleagueRoles("p3", "x", id, ["partner-viewer"])).ok).toBe(false);
+    expect((await setPortalColleagueRoles("p3", "x", id, ["partner-viewer"])).ok).toBe(
+      false,
+    );
   });
 
   it("deactivating one partner keeps the other usable; the staff list shows the other partners", async () => {
@@ -304,9 +317,43 @@ describe("one e-mail, several partners (T-28)", () => {
     const id = String(legacy.insertedId);
     expect((await portalLogin("old@acme.hu", PW)).ok).toBe(true);
     expect((await listPortalColleagues("p1")).map((c) => c.id)).toEqual([id]);
-    expect((await setPortalColleagueRoles("p1", "x", id, ["partner-admin"])).ok).toBe(true);
+    expect((await setPortalColleagueRoles("p1", "x", id, ["partner-admin"])).ok).toBe(
+      true,
+    );
     expect((await getPortalIdentity(id, "p1"))?.rolak).toEqual(["partner-admin"]);
     const u = await PortalUser.findById(id).lean();
     expect(u?.partnerek).toHaveLength(1);
+  });
+});
+
+describe("SSO login", () => {
+  const member = async () => {
+    const r = await invitePortalUser({
+      ...base,
+      email: "sso@x.hu",
+      name: "Sso",
+      rolak: ["partner-viewer"],
+    });
+    if (!r.ok) throw new Error(r.message);
+    return r.id;
+  };
+  const link = (sub: string, emailVerified = true, email = "SSO@x.hu") =>
+    linkPortalOidcIdentity({ sub, email, emailVerified });
+
+  it("links an invited account by verified e-mail only, then by its subject", async () => {
+    const id = await member();
+    expect(await link("sub-1", false)).toBeNull();
+    expect(await link("sub-1", true, "nobody@x.hu")).toBeNull();
+    expect((await link("sub-1"))?.portalUserId).toBe(id);
+    expect((await link("sub-1", false, "changed@x.hu"))?.portalUserId).toBe(id);
+    expect(await link("sub-2")).toBeNull();
+    expect(await PortalUser.countDocuments()).toBe(1);
+  });
+
+  it("refuses a deactivated account, and gives no hash for one without a password", async () => {
+    const id = await member();
+    expect((await getPortalPasswordHashes("p1")).size).toBe(0);
+    await setPortalUserActive("p1", id, false);
+    expect(await link("sub-1")).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 "use server";
 
+import { oldalAdminokHatterben } from "@/lib/oldal-adminok-hatter";
 import { acceptInvitation } from "@erp/admin";
 import { inviteAcceptSchema } from "@erp/admin/validation";
 
@@ -33,6 +34,7 @@ export async function acceptInviteAction(
 
   try {
     const result = await acceptInvitation(parsed.data.token, parsed.data.password);
+    oldalAdminokHatterben({}, result.userId);
     return {
       success: true,
       email: result.email,

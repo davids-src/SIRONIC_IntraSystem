@@ -1,5 +1,6 @@
 "use server";
 
+import { oldalAdminokHatterben } from "@/lib/oldal-adminok-hatter";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@erp/auth";
 import { partnerApi } from "@erp/partner";
@@ -59,6 +60,7 @@ export async function invitePortalUserAction(
   });
   if (!r.ok) return { success: false, message: r.message };
   await partnerApi.jelolPortalHozzaferes(partner.id);
+  oldalAdminokHatterben({ partnerId: partner.id }, user.id);
   frissit(partnerId);
   return levelEredmeny(r);
 }
@@ -75,6 +77,7 @@ export async function sendPortalInviteAction(
   const r = await sendPortalAccessInvite(partnerId, userId, user.name ?? "SIRONIC");
   if (!r.ok) return { success: false, message: r.message };
   await partnerApi.jelolPortalHozzaferes(partner.id);
+  oldalAdminokHatterben({ partnerId: partner.id }, user.id);
   frissit(partnerId);
   return levelEredmeny(r);
 }
@@ -84,9 +87,10 @@ export async function setPortalActiveAction(
   userId: string,
   active: boolean,
 ): Promise<PortalActionState> {
-  await requirePermission(PARTNER_PERMISSIONS.portalManage);
+  const user = await requirePermission(PARTNER_PERMISSIONS.portalManage);
   const r = await setPortalUserActive(partnerId, userId, active);
   if (!r.ok) return { success: false, message: r.message };
+  oldalAdminokHatterben({ partnerId }, user.id);
   frissit(partnerId);
   return { success: true, message: active ? "Fiók aktiválva." : "Fiók letiltva." };
 }
